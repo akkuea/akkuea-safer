@@ -34,7 +34,7 @@ function chooseReader(
   protocol: string | undefined,
   id: string | undefined,
   network: NetworkName,
-  pool: string = pools[network],
+  pool: string = pools[network][0],
 ): { title: string; read: Reader } {
   if (protocol === undefined || id === undefined) {
     throw new UsageError('say which position to read');

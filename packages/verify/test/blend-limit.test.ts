@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { pools, readBlendState, type BlendState, type Reserve } from '@akkuea/safer-blend';
+import {
+  pools,
+  readBlendPool,
+  readBlendState,
+  type BlendState,
+  type Reserve,
+} from '@akkuea/safer-blend';
 import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
 import { borrowLimit, checkLimit, staysHealthy } from '../src/blend-limit.ts';
 import borrower from './fixtures/blend-borrower.json';
@@ -64,12 +70,13 @@ describe('checkLimit', () => {
 
   test('predicts to one unit where a real pool stops, from what testnet answered', async () => {
     const id = {
-      pool: pools.testnet,
+      pool: pools.testnet[0],
       user: 'CAUQ2FTIJILV7YKDSCIXRGB5X5EUTPYGFRGXU6NWKN3CMGSLHQMG772M',
     };
-    const { value } = await snapshot(replay(borrower), async (view, ledger) =>
-      checkLimit(view, id, await readBlendState(view, ledger, id)),
-    );
+    const { value } = await snapshot(replay(borrower), async (view, ledger) => {
+      const pool = await readBlendPool(view, id.pool);
+      return checkLimit(view, id, await readBlendState(view, ledger, pool, id.user));
+    });
     expect(value).toMatchObject({ limit: 502731298n, atLimit: 'healthy', pastLimit: 'unhealthy' });
   });
 

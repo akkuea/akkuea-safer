@@ -9,7 +9,7 @@ import { healthFactor } from '@akkuea/safer-core';
 import { snapshot } from '@akkuea/safer-soroban';
 
 const { value } = await snapshot(transport, (view, ledger) =>
-  readBlendAccount(view, ledger, { pool: pools.testnet, user }),
+  readBlendAccount(view, ledger, { pool: pools.testnet[0], user }),
 );
 healthFactor(value.position);
 ```

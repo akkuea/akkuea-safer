@@ -20,7 +20,8 @@ const BASIS_POINTS = 10_000n;
 const NO_DEBT = 2n ** 127n - 1n;
 
 const marketKey = struct({ hub_id: u32, asset: address });
-type MarketKey = ReturnType<typeof marketKey>;
+/** The same asset can be borrowed in several hubs, so a market is both. */
+export type MarketKey = ReturnType<typeof marketKey>;
 
 const accountPositions = pair(
   map(marketKey, struct({ scaled_amount: i128, liquidation_threshold: u32 })),
@@ -42,42 +43,83 @@ export interface XoxnoAccountId {
   readonly account: bigint;
 }
 
-/** The same asset can be borrowed in several hubs, so a market is both. */
-const marketId = ({ hub_id, asset }: MarketKey) => `hub${hub_id}:${asset}`;
+export const marketId = ({ hub_id, asset }: MarketKey) => `hub${hub_id}:${asset}`;
 
 const encodeKey = ({ hub_id, asset }: MarketKey) =>
   encode.struct({ hub_id: encode.u32(hub_id), asset: encode.address(asset) });
 
-/**
- * Reads an account and the health factor that the controller reports for it. An account that does
- * not exist reads as an empty position.
- */
-export async function readXoxnoAccount(
+/** What an account holds, before any price: scaled balances by market. */
+export interface XoxnoBalances {
+  readonly supplied: readonly (readonly [MarketKey, { scaled: bigint; threshold: bigint }])[];
+  readonly borrowed: readonly (readonly [MarketKey, { scaled: bigint }])[];
+}
+
+/** Interest and price of each market, by {@link marketId}. */
+export type XoxnoMarkets = ReadonlyMap<string, ReturnType<typeof marketState>>;
+
+/** Reads the balances of an account. One that does not exist has none. */
+export async function readXoxnoBalances(
   view: View,
   { controller, account }: XoxnoAccountId,
-): Promise<LendingAccount> {
-  const args = [encode.u64(account)];
+): Promise<XoxnoBalances> {
   const [supplied, borrowed] = await view(
-    { contract: controller, method: 'get_account_positions', args },
+    { contract: controller, method: 'get_account_positions', args: [encode.u64(account)] },
     accountPositions,
   );
-  const keys = [...supplied, ...borrowed].map(([key]) => key);
-  if (keys.length === 0) {
-    const position = createPosition({ collateral: [], debt: [] });
-    return { position, prices: [], reportedHealth: null };
-  }
-  const markets = await readMarkets(view, controller, keys);
+  return {
+    supplied: supplied.map(([key, held]) => [
+      key,
+      { scaled: held.scaled_amount, threshold: BigInt(held.liquidation_threshold) },
+    ]),
+    borrowed: borrowed.map(([key, owed]) => [key, { scaled: owed.scaled_amount }]),
+  };
+}
+
+/** Reads the markets of some balances, all in one call. */
+export async function readXoxnoMarkets(
+  view: View,
+  controller: string,
+  keys: readonly MarketKey[],
+): Promise<XoxnoMarkets> {
+  const unique = [...new Map(keys.map((key) => [marketId(key), key])).values()];
+  if (unique.length === 0) return new Map();
+  const states = await view(
+    {
+      contract: controller,
+      method: 'get_market_indexes_detailed',
+      args: [encode.vec(unique.map(encodeKey))],
+    },
+    vec(marketState),
+  );
+  // The controller answers in the order of the keys it was given.
+  return new Map(
+    states.flatMap((state, index) => {
+      const key = unique[index];
+      return key ? [[marketId(key), state] as const] : [];
+    }),
+  );
+}
+
+/**
+ * Values balances as the controller does. Throws {@link PriceUnavailableError} when it would refuse
+ * a price.
+ */
+export function toLendingAccount(
+  { supplied, borrowed }: XoxnoBalances,
+  markets: XoxnoMarkets,
+): LendingAccount {
   const marketOf = (key: MarketKey) => {
     const market = markets.get(marketId(key));
     if (!market) throw new RangeError(`the controller left out market ${marketId(key)}`);
+    if (!market.valid) {
+      throw new PriceUnavailableError(key.asset, `oracle error ${market.error_code ?? 'unknown'}`);
+    }
     return market;
   };
-  const health = await view({ contract: controller, method: 'get_health_factor', args }, i128);
 
-  const collateral = supplied.map(([key, held]): Leg => {
+  const collateral = supplied.map(([key, { scaled, threshold }]): Leg => {
     const { supply_index, price_wad } = marketOf(key);
-    const worth = appraise(held.scaled_amount, supply_index, price_wad, 'down');
-    const threshold = BigInt(held.liquidation_threshold);
+    const worth = appraise(scaled, supply_index, price_wad, 'down');
     return {
       market: marketId(key),
       asset: key.asset,
@@ -85,45 +127,38 @@ export async function readXoxnoAccount(
       weighted: mulDiv(worth.value, threshold, BASIS_POINTS, 'down'),
     };
   });
-  const debt = borrowed.map(([key, owed]): Leg => {
+  const debt = borrowed.map(([key, { scaled }]): Leg => {
     const { borrow_index, price_wad } = marketOf(key);
-    const worth = appraise(owed.scaled_amount, borrow_index, price_wad, 'up');
+    const worth = appraise(scaled, borrow_index, price_wad, 'up');
     return { market: marketId(key), asset: key.asset, ...worth, weighted: worth.value };
   });
   const prices = new Map(
-    [...markets.values()].map(({ asset, price_wad, price_timestamp }) => [
-      asset,
-      { asset, usd: price_wad, observedAt: Number(price_timestamp) },
-    ]),
-  );
-
-  return {
-    position: createPosition({ collateral, debt }),
-    prices: [...prices.values()],
-    reportedHealth: health === NO_DEBT ? null : health,
-  };
-}
-
-async function readMarkets(view: View, controller: string, keys: MarketKey[]) {
-  const states = await view(
-    {
-      contract: controller,
-      method: 'get_market_indexes_detailed',
-      args: [encode.vec(keys.map(encodeKey))],
-    },
-    vec(marketState),
-  );
-  // The controller answers in the order of the keys it was given.
-  return new Map(
-    states.flatMap((state, index) => {
-      const key = keys[index];
-      if (!key) return [];
-      if (!state.valid) {
-        throw new PriceUnavailableError(key.asset, `oracle error ${state.error_code ?? 'unknown'}`);
-      }
-      return [[marketId(key), { ...state, asset: key.asset }] as const];
+    [...supplied, ...borrowed].map(([key]) => {
+      const { price_wad, price_timestamp } = marketOf(key);
+      return [
+        key.asset,
+        { asset: key.asset, usd: price_wad, observedAt: Number(price_timestamp) },
+      ] as const;
     }),
   );
+  return { position: createPosition({ collateral, debt }), prices: [...prices.values()] };
+}
+
+/**
+ * Reads an account and the health factor that the controller reports for it. An account that does
+ * not exist reads as an empty position.
+ */
+export async function readXoxnoAccount(view: View, id: XoxnoAccountId): Promise<LendingAccount> {
+  const balances = await readXoxnoBalances(view, id);
+  const keys = [...balances.supplied, ...balances.borrowed].map(([key]) => key);
+  const account = toLendingAccount(balances, await readXoxnoMarkets(view, id.controller, keys));
+  if (keys.length === 0) return { ...account, reportedHealth: null };
+
+  const health = await view(
+    { contract: id.controller, method: 'get_health_factor', args: [encode.u64(id.account)] },
+    i128,
+  );
+  return { ...account, reportedHealth: health === NO_DEBT ? null : health };
 }
 
 /**

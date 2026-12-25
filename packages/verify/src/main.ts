@@ -9,7 +9,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { pools, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
+import { pools, readBlendPool, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
 import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import {
   recorder,
@@ -75,15 +75,21 @@ async function compareXoxno(): Promise<XoxnoRow[]> {
 
 async function compareBlend(): Promise<BlendRow[]> {
   const rows: BlendRow[] = [];
-  for (const user of await findBlendBorrowers(RPC_URL, pools.testnet)) {
+  const [address] = pools.testnet;
+  const { value: pool } = await snapshot(rpc, (view) => readBlendPool(view, address));
+  for (const user of await findBlendBorrowers(RPC_URL, address)) {
     if (rows.length === SAMPLE) break;
-    const id = { pool: pools.testnet, user };
     const row = await record(`blend-${user}`, async (view, ledger) => {
-      const state = await readBlendState(view, ledger, id);
+      const state = await readBlendState(view, ledger, pool, user);
       const account = toLendingAccount(state);
       const health = healthFactor(account.position);
       if (health === null) return null;
-      return { id: user, account, health, limit: await checkLimit(view, id, state) };
+      return {
+        id: user,
+        account,
+        health,
+        limit: await checkLimit(view, { pool: address, user }, state),
+      };
     });
     if (row) rows.push(row);
   }

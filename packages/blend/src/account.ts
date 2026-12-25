@@ -7,10 +7,16 @@ import {
   type Rounding,
 } from '@akkuea/safer-core';
 import type { LedgerInfo, View } from '@akkuea/safer-soroban';
-import { readBlendState, type BlendAccountId, type BlendState, type Reserve } from './state.ts';
+import { readBlendPool, readBlendState, type BlendState, type Reserve } from './state.ts';
 
 const RATE = 10n ** 12n;
 const FACTOR = 10n ** 7n;
+
+export interface BlendAccountId {
+  /** A Blend v2 pool. */
+  readonly pool: string;
+  readonly user: string;
+}
 
 /**
  * Reads what a user holds as collateral and owes in one pool. Supply that is not enabled as
@@ -21,9 +27,11 @@ const FACTOR = 10n ** 7n;
 export async function readBlendAccount(
   view: View,
   ledger: LedgerInfo,
-  id: BlendAccountId,
+  { pool, user }: BlendAccountId,
 ): Promise<LendingAccount> {
-  return toLendingAccount(await readBlendState(view, ledger, id));
+  return toLendingAccount(
+    await readBlendState(view, ledger, await readBlendPool(view, pool), user),
+  );
 }
 
 /**
