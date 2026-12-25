@@ -41,6 +41,19 @@ All of them are optional.
 
 The address of an RPC server can hold a key. Only our server sees it.
 
+## How long it takes
+
+Every value of a loan has to come from one ledger, which lasts about five seconds, so the public server
+sets the pace. On mainnet, on December 25, 2026:
+
+| Looked up                              | Took                                                        |
+| -------------------------------------- | ----------------------------------------------------------- |
+| One loan                               | 3 to 6 s                                                    |
+| An address with ten accounts on XOXNO  | 27 s                                                        |
+| The same address, on a slower occasion | Over 45 s, so the page said that it could not reach Stellar |
+
+It reads the first ten accounts of an address and says how many it left out.
+
 ## Look at it
 
 ```bash
@@ -61,7 +74,7 @@ It only runs on your own computer today. These come first:
 
 - [ ] A place to run it, with HTTPS in front, and a domain.
 - [ ] An RPC server of our own or a paid one. The public one allows a few requests a second, shared by
-      every visitor.
+      every visitor, and it fails now and then.
 - [ ] A limit for each visitor. Today there is only one for everybody.
 - [ ] Terms and a privacy notice, reviewed by a lawyer.
 - [ ] A way to know that it is failing, without keeping the addresses that people look up.
