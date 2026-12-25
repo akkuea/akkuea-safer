@@ -7,6 +7,11 @@ export default defineConfig({ ignores: ['coverage/', '**/dist/'] }, js.configs.r
   extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
   languageOptions: { parserOptions: { projectService: true } },
   rules: {
+    // With a synchronous property, assert throws and returns nothing to await.
+    '@typescript-eslint/no-floating-promises': [
+      'error',
+      { allowForKnownSafeCalls: [{ from: 'package', package: 'fast-check', name: 'assert' }] },
+    ],
     '@typescript-eslint/switch-exhaustiveness-check': 'error',
     // Amounts are bigint. Interpolating one into a message is safe and common.
     '@typescript-eslint/restrict-template-expressions': [
