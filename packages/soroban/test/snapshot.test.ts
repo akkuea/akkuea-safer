@@ -71,6 +71,25 @@ describe('snapshot', () => {
     expect((await read).value).toBe(100);
   });
 
+  test('repeats a call that reached a server one ledger behind', async () => {
+    const steady = network(() => false);
+    const behind = [
+      () => Promise.resolve({ ledger: 99, value: xdr.ScVal.scvU32(99) }),
+      () => Promise.reject(new ContractError(call, 99, 7, 'refused')),
+    ];
+    let reads = 0;
+    const { ledger, value } = await snapshot(
+      { ...steady, simulate: (request) => behind.shift()?.() ?? steady.simulate(request) },
+      (view) => {
+        reads += 1;
+        return view(call, decode.u32);
+      },
+      { catchUp: 0 },
+    );
+    expect([ledger.sequence, value]).toEqual([100, 100]);
+    expect(reads).toBe(1);
+  });
+
   test('lets a real failure through at once', async () => {
     let reads = 0;
     const read = snapshot(
