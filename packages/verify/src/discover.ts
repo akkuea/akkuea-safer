@@ -144,8 +144,8 @@ export async function findBlendBorrowers(
 async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits): Promise<string[]> {
   const server = new rpc.Server(rpcUrl);
   const send = requestQueue(limits);
-  // Whoever was last in an auction or borrowed probably still owes. Whoever repaid may not.
-  const signs = ['new_auction', 'borrow', 'repay', 'withdraw_collateral'];
+  // Whoever borrowed last still owes. An auction usually settles the whole debt.
+  const signs = ['borrow', 'withdraw_collateral', 'repay', 'new_auction'];
   const topics = signs.map((name) => [xdr.ScVal.scvSymbol(name).toXdr('base64'), '*', '*']);
   const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [pool], topics }];
   const { oldestLedger, latestLedger } = await send(() => server.getHealth());
