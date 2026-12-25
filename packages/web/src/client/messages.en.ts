@@ -142,6 +142,7 @@ const en = {
 
   freshness: {
     reading: 'Reading…',
+    now: 'Read just now',
     read: (ago: string) => `Read ${ago}`,
     offline: (ago: string) => `Could not read again. This is from ${ago}`,
     staleTitle: (ago: string) => `These numbers are from ${ago}`,
@@ -202,7 +203,7 @@ const en = {
     atPrices: 'at these prices',
     drawing: 'Your loans, to the same scale',
     drawingText:
-      'Each layer is a 5% move in price. The orange line is liquidation. Only the height counts.',
+      'Each layer is a 5% move in price. The line at the bottom is liquidation. Only the height counts.',
     separate: 'Each loan is liquidated on its own. One with room does not protect the others.',
     sideBySide: 'Loans side by side',
     columns: {
@@ -258,7 +259,7 @@ const en = {
     frozenTitle: 'This pool is frozen',
     frozenText: 'You can still repay and withdraw. Nobody can borrow or add collateral.',
     drawing: 'Your room, layer by layer',
-    drawingText: 'Each layer is a 5% move in price. The orange line is liquidation.',
+    drawingText: 'Each layer is a 5% move in price. The line at the bottom is liquidation.',
     asset: 'Asset',
     slide: 'Slide to see what is left.',
     healthWould: (health: string) => `Health would be ${health}.`,
@@ -342,9 +343,7 @@ const en = {
       `${count} of your ${all} loans could be liquidated at these prices`,
     prices: 'Prices',
     pricesText: 'Change from the price each contract uses.',
-    presets: 'Quick changes',
-    down10: 'All but dollars fall 10%',
-    down30: 'All but dollars fall 30%',
+    presets: 'Everything but dollars',
     today: 'Today',
     left: 'What is left',
     health: (loan: string) => `${loan}, health`,

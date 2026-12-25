@@ -128,6 +128,7 @@ export const es: Messages = {
 
   freshness: {
     reading: 'Leyendo…',
+    now: 'Leído ahora mismo',
     read: (ago) => `Leído ${ago}`,
     offline: (ago) => `No pudimos leer de nuevo. Esto es de ${ago}`,
     staleTitle: (ago) => `Estos números son de ${ago}`,
@@ -187,7 +188,7 @@ export const es: Messages = {
     atPrices: 'a estos precios',
     drawing: 'Tus préstamos, a la misma escala',
     drawingText:
-      'Cada capa es un cambio de 5% en el precio. La línea naranja es la liquidación. Solo cuenta la altura.',
+      'Cada capa es un cambio de 5% en el precio. La línea de abajo es la liquidación. Solo cuenta la altura.',
     separate: 'Cada préstamo se liquida por separado. Uno con margen no protege a los demás.',
     sideBySide: 'Préstamos lado a lado',
     columns: {
@@ -243,7 +244,7 @@ export const es: Messages = {
     frozenTitle: 'Este pool está congelado',
     frozenText: 'Todavía puedes pagar y retirar. Nadie puede pedir prestado ni agregar garantía.',
     drawing: 'Tu margen, capa por capa',
-    drawingText: 'Cada capa es un cambio de 5% en el precio. La línea naranja es la liquidación.',
+    drawingText: 'Cada capa es un cambio de 5% en el precio. La línea de abajo es la liquidación.',
     asset: 'Activo',
     slide: 'Desliza para ver qué queda.',
     healthWould: (health) => `La salud sería ${health}.`,
@@ -325,9 +326,7 @@ export const es: Messages = {
     many: (count, all) => `${count} de tus ${all} préstamos se podrían liquidar con estos precios`,
     prices: 'Precios',
     pricesText: 'Cambio frente al precio que usa cada contrato.',
-    presets: 'Cambios rápidos',
-    down10: 'Todo menos dólares cae 10%',
-    down30: 'Todo menos dólares cae 30%',
+    presets: 'Todo menos los dólares',
     today: 'Hoy',
     left: 'Qué queda',
     health: (loan) => `${loan}, salud`,

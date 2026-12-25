@@ -38,6 +38,9 @@ const group = (name: string, columns: number, rows: Html[]) =>
       ];
 
 /** Every asset, what it is worth and what it counts for, down to the health factor. */
+/** A share is a rule and not a promise, so it is rounded to the nearest tenth of a percent. */
+const HALF = WAD / 2000n;
+
 export function valuedHoldings(m: Messages, loan: ValuedLoan, elapsed: number): Html {
   const t = m.holdings;
   const { position, prices, ledger } = loan;
@@ -55,7 +58,7 @@ export function valuedHoldings(m: Messages, loan: ValuedLoan, elapsed: number): 
         >
       </td>
       <td data-label="${t.value}" class="number">${usd(leg.value)}</td>
-      <td data-label="${t.share}" class="number">${percent(share)}</td>
+      <td data-label="${t.share}" class="number">${percent(share + HALF)}</td>
       <td data-label="${t.counts}" class="number">${usd(leg.weighted)}</td>
     </tr>`;
   };

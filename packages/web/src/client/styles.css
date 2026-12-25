@@ -424,6 +424,9 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--radius);
   background: var(--panel);
 }
+.panel safer-drawing {
+  --behind: var(--panel);
+}
 .panel > header {
   display: grid;
   gap: 2px;
@@ -534,6 +537,10 @@ td:first-child {
   padding-left: 0;
   text-align: left;
 }
+th.words,
+td.words {
+  text-align: left;
+}
 td small {
   display: block;
 }
@@ -622,6 +629,10 @@ safer-drawing svg {
 safer-drawing text {
   font: 13px var(--sans);
   fill: var(--soft);
+  /* So that the scale does not cross the words. */
+  paint-order: stroke;
+  stroke: var(--behind, var(--ground));
+  stroke-width: 4;
 }
 safer-drawing .figure {
   font: 500 16px var(--mono);
@@ -911,18 +922,15 @@ safer-drawing .unsure .starts {
 .rail {
   display: none;
 }
-.bar-switches {
+.top-switches {
   display: flex;
 }
-.workspace .bar {
+.workspace .top {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: auto;
   padding: 8px 16px;
-  overflow: visible;
   border-bottom: 1px solid var(--line);
-  border-radius: 0;
   background: var(--ground);
 }
 .whose {
@@ -950,6 +958,7 @@ safer-drawing .unsure .starts {
   color: var(--on-signal);
 }
 .alarm .level,
+.alarm .mark,
 .alarm .lead {
   color: var(--on-signal);
 }
@@ -1024,9 +1033,24 @@ safer-drawing .unsure .starts {
 }
 
 @media (max-width: 439px) {
-  .workspace .bar .brand span,
-  .workspace .bar-switches .quiet:not(.square) {
+  .workspace .top .brand span,
+  .workspace .top-switches .quiet:not(.square) {
     display: none;
+  }
+}
+@media (max-width: 359px) {
+  .site-head,
+  .site-head nav,
+  .site-head .switches {
+    gap: 0;
+  }
+  .site-head .quiet:not(.square) {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .site-head .brand {
+    gap: 6px;
+    font-size: 15px;
   }
 }
 @media (max-width: 719px) {
@@ -1065,7 +1089,11 @@ safer-drawing .unsure .starts {
     letter-spacing: 0;
     color: var(--soft);
   }
-  .stacks td small {
+  .stacks th.words,
+  td.words {
+    text-align: left;
+  }
+  td small {
     display: inline;
   }
   .stacks td:first-child {
@@ -1085,8 +1113,9 @@ safer-drawing .unsure .starts {
   }
   .stacks .result {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 16px;
+    gap: 0 16px;
     border-top: 1px solid var(--edge);
   }
 }
@@ -1121,8 +1150,8 @@ safer-drawing .unsure .starts {
     align-items: start;
   }
   .tabs,
-  .bar .brand,
-  .bar-switches {
+  .top .brand,
+  .top-switches {
     display: none;
   }
   .rail {
@@ -1183,7 +1212,7 @@ safer-drawing .unsure .starts {
     margin-top: auto;
     padding: 0 8px;
   }
-  .workspace .bar {
+  .workspace .top {
     min-height: 60px;
     padding: 8px 32px;
   }

@@ -14,13 +14,14 @@ export class DrawingElement extends HTMLElement {
   #frame = 0;
   #width = 0;
   readonly #resizes = new ResizeObserver(([entry]) => {
-    const width = Math.round(entry?.contentRect.width ?? 0);
-    if (width === 0 || width === this.#width) return;
-    this.#width = width;
-    this.#render();
+    // In the next frame, because a new width can change the height, which is observed too.
+    requestAnimationFrame(() => {
+      this.#fit(entry?.contentRect.width ?? 0);
+    });
   });
 
   connectedCallback(): void {
+    this.#fit(this.clientWidth);
     this.#resizes.observe(this);
   }
 
@@ -49,6 +50,13 @@ export class DrawingElement extends HTMLElement {
       if (progress < 1) this.#frame = requestAnimationFrame(step);
     };
     this.#frame = requestAnimationFrame(step);
+  }
+
+  #fit(size: number): void {
+    const width = Math.round(size);
+    if (width === 0 || width === this.#width) return;
+    this.#width = width;
+    this.#render();
   }
 
   #render(): void {

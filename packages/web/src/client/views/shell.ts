@@ -122,7 +122,7 @@ function workspace(state: State, shown: Shown | null, content: Html): Html {
       </div>
     </aside>
     <div>
-      <header class="bar">
+      <header class="top">
         ${brand}
         <p class="whose">
           <span>${loan && shown ? titleOf(shown, loan) : whose(m, of)}</span>
@@ -141,7 +141,7 @@ function workspace(state: State, shown: Shown | null, content: Html): Html {
             ${icon('again')}
           </button>`
         }
-        <div class="bar-switches">${switches(state)}</div>
+        <div class="top-switches">${switches(state)}</div>
       </header>
       <main id="content" class="page" data-key="${hrefOf(route)}">
         ${content}
@@ -161,7 +161,8 @@ function freshness(m: Messages, shown: Shown | null): string {
   if (!shown || shown.again === 'reading') return m.freshness.reading;
   if (shown.isExample) return m.example.title;
   const ago = m.ago(shown.elapsed);
-  return shown.again === 'failed' ? m.freshness.offline(ago) : m.freshness.read(ago);
+  if (shown.again === 'failed') return m.freshness.offline(ago);
+  return shown.elapsed < 5 ? m.freshness.now : m.freshness.read(ago);
 }
 
 function loanList(shown: Shown, route: Route): Html {

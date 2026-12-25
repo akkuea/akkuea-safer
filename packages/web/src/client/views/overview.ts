@@ -177,19 +177,30 @@ export function triggerPanel(shown: Shown, loans: readonly ValuedLoan[]): Html {
   const all = loans
     .flatMap((loan) => triggers(loan).map((trigger) => ({ loan, trigger })))
     .sort((a, b) => (a.trigger.distance < b.trigger.distance ? -1 : 1));
+  const open = loans.filter((loan) => levelOf(loan) === 'open');
+  const of = (loan: ValuedLoan) =>
+    loans.length > 1 && html`<span class="soft">· ${titleOf(shown, loan)}</span>`;
   return panel(
     m.triggers.title,
     m.triggers.text,
-    all.length === 0
+    all.length + open.length === 0
       ? html`<p class="small">${m.triggers.none}</p>`
       : html`<ul class="triggers">
+          ${open.map(
+            (loan) =>
+              html`<li>
+                <span
+                  ><span>${m.level.open} ${of(loan)}</span
+                  ><span class="number">${percent(0n)}</span></span
+                >
+              </li>`,
+          )}
           ${all.map(({ loan, trigger: { asset, direction, distance } }) => {
             const share = Math.min(1, height(distance));
             return html`<li>
               <span
                 ><span
-                  >${m.moves.happens(nameOf(loan, asset), direction === 'falls')}
-                  ${loans.length > 1 && html`<span class="soft">· ${titleOf(shown, loan)}</span>`}</span
+                  >${m.moves.happens(nameOf(loan, asset), direction === 'falls')} ${of(loan)}</span
                 ><span class="number">${percent(distance)}</span></span
               ><span class="bar ${share < 0.05 && 'near'}"
                 ><span style="width:${(Math.max(0.01, share) * 100).toFixed(1)}%"></span
@@ -220,7 +231,7 @@ function table(
     const factor = healthFactor(loan.position);
     return html`<tr>
       ${name(loan)}
-      <td data-label="${c.state}">${levelTag(level, m.level[level])}</td>
+      <td data-label="${c.state}" class="words">${levelTag(level, m.level[level])}</td>
       <td data-label="${c.room}">
         ${
           nearest
@@ -247,7 +258,7 @@ function table(
       <thead>
         <tr>
           ${[c.loan, c.state, c.room, c.price, c.health, c.debt].map(
-            (head) => html`<th scope="col">${head}</th>`,
+            (head) => html`<th scope="col" class="${head === c.state && 'words'}">${head}</th>`,
           )}
         </tr>
       </thead>
@@ -257,7 +268,7 @@ function table(
           (loan) =>
             html`<tr>
               ${name(loan)}
-              <td data-label="${c.state}">${levelTag('unsure', m.unpriced)}</td>
+              <td data-label="${c.state}" class="words">${levelTag('unsure', m.unpriced)}</td>
               <td data-label="${c.room}">–</td>
               <td data-label="${c.price}">–</td>
               <td data-label="${c.health}">–</td>

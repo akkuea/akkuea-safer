@@ -191,8 +191,12 @@ function roomPanel(
       `room-${loan.id}-${way.asset}`,
     )}
     ${legend([
-      [old ? 'old' : 'left', old ? d.lastKnown : d.left],
-      ['lost', d.lost],
+      ...(isOpen
+        ? []
+        : ([
+            [old ? 'old' : 'left', old ? d.lastKnown : d.left],
+            ['lost', d.lost],
+          ] as const)),
       ['gained', d.gained],
     ])}
     ${

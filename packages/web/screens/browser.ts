@@ -38,12 +38,14 @@ export async function openPage(
     },
   });
   await view.navigate(site);
-  await view.cdp('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: phone ? 2 : 1,
-    mobile: phone,
-  });
+  const setSize = (tall: number) =>
+    view.cdp('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: Math.max(tall, height),
+      deviceScaleFactor: phone ? 2 : 1,
+      mobile: phone,
+    });
+  await setSize(height);
   await view.evaluate(
     `localStorage.setItem('safer-theme', '${theme}'), localStorage.setItem('safer-language', '${language}')`,
   );
@@ -82,19 +84,26 @@ export async function openPage(
     type: (text) => view.type(text),
     press: (key) => view.press(key),
     async faults() {
+      // Colors and drawings take a moment to change.
+      await Bun.sleep(300);
       const found = await view.evaluate<string[]>(`(${inspect.toString()})()`);
       return [...messages.splice(0), ...found];
     },
     async picture() {
+      // A window as tall as the page, so that what sticks to its edges is drawn at the edges.
       const { contentSize } = await view.cdp<{ contentSize: { height: number } }>(
         'Page.getLayoutMetrics',
       );
+      const all = Math.ceil(contentSize.height);
+      await setSize(all);
+      await Bun.sleep(100);
       const { data } = await view.cdp<{ data: string }>('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 82,
         captureBeyondViewport: true,
-        clip: { x: 0, y: 0, width, height: contentSize.height, scale: 1 },
+        clip: { x: 0, y: 0, width, height: all, scale: 1 },
       });
+      await setSize(height);
       return Uint8Array.fromBase64(data);
     },
     close: () => {

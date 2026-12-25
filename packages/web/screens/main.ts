@@ -133,7 +133,7 @@ async function walk(page: Page) {
   isDown = true;
   // The server repeats an answer for some seconds.
   await Bun.sleep(5500);
-  await page.click('.bar [data-action="read-again"]');
+  await page.click('.top [data-action="read-again"]');
   await check('old numbers stay, and say so', says('We could not reach Stellar'));
   await Bun.write(`${OUT}/walk-offline.jpg`, await page.picture());
   isDown = false;

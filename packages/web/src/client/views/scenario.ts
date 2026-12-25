@@ -83,37 +83,39 @@ export function scenario(shown: Shown, changes: State['scenario']): Html {
       ${panel(
         t.prices,
         t.pricesText,
-        html`${options(
-          t.presets,
-          (
-            [
-              [t.down10, '10'],
-              [t.down30, '30'],
-              [t.today, '0'],
-            ] as const
-          ).map(([text, value]) => ({
-            text,
-            action: 'fall-together',
-            value,
-            on: same(fallOf(shown, Number(value))),
-          })),
-          'loose',
-        )}
-        ${assetsOf(loans).map(({ quote, name }) => {
-          const change = changes[quote.asset] ?? 0;
-          const most = isDollar(quote) ? 20 : 60;
-          const sign = change > 0 ? '+' : change < 0 ? '−' : '';
-          const after = (quote.usd * BigInt(100 + change)) / 100n;
-          return slider({
-            id: `scenario-${quote.asset}`,
-            label: name,
-            value: `${sign}${Math.abs(change)}% · ${price(after)}`,
-            min: -most,
-            max: most,
-            step: 1,
-            at: change,
-          });
-        })}`,
+        html`<div class="goal">
+            <span>${t.presets}</span>
+            ${options(
+              t.presets,
+              (
+                [
+                  [t.today, '0'],
+                  ['−10%', '10'],
+                  ['−30%', '30'],
+                ] as const
+              ).map(([text, value]) => ({
+                text,
+                action: 'fall-together',
+                value,
+                on: same(fallOf(shown, Number(value))),
+              })),
+            )}
+          </div>
+          ${assetsOf(loans).map(({ quote, name }) => {
+            const change = changes[quote.asset] ?? 0;
+            const most = isDollar(quote) ? 20 : 60;
+            const sign = change > 0 ? '+' : change < 0 ? '−' : '';
+            const after = (quote.usd * BigInt(100 + change)) / 100n;
+            return slider({
+              id: `scenario-${quote.asset}`,
+              label: name,
+              value: `${sign}${Math.abs(change)}% · ${price(after)}`,
+              min: -most,
+              max: most,
+              step: 1,
+              at: change,
+            });
+          })}`,
       )}
       ${panel(
         t.left,

@@ -144,6 +144,8 @@ describe('a loan', () => {
     expect(text).toContain('This loan can be liquidated now');
     expect(text).toContain('Open XOXNO and check before you pay anything');
     expect(text).not.toContain('room for now');
+    expect(text).toContain('Can be liquidated now 0.0%');
+    expect(text).not.toContain('No single price');
   });
 
   test('with an old price does not say how much room there is as a fact', () => {
