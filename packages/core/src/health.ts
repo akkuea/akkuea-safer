@@ -1,4 +1,4 @@
-import { InvalidPositionError, type Leg, type Position } from './types.js';
+import { InvalidPositionError, type Leg, type Position } from './types.ts';
 
 function checkLeg(kind: string, leg: Leg): void {
   if (!leg.market) throw new InvalidPositionError(`${kind} ${leg.asset}: market is required`);

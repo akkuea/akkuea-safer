@@ -1,5 +1,5 @@
-import { healthFactor, weightedCollateral, weightedDebt } from './health.js';
-import { InvalidPositionError, type Position } from './types.js';
+import { healthFactor, weightedCollateral, weightedDebt } from './health.ts';
+import { InvalidPositionError, type Position } from './types.ts';
 
 export type LimitedBy = 'none' | 'leg_value' | 'max_amount';
 

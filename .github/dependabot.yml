@@ -1,15 +1,18 @@
 version: 2
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
     commit-message:
       prefix: build
       include: scope
+    groups:
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
     ignore:
-      # typescript-eslint supports TypeScript below 6.1 today. Remove once it supports 7.
+      # typescript-eslint supports TypeScript below 6.1.
       - dependency-name: typescript
         update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions

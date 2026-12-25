@@ -1,8 +1,8 @@
 # Contributing
 
 ```bash
-npm install
-npm run check
+bun install
+bun run check
 ```
 
 `check` runs formatting, lint, types and tests, and CI runs the same command.

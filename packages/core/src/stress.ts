@@ -1,5 +1,5 @@
-import { healthFactor } from './health.js';
-import { InvalidPositionError, type Leg, type Position } from './types.js';
+import { healthFactor } from './health.ts';
+import { InvalidPositionError, type Leg, type Position } from './types.ts';
 
 /** Price changes as fractions per asset, for example { XLM: -0.2 } is a 20% drop. */
 export type Shocks = Record<string, number>;

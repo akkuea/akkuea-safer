@@ -1,32 +1,29 @@
 {
   "name": "akkuea-safer",
   "private": true,
-  "version": "0.0.0",
-  "description": "Non-custodial position manager for Stellar lending markets.",
+  "description": "Risk monitoring for borrowers on Stellar lending markets.",
   "license": "Apache-2.0",
-  "engines": {
-    "node": ">=22.13"
-  },
+  "repository": "github:akkuea/akkuea-safer",
+  "type": "module",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "npm run typecheck --workspaces",
-    "test": "npm run coverage --workspaces"
+    "test": "bun test --coverage",
+    "typecheck": "tsc"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@types/bun": "^1.4.5",
     "eslint": "^10.17.0",
     "fast-check": "^5.0.1",
-    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0",
-    "vitest": "^5.1.2"
+    "typescript-eslint": "^8.77.0"
   }
 }

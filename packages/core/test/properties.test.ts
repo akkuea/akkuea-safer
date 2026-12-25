@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   healthAfterShocks,
   healthFactor,
@@ -7,7 +7,7 @@ import {
   planAddCollateral,
   planRepay,
   type Position,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 const leg = (asset: string, wMin: number, wMax: number) =>
   fc.record({
@@ -28,7 +28,7 @@ const position = fc.record({
 
 describe('properties', () => {
   it('health factor is positive and finite when there is debt', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(position, (p) => {
         const h = healthFactor(p);
         expect(h).toBeGreaterThan(0);
@@ -38,7 +38,7 @@ describe('properties', () => {
   });
 
   it('repaying debt never lowers health', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(position, fc.double({ min: 1.05, max: 3, noNaN: true }), (p, target) => {
         const plan = planRepay(p, 'd0', target);
         expect(plan.healthAfter).toBeGreaterThanOrEqual(plan.healthBefore - 1e-9);
@@ -48,7 +48,7 @@ describe('properties', () => {
   });
 
   it('an uncapped repay plan reaches the target unless the leg is too small', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(position, fc.double({ min: 1.05, max: 3, noNaN: true }), (p, target) => {
         const plan = planRepay(p, 'd0', target);
         if (plan.limitedBy === 'none')
@@ -58,7 +58,7 @@ describe('properties', () => {
   });
 
   it('adding collateral never lowers health', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(position, fc.double({ min: 1.05, max: 3, noNaN: true }), (p, target) => {
         const plan = planAddCollateral(p, 'c0', target);
         expect(plan.healthAfter).toBeGreaterThanOrEqual(plan.healthBefore - 1e-9);
@@ -67,7 +67,7 @@ describe('properties', () => {
   });
 
   it('a larger price drop never raises health when the asset is only collateral', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(
         position,
         fc.double({ min: 0, max: 0.9, noNaN: true }),
@@ -82,7 +82,7 @@ describe('properties', () => {
   });
 
   it('the liquidation drop really puts health at about 1', () => {
-    fc.assert(
+    void fc.assert(
       fc.property(position, (p) => {
         const d = liquidationDrop(p, 'C0');
         if (d !== null && d > 0 && d < 0.9999) {

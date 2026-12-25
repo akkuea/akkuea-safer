@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'bun:test';
 import {
   InvalidPositionError,
   healthAfterShocks,
@@ -7,7 +7,7 @@ import {
   planAddCollateral,
   planRepay,
   type Position,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 // 1000 USD of XLM at weight 0.8, 500 USD of USDC debt at weight 1 => HF 1.6
 const base: Position = {
@@ -133,14 +133,17 @@ describe('the same asset in two markets', () => {
     expect(healthAfterShocks(two, { USDC: 0.1 })).toBeCloseTo(800 / 836, 10);
   });
   it('rejects a repeated or missing market', () => {
-    const debt = two.debt[0]!;
+    const debt = { market: 'hub1-usdc', asset: 'USDC', valueUsd: 100, weight: 1 };
     expect(() => healthFactor({ ...two, debt: [debt, debt] })).toThrow(InvalidPositionError);
     expect(() => healthFactor({ ...two, debt: [{ ...debt, market: '' }] })).toThrow(
       InvalidPositionError,
     );
   });
   it('allows the same market as collateral and as debt', () => {
-    const p: Position = { ...two, collateral: [{ ...two.debt[0]!, valueUsd: 1000 }] };
+    const p: Position = {
+      ...two,
+      collateral: [{ market: 'hub1-usdc', asset: 'USDC', valueUsd: 1000, weight: 1 }],
+    };
     expect(healthFactor(p)).toBeCloseTo(1000 / 760, 10);
   });
 });
@@ -152,8 +155,7 @@ describe('stress', () => {
   });
   it('finds the drop that liquidates', () => {
     const d = liquidationDrop(base, 'XLM');
-    expect(d).not.toBeNull();
-    expect(d!).toBeCloseTo(1 - 500 / 800, 6); // 0.375
+    expect(d ?? NaN).toBeCloseTo(1 - 500 / 800, 6); // 0.375
   });
   it('returns 0 when already liquidatable', () => {
     const p: Position = {

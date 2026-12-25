@@ -10,8 +10,8 @@ liquidation, and shows what would change that.
 ## Development
 
 ```bash
-npm install
-npm run check
+bun install
+bun run check
 ```
 
 ## Documentation
