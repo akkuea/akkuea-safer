@@ -118,6 +118,8 @@ export async function findBlendBorrowers(
         ignoreMissingPrice,
       );
     }
+    let owing = 0;
+    let holding = 0;
     console.error(
       `pool ${number + 1}: ${reserves.size} of ${pool.assets.length} reserves have a price, ${users.length} recent users`,
     );
@@ -125,46 +127,47 @@ export async function findBlendBorrowers(
       const { value: balances } = await snapshot(transport, (view) =>
         readBlendBalances(view, address, user),
       );
+      if (balances.debt.size > 0) owing += 1;
+      if (balances.collateral.size > 0) holding += 1;
       if (balances.debt.size === 0 || balances.collateral.size === 0) continue;
       const used = [...balances.debt.keys(), ...balances.collateral.keys()];
       if (!used.every((index) => reserves.has(index))) continue;
       const account = valueBlend({ ...balances, reserves, priceDecimals: pool.priceDecimals });
       candidates.push({ user, pool, account, group: `pool ${number + 1}` });
     }
+    console.error(`pool ${number + 1}: ${owing} owe, ${holding} hold collateral`);
   }
   return candidates;
 }
 
-/** Everyone who moved collateral or debt in a pool lately. Whoever was in an auction goes first. */
+/** Everyone who moved collateral or debt in a pool lately, by how likely they are to owe. */
 async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits): Promise<string[]> {
   const server = new rpc.Server(rpcUrl);
   const send = requestQueue(limits);
-  const topics = ['new_auction', 'borrow', 'repay', 'withdraw_collateral'].map((name) => [
-    xdr.ScVal.scvSymbol(name).toXdr('base64'),
-    '*',
-    '*',
-  ]);
+  // Whoever was last in an auction or borrowed probably still owes. Whoever repaid may not.
+  const signs = ['new_auction', 'borrow', 'repay', 'withdraw_collateral'];
+  const topics = signs.map((name) => [xdr.ScVal.scvSymbol(name).toXdr('base64'), '*', '*']);
   const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [pool], topics }];
   const { oldestLedger, latestLedger } = await send(() => server.getHealth());
   // The oldest ledger can expire while we ask for it.
   const startLedger = Math.max(oldestLedger + 100, latestLedger - RECENT_LEDGERS);
-  const auctioned = new Set<string>();
-  const others = new Set<string>();
+  /** The last sign of each user. */
+  const last = new Map<string, number>();
 
   let page = await send(() => server.getEvents({ filters, startLedger, limit: 1000 }));
   for (;;) {
     for (const { topic } of page.events) {
-      const [, second, user] = topic;
-      if (!second || !user) continue;
-      // An auction names its type where the others name the asset.
-      (second.type === 'scvU32' ? auctioned : others).add(decode.address(user));
+      const [name, , user] = topic;
+      if (name?.type !== 'scvSymbol' || !user) continue;
+      last.set(decode.address(user), signs.indexOf(name.sym.toString()));
     }
     // A cursor starts with the ledger it stopped at, in the high half of a 64-bit number.
     const reached = Number(BigInt(page.cursor.split('-')[0] ?? 0) >> 32n);
-    if (reached >= latestLedger) return [...new Set([...auctioned, ...others])];
+    if (reached >= latestLedger) break;
     const { cursor } = page;
     page = await send(() => server.getEvents({ filters, cursor, limit: 1000 }));
   }
+  return [...last].sort(([, a], [, b]) => a - b).map(([user]) => user);
 }
 
 function priced(value: () => LendingAccount): LendingAccount | null {
