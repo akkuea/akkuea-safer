@@ -14,4 +14,4 @@ bun run verify --out verification
 The run fails when a number differs or when a protocol had nothing to compare. It saves what the
 network answered for each position, which is where the fixtures of the adapter tests come from.
 
-On GitHub it only runs by hand: Actions, testnet, Run workflow.
+On GitHub it only runs by hand: Actions, testnet, Run workflow. The log includes the recordings.

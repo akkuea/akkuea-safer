@@ -15,6 +15,7 @@ const { ledger, value } = await snapshot(rpcTransport({ url, networkPassphrase }
 - **`decode`** checks the shape of each answer. A contract that changes fails with the path of the
   field that no longer fits, not with a wrong number.
 - **`encode`** builds arguments, with the field order that the network insists on.
+- **`rpcTransport`** sends a few requests at a time and tries again when a public server is too busy.
 - **`recorder` and `replay`** save what a snapshot saw and repeat it offline. The adapter tests run on
   recorded ledgers.
 

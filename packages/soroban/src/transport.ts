@@ -1,4 +1,5 @@
 import { Account, Contract, rpc, TransactionBuilder, type xdr } from '@stellar/stellar-sdk';
+import { requestQueue } from './requests.ts';
 
 export interface ContractCall {
   readonly contract: string;
@@ -47,11 +48,12 @@ export function rpcTransport(options: {
   allowHttp?: boolean;
 }): Transport {
   const server = new rpc.Server(options.url, { allowHttp: options.allowHttp ?? false });
+  const send = requestQueue();
 
   return {
     async latestLedger() {
       // The parsed variant decodes every transaction of the ledger, only to discard them here.
-      const { sequence, closeTime } = await server._getLatestLedger();
+      const { sequence, closeTime } = await send(() => server._getLatestLedger());
       return { sequence, closedAt: Number(closeTime) };
     },
 
@@ -63,7 +65,7 @@ export function rpcTransport(options: {
         .addOperation(new Contract(call.contract).call(call.method, ...(call.args ?? [])))
         .setTimeout(0)
         .build();
-      const response = await server.simulateTransaction(transaction);
+      const response = await send(() => server.simulateTransaction(transaction));
       if (rpc.Api.isSimulationError(response)) {
         throw toContractError(call, response.latestLedger, response.error);
       }

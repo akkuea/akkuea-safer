@@ -1,0 +1,62 @@
+import { expect, test } from 'bun:test';
+import { requestQueue, RpcError } from '../src/requests.ts';
+
+const busy = { code: -32004, message: 'preflight queue full; retry later' };
+
+/** Fails with each error in turn, then succeeds. */
+const failing = (...errors: unknown[]) => {
+  let calls = 0;
+  return {
+    request: () => {
+      const error = errors[calls++];
+      // The SDK rejects with the server's plain JSON too.
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+      return error === undefined ? Promise.resolve('done') : Promise.reject(error);
+    },
+    calls: () => calls,
+  };
+};
+
+test('asks again while the server is busy', async () => {
+  const { request, calls } = failing(
+    busy,
+    { response: { status: 429 } },
+    { response: { status: 503 } },
+  );
+  expect(await requestQueue({ firstWait: 0 })(request)).toBe('done');
+  expect(calls()).toBe(4);
+});
+
+test('gives up in the end, with a readable error', async () => {
+  const { request, calls } = failing(busy, busy, busy);
+  const error = await requestQueue({ firstWait: 0, attempts: 2 })(request).catch(
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(RpcError);
+  expect(String(error)).toContain('preflight queue full');
+  expect(calls()).toBe(2);
+});
+
+test('does not repeat a request that failed for another reason', async () => {
+  const { request, calls } = failing(new Error('no such host'));
+  expect(await requestQueue()(request).catch(String)).toBe('Error: no such host');
+  expect(calls()).toBe(1);
+});
+
+test('keeps to its limit of requests at once, and serves everyone', async () => {
+  const send = requestQueue({ atOnce: 2 });
+  let running = 0;
+  let most = 0;
+  const answers = await Promise.all(
+    [1, 2, 3, 4, 5].map((id) =>
+      send(async () => {
+        most = Math.max(most, ++running);
+        await Bun.sleep(1);
+        running--;
+        return id;
+      }),
+    ),
+  );
+  expect(answers).toEqual([1, 2, 3, 4, 5]);
+  expect(most).toBe(2);
+});
