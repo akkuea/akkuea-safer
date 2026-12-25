@@ -102,6 +102,21 @@ describe('recording', () => {
     expect(await read(replay(throughJson))).toEqual(original);
   });
 
+  test('drops an answer that arrives after its attempt was abandoned', async () => {
+    const ledgers = [100, 101];
+    const answer = Promise.withResolvers<{ ledger: number; value: xdr.ScVal }>();
+    const recorded = recorder({
+      latestLedger: () => Promise.resolve({ sequence: ledgers.shift() ?? 0, closedAt: 0 }),
+      simulate: () => answer.promise,
+    });
+    await recorded.latestLedger();
+    const late = recorded.simulate(call);
+    await recorded.latestLedger();
+    answer.resolve({ ledger: 100, value: xdr.ScVal.scvU32(1) });
+    await late;
+    expect(recorded.recording()).toEqual({ ledger: { sequence: 101, closedAt: 0 }, calls: {} });
+  });
+
   test('refuses a call it never saw', async () => {
     const empty = replay({ ledger: { sequence: 1, closedAt: 5 }, calls: {} });
     const read = snapshot(empty, (view) => view(call, decode.u32));
