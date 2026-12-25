@@ -17,7 +17,8 @@
     "safer": "bun packages/cli/src/main.ts",
     "test": "bun test --coverage",
     "typecheck": "tsc && tsc -p packages/web",
-    "verify": "bun packages/verify/src/main.ts"
+    "verify": "bun packages/verify/src/main.ts",
+    "web": "bun packages/web/src/server/main.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
