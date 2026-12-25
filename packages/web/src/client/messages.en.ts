@@ -23,6 +23,7 @@ const en = {
     sections: 'Sections',
     skip: 'Skip to the content',
     language: 'Español',
+    languageShort: 'ES',
     languageLabel: 'Cambiar a español',
     light: 'Use the light theme',
     dark: 'Use the dark theme',

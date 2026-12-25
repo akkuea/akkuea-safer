@@ -62,7 +62,7 @@ const switches = (state: State): Html => {
       lang="${state.language === 'es' ? 'en' : 'es'}"
       aria-label="${nav.languageLabel}"
     >
-      ${nav.language}
+      <span class="long">${nav.language}</span><span class="short">${nav.languageShort}</span>
     </button>
     <button
       type="button"

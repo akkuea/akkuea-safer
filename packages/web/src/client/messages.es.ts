@@ -12,6 +12,7 @@ export const es: Messages = {
     sections: 'Secciones',
     skip: 'Ir al contenido',
     language: 'English',
+    languageShort: 'EN',
     languageLabel: 'Switch to English',
     light: 'Usar el tema claro',
     dark: 'Usar el tema oscuro',

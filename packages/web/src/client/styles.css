@@ -212,6 +212,9 @@ small {
 .button.main:hover {
   background: color-mix(in srgb, var(--ink) 86%, var(--ground));
 }
+.short {
+  display: none;
+}
 .button.square,
 .quiet.square {
   width: 44px;
@@ -1034,8 +1037,19 @@ safer-drawing .unsure .starts {
 
 @media (max-width: 439px) {
   .workspace .top .brand span,
-  .workspace .top-switches .quiet:not(.square) {
+  .workspace .top .long {
     display: none;
+  }
+  .workspace .top .short {
+    display: inline;
+  }
+  /* The buttons bring their own space. */
+  .workspace .top,
+  .workspace .top-switches {
+    gap: 0;
+  }
+  .workspace .top .whose {
+    margin: 0 8px;
   }
 }
 @media (max-width: 359px) {
