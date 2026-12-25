@@ -11,7 +11,7 @@ on:
         default: testnet
       only:
         type: choice
-        options: ['', xoxno, blend]
+        options: ['', xoxno, blend, web]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -34,13 +34,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun run verify --network "$NETWORK" ${ONLY:+--only "$ONLY"} ${RPC:+--rpc "$RPC"}
-      - if: always()
+      # The web app alone: does it find loans that really exist, asked by address?
+      - if: inputs.only == 'web'
+        run: bun run verify:web --network "$NETWORK"
+      - if: inputs.only != 'web'
+        run: bun run verify --network "$NETWORK" ${ONLY:+--only "$ONLY"} ${RPC:+--rpc "$RPC"}
+      - if: always() && inputs.only != 'web'
         run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
       # The first account, whoever holds it, and also when it is empty.
       - name: Try the command
-        if: always()
+        if: always() && inputs.only != 'web'
         run: bun run safer xoxno 1 --network "$NETWORK"
       - name: Show the recordings, which do not say who holds a position
-        if: always()
+        if: always() && inputs.only != 'web'
         run: tail -v -n +1 verification/*.json

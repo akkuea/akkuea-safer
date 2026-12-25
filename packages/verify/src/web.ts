@@ -1,0 +1,88 @@
+#!/usr/bin/env bun
+/**
+ * Asks the web app about addresses that really hold loans, as a visitor would.
+ *
+ *   bun run verify:web [--network testnet|mainnet]
+ *
+ * Prints how many of the loans it found and how long the answers took, and never whose they are.
+ * Fails when it misses a loan.
+ */
+import { parseArgs } from 'node:util';
+import { decode, encode, rpcTransport, snapshot } from '@akkuea/safer-soroban';
+import { positionTokens } from '@akkuea/safer-xoxno';
+import { createApp } from '../../web/src/server/app.ts';
+import { createReader } from '../../web/src/server/reader.ts';
+import { parse } from '../../web/src/shared/json.ts';
+import type { Lookup } from '../../web/src/shared/loans.ts';
+import { choose } from './choose.ts';
+import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
+import { targets } from './targets.ts';
+
+/** Loans to look for on each protocol. */
+const SAMPLE = 4;
+
+const { values } = parseArgs({ options: { network: { type: 'string', default: 'testnet' } } });
+const { network } = values;
+if (network !== 'testnet' && network !== 'mainnet') throw new Error(`unknown network: ${network}`);
+const target = targets[network];
+const transport = rpcTransport({
+  url: target.rpcUrl,
+  networkPassphrase: target.passphrase,
+  limits: target.limits,
+});
+const handle = createApp({ read: createReader(transport, network), assets: new Map() });
+
+/** Who holds the token of an account. */
+const ownerOf = async (account: bigint): Promise<string> => {
+  const { value } = await snapshot(transport, (view) =>
+    view(
+      {
+        contract: positionTokens[network],
+        method: 'owner_of',
+        args: [encode.u32(Number(account))],
+      },
+      decode.address,
+    ),
+  );
+  return value;
+};
+
+const accounts = choose(await findXoxnoAccounts(transport, target.controller), SAMPLE);
+const borrowers = choose(
+  (await findBlendBorrowers(transport, target.rpcUrl, target)).filter(({ pool }) =>
+    target.pools.includes(pool.pool),
+  ),
+  SAMPLE,
+);
+const wanted = [
+  ...(await Promise.all(
+    accounts.map(async ({ id }) => ({ loan: `xoxno-${id}`, question: await ownerOf(id) })),
+  )),
+  ...accounts.slice(0, 1).map(({ id }) => ({ loan: `xoxno-${id}`, question: id.toString() })),
+  ...borrowers.map(({ user, pool }) => ({ loan: `blend-${pool.pool}`, question: user })),
+];
+
+const names = new Set<string>();
+const times: number[] = [];
+let found = 0;
+for (const { loan, question } of wanted) {
+  const start = performance.now();
+  const request = new Request('http://safer.test/api/loans', { method: 'POST', body: question });
+  const response = await handle(request);
+  times.push(performance.now() - start);
+  if (!response.ok) {
+    console.log(`answered ${response.status} after ${Math.round(times.at(-1) ?? 0)} ms`);
+    continue;
+  }
+  const { loans } = parse(await response.text()) as Lookup;
+  if (loans.some(({ id }) => id === loan)) found += 1;
+  for (const { names: known } of loans) {
+    for (const [asset, name] of Object.entries(known)) names.add(`${name} ${asset}`);
+  }
+}
+
+const seconds = (time: number) => `${(time / 1000).toFixed(1)} s`;
+console.log(`The web app found ${found} of ${wanted.length} loans on ${network}`);
+console.log(`Answers took ${seconds(Math.min(...times))} to ${seconds(Math.max(...times))}`);
+console.log(`Assets, by the name the web app gives them:\n${[...names].sort().join('\n')}`);
+process.exitCode = found === wanted.length && wanted.length > 0 ? 0 : 1;
