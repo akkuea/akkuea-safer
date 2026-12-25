@@ -1,0 +1,14 @@
+{
+  "name": "@akkuea/safer-xoxno",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads an account on XOXNO Lending.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
