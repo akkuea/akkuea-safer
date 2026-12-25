@@ -1,0 +1,42 @@
+{
+  "name": "akkuea-safer",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Non-custodial position manager for Stellar lending markets.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/sim"
+  ],
+  "scripts": {
+    "build": "npm run build -w @akkuea/safer-core && npm run build -w @akkuea/safer-sim",
+    "typecheck": "npm run build -w @akkuea/safer-core && npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "bench": "npm run bench -w @akkuea/safer-core",
+    "evaluate": "npm run build -w @akkuea/safer-core && npm run evaluate -w @akkuea/safer-sim",
+    "hygiene": "node scripts/hygiene.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "quality": "npm run hygiene && npm run test:scripts && npm run format:check && npm run lint && npm run typecheck && npm run coverage",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "test:scripts": "node --test scripts/hygiene.test.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The secret is empty on pull requests from forks and from Dependabot. The check then covers
+      # secrets and style only, and runs in full again on push to main.
+      - name: Public hygiene
+        env:
+          HYGIENE_DENYLIST: ${{ secrets.HYGIENE_DENYLIST }}
+        run: npm run hygiene
+      - name: Hygiene guard tests
+        run: npm run test:scripts
+      - name: Pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HYGIENE_DENYLIST: ${{ secrets.HYGIENE_DENYLIST }}
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/title.txt"
+          node scripts/hygiene.mjs --message "$RUNNER_TEMP/title.txt"
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Tests with coverage thresholds
+        run: npm run coverage
+      - run: npm run build
+      - name: Evaluation is reproducible
+        run: |
+          npm run evaluate
+          git diff --exit-code docs/quality/evaluation-results.md
