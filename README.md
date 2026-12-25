@@ -1,25 +1,62 @@
 # Akkuea Safer
 
-Risk monitoring for people who borrow on Stellar lending markets. Safer reads a position on
-[XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) or
-[Blend](https://github.com/blend-capital/blend-contracts-v2), works out how close it is to
-liquidation, and shows what would change that.
+Shows people who borrow on Stellar how close they are to liquidation, and what would move them away
+from it. It reads [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
+[Blend v2](https://github.com/blend-capital/blend-contracts-v2), straight from their contracts.
 
 > Early development. Read-only, not released, not audited.
 
-## Development
+```console
+$ bun run safer xoxno 127
+XOXNO account 127 on testnet
+Ledger 6436257, 2026-12-25 13:22 UTC
+
+Health 1.1203, same as the protocol
+
+            Asset       Amount      Value  Counts as    Price  Price age
+Collateral  XLM    12,643.7372  $1,498.42  $1,125.61  $0.1185      7 min
+Debt        USDC    1,004.9980  $1,004.69  $1,004.69  $0.9996       17 h
+
+Liquidation starts if one of these happens
+  XLM falls 10.7%, to $0.1057
+  USDC rises 12.0%, to $1.1200
+
+Any one of these brings health to 1.50
+  repay 254.3605 USDC
+  add 4,284.4466 XLM
+```
+
+That is a real account. On 40 testnet positions, 20 on each protocol, Safer's arithmetic equals the
+contracts' to the last digit. [How we know, and what it does not prove](docs/verification.md).
+
+## Use it
+
+With [Bun](https://bun.com) 1.4 or later:
 
 ```bash
 bun install
-bun run check
+bun run safer xoxno <account number>
+bun run safer blend <address>
+bun run safer --help
 ```
 
-## Documentation
+It reads testnet unless told otherwise. It never asks for a key and cannot sign anything.
 
-- [Decisions](docs/decisions.md): what we chose and why
+## How it is built
+
+| Package                               | What it does                                                   |
+| ------------------------------------- | -------------------------------------------------------------- |
+| [core](packages/core/README.md)       | Risk math on exact integers. Knows no protocol and no network. |
+| [soroban](packages/soroban/README.md) | Reads contracts so that every value comes from one ledger.     |
+| [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
+| [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
+| [cli](packages/cli/README.md)         | The command above.                                             |
+| [verify](packages/verify/README.md)   | Compares the numbers with the contracts, on testnet.           |
+
+## More
+
+- [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Risks](docs/risks.md): what can go wrong for a user
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
-## License
-
-[Apache-2.0](LICENSE)
+Licensed under [Apache-2.0](LICENSE).

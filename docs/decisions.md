@@ -28,6 +28,8 @@ Where a protocol publishes a health factor, that value wins, and ours is a cross
 is a bug or stale data, and the user is told. Where a protocol publishes none, our arithmetic must
 follow the contract's own, including the direction of every rounding.
 
+We [compare both on real positions](verification.md) before trusting either adapter.
+
 ## 4. Every figure carries its ledger
 
 A position is read at a single ledger. Values from different ledgers are never mixed, and every price
