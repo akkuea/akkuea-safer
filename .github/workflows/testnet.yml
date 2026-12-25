@@ -1,0 +1,30 @@
+# Compares Safer with the contracts on real testnet positions. Started by hand only:
+# Actions, testnet, Run workflow. It reads public data and holds no secrets.
+name: testnet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testnet
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run verify
+      - if: always()
+        run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verification
+          path: verification
+          retention-days: 14

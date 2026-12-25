@@ -1,5 +1,6 @@
 node_modules/
 coverage/
 dist/
+verification/
 .env
 .DS_Store

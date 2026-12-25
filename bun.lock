@@ -48,6 +48,17 @@
         "@stellar/stellar-sdk": "^17.5.0",
       },
     },
+    "packages/verify": {
+      "name": "@akkuea/safer-verify",
+      "version": "0.0.0",
+      "dependencies": {
+        "@akkuea/safer-blend": "workspace:*",
+        "@akkuea/safer-core": "workspace:*",
+        "@akkuea/safer-soroban": "workspace:*",
+        "@akkuea/safer-xoxno": "workspace:*",
+        "@stellar/stellar-sdk": "^17.5.0",
+      },
+    },
     "packages/xoxno": {
       "name": "@akkuea/safer-xoxno",
       "version": "0.0.0",
@@ -66,6 +77,8 @@
     "@akkuea/safer-core": ["@akkuea/safer-core@workspace:packages/core"],
 
     "@akkuea/safer-soroban": ["@akkuea/safer-soroban@workspace:packages/soroban"],
+
+    "@akkuea/safer-verify": ["@akkuea/safer-verify@workspace:packages/verify"],
 
     "@akkuea/safer-xoxno": ["@akkuea/safer-xoxno@workspace:packages/xoxno"],
 

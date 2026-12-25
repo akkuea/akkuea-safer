@@ -1,0 +1,15 @@
+{
+  "name": "@akkuea/safer-verify",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compares Safer's numbers with the contracts' own, on testnet positions.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@akkuea/safer-blend": "workspace:*",
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@akkuea/safer-xoxno": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
