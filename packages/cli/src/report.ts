@@ -16,77 +16,26 @@ export interface ReportInput {
   readonly title: string;
   readonly ledger: LedgerInfo;
   readonly account: LendingAccount;
-  /** Token symbols by contract address. */
+  /** What each token contract calls itself, by address. */
   readonly symbols: ReadonlyMap<string, string>;
   /** The health factor to suggest a way back to. */
   readonly target: bigint;
 }
 
+/** Past this many times today's price, a rise is not a warning worth reading. */
+const FAR = 10n * WAD;
+
 /** Renders one account as text for a terminal. */
-export function renderReport({ title, ledger, account, symbols, target }: ReportInput): string {
-  const { position, prices } = account;
+export function renderReport(input: ReportInput): string {
+  const { title, ledger, account } = input;
   const when = new Date(ledger.closedAt * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const { collateral, debt } = account.position;
+  const sections =
+    collateral.length + debt.length === 0
+      ? ['No collateral and no debt.']
+      : [`Health ${describeHealth(account)}`, holdings(input), limits(input), remedies(input)];
   const heading = `${title}\nLedger ${ledger.sequence}, ${when} UTC`;
-  if (position.collateral.length + position.debt.length === 0) {
-    return `${heading}\n\nNo collateral and no debt.\n`;
-  }
-
-  const name = (asset: string) => symbols.get(asset) ?? `${asset.slice(0, 4)}…${asset.slice(-4)}`;
-  const priceOf = new Map(prices.map((price) => [price.asset, price]));
-
-  const row = (side: string) => (leg: Leg) => {
-    const price = priceOf.get(leg.asset);
-    return [
-      side,
-      name(leg.asset),
-      group(formatWad(leg.amount, 4)),
-      `$${group(formatWad(leg.value))}`,
-      `$${group(formatWad(leg.weighted))}`,
-      price ? `$${formatWad(price.usd, 4)}` : '',
-      price ? formatAge(ledger.closedAt - price.observedAt) : '',
-    ];
-  };
-  const holdings = table([
-    ['', 'Asset', 'Amount', 'Value', 'Counts as', 'Price', 'Price age'],
-    ...position.collateral.map(row('Collateral')),
-    ...position.debt.map(row('Debt')),
-  ]);
-
-  const limits = [...priceOf.values()].flatMap(({ asset, usd }) => {
-    const point = liquidationPoint(position, asset);
-    if (point.kind !== 'price') return [];
-    const falls = point.multiple <= WAD;
-    const move = falls ? WAD - point.multiple : point.multiple - WAD;
-    const limit = mulDiv(usd, point.multiple, WAD, falls ? 'up' : 'down');
-    return `${name(asset)} ${falls ? 'falls' : 'rises'} ${formatWad(move * 100n, 1)}%, to $${formatWad(limit, 4)}`;
-  });
-
-  const remedies = [
-    ...position.debt.map((leg) => ({
-      verb: 'repay',
-      leg,
-      amount: repayToReach(position, leg.market, target),
-    })),
-    ...position.collateral.map((leg) => ({
-      verb: 'add',
-      leg,
-      amount: depositToReach(position, leg.market, target),
-    })),
-  ].flatMap(({ verb, leg, amount }) =>
-    amount ? [`${verb} ${group(atLeast(amount))} ${name(leg.asset)}`] : [],
-  );
-
-  return [
-    heading,
-    `Health ${describeHealth(account)}`,
-    holdings,
-    ...(limits.length > 0 ? [section('Liquidation starts if one of these happens', limits)] : []),
-    ...(remedies.length > 0
-      ? [section(`Any one of these brings health to ${formatWad(target)}`, remedies)]
-      : []),
-  ]
-    .join('\n\n')
-    .concat('\n');
+  return `${[heading, ...sections.filter((text) => text !== '')].join('\n\n')}\n`;
 }
 
 function describeHealth({ position, reportedHealth }: LendingAccount): string {
@@ -100,7 +49,71 @@ function describeHealth({ position, reportedHealth }: LendingAccount): string {
   return `${shown}${state}. The protocol says ${theirs}: do not rely on either`;
 }
 
-const section = (title: string, lines: string[]) =>
+function holdings({ ledger, account, symbols }: ReportInput): string {
+  const { position, prices } = account;
+  const row = (side: string) => (leg: Leg) => {
+    const price = prices.find(({ asset }) => asset === leg.asset);
+    return [
+      side,
+      nameOf(leg.asset, symbols),
+      group(formatWad(leg.amount, 4)),
+      `$${group(formatWad(leg.value))}`,
+      `$${group(formatWad(leg.weighted))}`,
+      price ? `$${group(formatWad(price.usd, 4))}` : '',
+      price ? formatAge(ledger.closedAt - price.observedAt) : '',
+    ];
+  };
+  return table([
+    ['', 'Asset', 'Amount', 'Value', 'Counts as', 'Price', 'Price age'],
+    ...position.collateral.map(row('Collateral')),
+    ...position.debt.map(row('Debt')),
+  ]);
+}
+
+/** The price of each asset at which liquidation starts, while every other price stays. */
+function limits({ account: { position, prices }, symbols }: ReportInput): string {
+  const health = healthFactor(position);
+  if (health === null || health < WAD) return '';
+
+  const lines = prices.flatMap(({ asset, usd }) => {
+    const point = liquidationPoint(position, asset);
+    if (point.kind !== 'price' || point.multiple > FAR) return [];
+    const falls = point.multiple <= WAD;
+    const change = falls ? WAD - point.multiple : point.multiple - WAD;
+    const last = mulDiv(usd, point.multiple, WAD, falls ? 'up' : 'down');
+    const move = `${falls ? 'falls' : 'rises'} ${formatWad(change * 100n, 1)}%`;
+    return `${nameOf(asset, symbols)} ${move}, to $${group(formatWad(last, 4))}`;
+  });
+  return lines.length > 0
+    ? list('Liquidation starts if one of these happens', lines)
+    : 'No price on its own is close to starting a liquidation';
+}
+
+function remedies({ account: { position }, symbols, target }: ReportInput): string {
+  const line = (verb: string, { asset }: Leg, amount: bigint | null) =>
+    amount ? [`${verb} ${group(atLeast(amount))} ${nameOf(asset, symbols)}`] : [];
+  const lines = [
+    ...position.debt.flatMap((leg) =>
+      line('repay', leg, repayToReach(position, leg.market, target)),
+    ),
+    ...position.collateral.flatMap((leg) =>
+      line('add', leg, depositToReach(position, leg.market, target)),
+    ),
+  ];
+  return lines.length > 0
+    ? list(`Any one of these brings health to ${formatWad(target)}`, lines)
+    : '';
+}
+
+function nameOf(asset: string, symbols: ReadonlyMap<string, string>): string {
+  const symbol = symbols.get(asset) ?? '';
+  // The contract of the network's own token calls itself this.
+  if (symbol === 'native') return 'XLM';
+  // Anyone can deploy a token, so its symbol must not reach the terminal unless it is plain text.
+  return /^[A-Za-z0-9]{1,12}$/.test(symbol) ? symbol : `${asset.slice(0, 4)}…${asset.slice(-4)}`;
+}
+
+const list = (title: string, lines: string[]) =>
   [title, ...lines.map((line) => `  ${line}`)].join('\n');
 
 /** 1234567.8901 to 1,234,567.8901 */

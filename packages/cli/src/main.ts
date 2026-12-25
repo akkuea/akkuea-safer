@@ -88,8 +88,7 @@ async function run(argv: string[]): Promise<string> {
       const symbols = await Promise.all(
         account.prices.map(async ({ asset }) => {
           const symbol = await view({ contract: asset, method: 'symbol' }, decode.string);
-          // The contract of the network's own token answers 'native'.
-          return [asset, symbol === 'native' ? 'XLM' : symbol] as const;
+          return [asset, symbol] as const;
         }),
       );
       return { account, symbols: new Map(symbols) };

@@ -20,15 +20,17 @@ const account = (overrides: Partial<LendingAccount> = {}): LendingAccount => ({
   ],
   ...overrides,
 });
-const render = (value: LendingAccount) =>
+const symbolsOf = (xlm: string) =>
+  new Map([
+    ['XLM', xlm],
+    ['USDC', 'USDC'],
+  ]);
+const render = (value: LendingAccount, symbols = symbolsOf('native')) =>
   renderReport({
     title: 'XOXNO account 7 on testnet',
     ledger: { sequence: 100, closedAt: NOW },
     account: value,
-    symbols: new Map([
-      ['XLM', 'XLM'],
-      ['USDC', 'USDC'],
-    ]),
+    symbols,
     target: wad('1.5'),
   });
 
@@ -77,6 +79,23 @@ test('handles accounts with nothing to lose', () => {
   expect(render(account({ position: noDebt }))).toContain('Health has no limit: there is no debt');
   const empty = createPosition({ collateral: [], debt: [] });
   expect(render({ position: empty, prices: [] })).toEndWith('No collateral and no debt.\n');
+});
+
+test('leaves out prices that are nowhere near a liquidation', () => {
+  const { position } = account();
+  const tiny = createPosition({
+    collateral: position.collateral.map((leg) => ({ ...leg, asset: 'USDC' })),
+    debt: position.debt.map((leg) => ({ ...leg, weighted: wad('1') })),
+  });
+  expect(render(account({ position: tiny }))).toContain(
+    'No price on its own is close to starting a liquidation',
+  );
+});
+
+test('does not print a symbol that could control the terminal', () => {
+  const text = render(account(), symbolsOf('\u001b[2JXLM'));
+  expect(text).not.toContain('\u001b');
+  expect(text).toContain('Collateral  XLM…XLM');
 });
 
 test('rounds the advice up, so that following it is enough', () => {
