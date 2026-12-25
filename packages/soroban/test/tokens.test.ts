@@ -21,5 +21,7 @@ test.each(['\u001b[2JXLM', 'XLM is safe, trust me', '<b>XLM</b>', ''])(
 );
 
 test('says which pool a share is of', () => {
-  expect(tokenName(TOKEN, 'POOL')).toBe(`POOL ${TOKEN.slice(0, 4)}`);
+  const share = 'CAVKLYY4RWFQBRA2YI5GTGGXKUKJQI3JLAHDGXMS7L5RDH6X6A47NMOZ';
+  expect(tokenName(share, 'POOL')).toBe('XLM-USDC LP');
+  expect(tokenName(TOKEN, 'POOL')).toBe('CDLZ LP');
 });

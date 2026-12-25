@@ -1,0 +1,17 @@
+/**
+ * What the shares of liquidity pools stand for, by the token of the share. All of them have the same
+ * name and symbol, and no function of theirs says which pool they belong to. So these were looked up
+ * on 25 December 2026, for the shares that XOXNO takes on mainnet: the token names its pool as its
+ * administrator, that pool gives the token as its `share_id`, and `get_tokens` says what is in it.
+ */
+export const poolShares: ReadonlyMap<string, string> = new Map([
+  ['CAVKLYY4RWFQBRA2YI5GTGGXKUKJQI3JLAHDGXMS7L5RDH6X6A47NMOZ', 'XLM-USDC'],
+  ['CAPPL34NF6X7M3EQFIPDXZHQX2PT3EOE2LYCDORH3PF2LTRDSFGWV6NL', 'XLM-SolvBTC'],
+  ['CBOHAVUYKQD4C7FIVXEDJCVLUZYUO6RN3VIKEDOTIJGDDV3QN33Y4T4D', 'XLM-AQUA'],
+  ['CDOY7ILRR7PDGLBXZUPSENB6XOET77PR2JY3HXDGQS3TS4T764OYBUGO', 'AQUA-USDC'],
+  ['CB2WUVUP2SKZVFZFNU33EZCISH65DKHQP4WBEHJ4WE3BF7QOABYGCQMS', 'CETES-USDC'],
+  ['CD3EQXQGRYUKM7LZ6MZVTXSW74ROXU6YI2SXHJ6KTB5BQ425E5KXRDBC', 'PYUSD-USDC'],
+  ['CCYD4C2WFWIIDF235SCDXEWL5RT6S53WQWLDHUTQ5USZ5VNF5NHJGVW7', 'USDY-USDC'],
+  ['CCLJBNY2KMUOSAW7URIZHREO5ORQREDX7NIHLFRAT6KAZ5GO7652OA4I', 'USTRY-USDC'],
+  ['CDZ4QRNY63YKJY7FLBTJUVPX3Z3U56JY5KHNHQEYI5F5MYLMC5YNRIXE', 'xSolvBTC-SolvBTC'],
+]);
