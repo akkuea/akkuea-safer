@@ -8,7 +8,9 @@ import {
 } from '@akkuea/safer-blend';
 import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
 import { checkLimit, isHealthy, limitOf, take } from '../src/limit.ts';
+import { NOBODY } from '../src/anonymize.ts';
 import borrower from './fixtures/blend-borrower.json';
+import mainnet from './fixtures/blend-mainnet.json';
 
 const POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -91,6 +93,28 @@ describe('checkLimit', () => {
       return checkLimit(view, address, user, await readBlendState(view, ledger, pool, user));
     });
     expect(value).toMatchObject({ limit: 502731298n, atLimit: 'healthy', pastLimit: 'unhealthy' });
+  });
+
+  test('does so on mainnet, where the pool takes no borrows and the user owes two assets', async () => {
+    const pool = {
+      pool: pools.mainnet[0],
+      oracle: 'CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS',
+      priceDecimals: 7,
+      assets: [
+        'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
+        'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
+        'CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV',
+      ],
+    };
+    const { value } = await snapshot(replay(mainnet), async (view, ledger) =>
+      checkLimit(view, pool.pool, NOBODY, await readBlendState(view, ledger, pool, NOBODY)),
+    );
+    expect(value).toMatchObject({
+      action: 'withdraw',
+      limit: 58422920654n,
+      atLimit: 'healthy',
+      pastLimit: 'unhealthy',
+    });
   });
 
   test('does not take a refusal for another reason as an answer about health', async () => {
