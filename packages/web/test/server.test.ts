@@ -22,6 +22,7 @@ test('reads mainnet from a public server, and only on this computer, unless told
     network: 'mainnet',
     port: 3000,
     hostname: 'localhost',
+    readsAtOnce: 1,
     rpc: { url: 'https://rpc.lightsail.network/', limits: { perSecond: 4, atOnce: 8 } },
   });
   const settings = {
@@ -35,6 +36,7 @@ test('reads mainnet from a public server, and only on this computer, unless told
     network: 'testnet',
     port: 8080,
     hostname: '0.0.0.0',
+    readsAtOnce: 5,
     rpc: { url: 'https://rpc.example', limits: { perSecond: 50 } },
   });
 });

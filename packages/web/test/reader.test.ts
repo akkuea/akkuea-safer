@@ -40,7 +40,7 @@ test('reads one account by its number', async () => {
 test('asks only once for what does not change', async () => {
   const network = recordedNetwork();
   let time = 0;
-  const read = createReader(network, 'mainnet', () => time);
+  const read = createReader(network, 'mainnet', { now: () => time });
   const constant = () =>
     network.calls.filter((call) => /^(symbol|get_config|get_reserve_list)/.test(call)).length;
   await read(everything);
@@ -50,7 +50,7 @@ test('asks only once for what does not change', async () => {
   // A pool can be paused, so its settings are asked for again.
   time = 6 * 60 * 1000;
   await read(everything);
-  expect(constant()).toBe(first + 4);
+  expect(constant()).toBe(first + 2);
 });
 
 test.each([

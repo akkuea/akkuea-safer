@@ -30,7 +30,15 @@ const transport = rpcTransport({
   networkPassphrase: target.passphrase,
   limits: target.limits,
 });
-const handle = createApp({ read: createReader(transport, network), assets: new Map() });
+const handle = createApp({
+  read: createReader(transport, network),
+  assets: new Map(),
+  onError: (error) => {
+    console.log(
+      String(error).replace(/\b[GC][A-Z2-7]{55}\b/g, (address) => `${address.slice(0, 1)}…`),
+    );
+  },
+});
 
 /** Who holds the token of an account. */
 const ownerOf = async (account: bigint): Promise<string> => {

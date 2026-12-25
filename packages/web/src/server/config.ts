@@ -4,8 +4,13 @@ export interface Config {
   readonly network: 'testnet' | 'mainnet';
   readonly port: number;
   readonly hostname: string;
+  /** Loans to read at once. */
+  readonly readsAtOnce: number;
   readonly rpc: { readonly url: string; readonly limits: RequestLimits };
 }
+
+/** Requests a second that a loan needs to itself, to be read before its ledger is over. */
+const PER_LOAN = 10;
 
 /** Reads the settings that the README lists. */
 export function readConfig(env: Readonly<Record<string, string | undefined>>): Config {
@@ -16,17 +21,16 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
   const { rpcUrl, limits } = networks[network];
   const url = env['SAFER_RPC_URL'] ?? rpcUrl;
   const perSecond = env['SAFER_RPC_PER_SECOND'];
+  const chosen =
+    perSecond === undefined
+      ? limits
+      : { ...limits, perSecond: wholeNumber('SAFER_RPC_PER_SECOND', perSecond) };
   return {
     network,
     port: wholeNumber('PORT', env['PORT'] ?? '3000'),
     hostname: env['HOST'] ?? 'localhost',
-    rpc: {
-      url,
-      limits:
-        perSecond === undefined
-          ? limits
-          : { ...limits, perSecond: wholeNumber('SAFER_RPC_PER_SECOND', perSecond) },
-    },
+    readsAtOnce: Math.max(1, Math.floor((chosen.perSecond ?? 0) / PER_LOAN)),
+    rpc: { url, limits: chosen },
   };
 }
 
