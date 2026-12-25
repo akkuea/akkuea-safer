@@ -11,6 +11,8 @@ export interface Network {
   readonly limits: RequestLimits;
   readonly controller: string;
   readonly pools: readonly string[];
+  /** Blend's insurance contract, which lists the pools that it rewards. */
+  readonly backstop?: string;
   /** The two price sources that XOXNO averages. */
   readonly oracles?: { readonly reflector: string; readonly redstone: string };
 }
@@ -30,6 +32,8 @@ export const networks: Record<'testnet' | 'mainnet', Network> = {
     limits: { perSecond: 4, atOnce: 8 },
     controller: controllers.mainnet,
     pools: pools.mainnet,
+    // `backstopV2` in mainnet.contracts.json of blend-capital/blend-utils.
+    backstop: 'CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7',
     // From configs/networks.json in XOXNO/rs-lending-xlm.
     oracles: {
       reflector: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN',

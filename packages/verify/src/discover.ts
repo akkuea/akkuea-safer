@@ -32,7 +32,7 @@ const BATCH = 5;
 const GAP = 100;
 /** Look at no more than this many accounts, to be kind to a public server. */
 const MOST_ACCOUNTS = 500;
-const MOST_BORROWERS = 100;
+const MOST_USERS = 500;
 /** Seven days of ledgers. Some servers keep years, and only recent borrowers are needed. */
 const RECENT_LEDGERS = 120_000;
 
@@ -108,7 +108,14 @@ export async function findBlendBorrowers(
   network: Network,
 ): Promise<BlendCandidate[]> {
   const candidates: BlendCandidate[] = [];
-  for (const [number, address] of network.pools.entries()) {
+  const { backstop } = network;
+  const rewarded = backstop
+    ? await snapshot(transport, (view) =>
+        view({ contract: backstop, method: 'reward_zone' }, decode.vec(decode.address)),
+      )
+    : { value: [] };
+  const pools = new Set([...network.pools, ...rewarded.value]);
+  for (const [number, address] of [...pools].entries()) {
     const users = await recentUsers(rpcUrl, address, network.limits);
     const { value: pool } = await snapshot(transport, (view) => readBlendPool(view, address));
     const reserves = new Map<number, Reserve>();
@@ -118,34 +125,35 @@ export async function findBlendBorrowers(
         ignoreMissingPrice,
       );
     }
-    let owing = 0;
-    let holding = 0;
-    console.error(
-      `pool ${number + 1}: ${reserves.size} of ${pool.assets.length} reserves have a price, ${users.length} recent users`,
-    );
-    for (const user of users.slice(0, MOST_BORROWERS)) {
-      const { value: balances } = await snapshot(transport, (view) =>
-        readBlendBalances(view, address, user),
+    for (let first = 0; first < users.length; first += BATCH) {
+      const batch = users.slice(first, first + BATCH);
+      const { value } = await snapshot(transport, (view) =>
+        Promise.all(
+          batch.map(async (user) => ({
+            user,
+            balances: await readBlendBalances(view, address, user),
+          })),
+        ),
       );
-      if (balances.debt.size > 0) owing += 1;
-      if (balances.collateral.size > 0) holding += 1;
-      if (balances.debt.size === 0 || balances.collateral.size === 0) continue;
-      const used = [...balances.debt.keys(), ...balances.collateral.keys()];
-      if (!used.every((index) => reserves.has(index))) continue;
-      const account = valueBlend({ ...balances, reserves, priceDecimals: pool.priceDecimals });
-      candidates.push({ user, pool, account, group: `pool ${number + 1}` });
+      for (const { user, balances } of value) {
+        if (balances.debt.size === 0 || balances.collateral.size === 0) continue;
+        const used = [...balances.debt.keys(), ...balances.collateral.keys()];
+        if (!used.every((index) => reserves.has(index))) continue;
+        const account = valueBlend({ ...balances, reserves, priceDecimals: pool.priceDecimals });
+        candidates.push({ user, pool, account, group: `pool ${number + 1}` });
+      }
     }
-    console.error(`pool ${number + 1}: ${owing} owe, ${holding} hold collateral`);
   }
   return candidates;
 }
 
-/** Everyone who moved collateral or debt in a pool lately, by how likely they are to owe. */
+/** Who moved collateral or debt in a pool lately, starting with those most likely to owe. */
 async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits): Promise<string[]> {
   const server = new rpc.Server(rpcUrl);
   const send = requestQueue(limits);
-  // Whoever borrowed last still owes. An auction usually settles the whole debt.
-  const signs = ['borrow', 'withdraw_collateral', 'repay', 'new_auction'];
+  // Whoever borrowed last still owes. An auction usually settles the whole debt. A pool on ice
+  // takes no borrows at all, so the others matter.
+  const signs = ['borrow', 'repay', 'supply_collateral', 'withdraw_collateral', 'new_auction'];
   const topics = signs.map((name) => [xdr.ScVal.scvSymbol(name).toXdr('base64'), '*', '*']);
   const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [pool], topics }];
   const { oldestLedger, latestLedger } = await send(() => server.getHealth());
@@ -167,7 +175,10 @@ async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits):
     const { cursor } = page;
     page = await send(() => server.getEvents({ filters, cursor, limit: 1000 }));
   }
-  return [...last].sort(([, a], [, b]) => a - b).map(([user]) => user);
+  return [...last]
+    .sort(([, a], [, b]) => a - b)
+    .slice(0, MOST_USERS)
+    .map(([user]) => user);
 }
 
 function priced(value: () => LendingAccount): LendingAccount | null {
