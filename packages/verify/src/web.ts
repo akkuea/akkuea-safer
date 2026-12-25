@@ -8,7 +8,7 @@
  * Fails when it misses a loan.
  */
 import { parseArgs } from 'node:util';
-import { decode, encode, rpcTransport, snapshot } from '@akkuea/safer-soroban';
+import { decode, encode, rpcTransport, snapshot, type Transport } from '@akkuea/safer-soroban';
 import { positionTokens } from '@akkuea/safer-xoxno';
 import { createApp } from '../../web/src/server/app.ts';
 import { createReader } from '../../web/src/server/reader.ts';
@@ -25,11 +25,26 @@ const { values } = parseArgs({ options: { network: { type: 'string', default: 't
 const { network } = values;
 if (network !== 'testnet' && network !== 'mainnet') throw new Error(`unknown network: ${network}`);
 const target = targets[network];
-const transport = rpcTransport({
+const rpc = rpcTransport({
   url: target.rpcUrl,
   networkPassphrase: target.passphrase,
   limits: target.limits,
 });
+/** How often each method was asked in one lookup, and the longest wait, to explain a slow one. */
+const asked = new Map<string, { times: number; longest: number }>();
+async function time<T>(name: string, answer: Promise<T>): Promise<T> {
+  const start = performance.now();
+  try {
+    return await answer;
+  } finally {
+    const { times, longest } = asked.get(name) ?? { times: 0, longest: 0 };
+    asked.set(name, { times: times + 1, longest: Math.max(longest, performance.now() - start) });
+  }
+}
+const transport: Transport = {
+  latestLedger: () => time('ledger', rpc.latestLedger()),
+  simulate: (call, signal) => time(call.method, rpc.simulate(call, signal)),
+};
 const handle = createApp({
   read: createReader(transport, network),
   assets: new Map(),
@@ -70,19 +85,25 @@ const wanted = [
   ...borrowers.map(({ user, pool }) => ({ loan: `blend-${pool.pool}`, question: user })),
 ];
 
+const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)} s`;
 const names = new Set<string>();
 const times: number[] = [];
 let found = 0;
 let beyond = 0;
 for (const { loan, question } of wanted) {
+  asked.clear();
   const start = performance.now();
   const request = new Request('http://safer.test/api/loans', { method: 'POST', body: question });
   const response = await handle(request);
-  times.push(performance.now() - start);
-  if (!response.ok) {
-    console.log(`answered ${response.status} after ${Math.round(times.at(-1) ?? 0)} ms`);
-    continue;
-  }
+  const took = performance.now() - start;
+  times.push(took);
+  const work = [...asked].map(
+    ([name, { times: n, longest }]) => `${n} ${name} (${seconds(longest)})`,
+  );
+  console.log(
+    `${loan.replace(/-.*/, '')}: ${response.status} in ${seconds(took)}, ${work.join(', ')}`,
+  );
+  if (!response.ok) continue;
   const { loans, leftOut } = parse(await response.text()) as Lookup;
   if (loans.some(({ id }) => id === loan)) found += 1;
   // An address with more accounts than the web app reads is told so.
@@ -92,7 +113,6 @@ for (const { loan, question } of wanted) {
   }
 }
 
-const seconds = (time: number) => `${(time / 1000).toFixed(1)} s`;
 console.log(
   `The web app found ${found} of ${wanted.length} loans on ${network}, and said that it left out ${beyond}`,
 );
