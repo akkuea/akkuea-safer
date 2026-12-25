@@ -26,8 +26,8 @@ Any one of these brings health to 1.50
   add 4,284.4466 XLM
 ```
 
-That is a real account. On 40 testnet positions, 20 on each protocol, Safer's arithmetic equals the
-contracts' to the last digit. [How we know, and what it does not prove](docs/verification.md).
+That is a real account. On 40 testnet positions, 20 on each protocol, Safer reached the same answer as
+the contracts. [How we know, and what it does not prove](docs/verification.md).
 
 ## Use it
 
