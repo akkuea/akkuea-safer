@@ -6,6 +6,8 @@ from it. It reads [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
 
 > Early development. Read-only, not released, not audited.
 
+![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg)
+
 ```console
 $ bun run safer xoxno 127
 XOXNO account 127 on testnet
