@@ -11,9 +11,11 @@
   ],
   "scripts": {
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
+    "build:vercel": "bun packages/web/vercel/build.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
+    "preview:vercel": "node packages/web/vercel/preview.ts",
     "safer": "bun packages/cli/src/main.ts",
     "screens": "bun packages/web/screens/main.ts",
     "test": "bun test --coverage",

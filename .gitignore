@@ -1,6 +1,7 @@
 node_modules/
 coverage/
 dist/
+.vercel/
 verification/
 /screens/
 .env

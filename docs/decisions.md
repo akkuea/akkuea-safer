@@ -66,3 +66,15 @@ load, and more packages that could be compromised in a tool that people use when
 
 It costs us what a framework gives for free. If the pages come to need nested state or long lists, we
 should take one instead of growing our own.
+
+## 8. Vercel hosts it, as files and one function
+
+The pages are plain files, and one function reads the network. We build that ourselves and hand it over
+finished, instead of letting Vercel work out our packages. So what goes out is what our tests ran, and
+another host would need only a small entry like `packages/web/vercel/function.ts`.
+
+Bun builds the function and Node.js runs it, because Bun on Vercel is a beta.
+
+It costs us one queue for the RPC server. Each instance of the function has its own, so when many people
+come at once they can ask for more than we planned. The RPC server then says no, and we wait and ask
+again.

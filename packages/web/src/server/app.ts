@@ -25,7 +25,7 @@ export interface AppOptions {
 }
 
 /** The page loads nothing from anywhere else, and nobody can put it in a frame. */
-const HEADERS = {
+export const HEADERS = {
   'content-security-policy': [
     "default-src 'none'",
     "script-src 'self'",

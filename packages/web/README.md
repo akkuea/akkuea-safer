@@ -68,14 +68,39 @@ screens, Run workflow.
 `bun run verify:web --network mainnet` asks it about addresses that really hold loans, and says how
 many it found and how long that took.
 
+## On Vercel
+
+`vercel.json` holds all that a project on Vercel needs, with the root of the repository as its root
+directory. Vercel serves the pages as files, and one function, in Node.js, reads the network. It has 60
+seconds, and the app gives up after 45.
+
+```bash
+bun run build:vercel      # writes .vercel/output, as Vercel does
+bun run preview:vercel    # then open http://localhost:3000
+```
+
+The first time, in this order:
+
+1. In the team's settings, make **All Deployments** the default of Deployment Protection. Otherwise the
+   first deployment is open to anyone who has its address. Later, one switch in the project opens it.
+2. Import the repository. The Vercel app for GitHub needs access to it, and whoever writes the commits
+   has to be in the team, with GitHub connected to their account.
+3. Set `SAFER_RPC_URL`, marked as sensitive, and `SAFER_RPC_PER_SECOND`, below what the server allows. The
+   limit is for one instance, and Vercel starts more when many people come at once.
+4. In the project's firewall, limit how often one IP address can ask `/api/loans`.
+
+After that, every push to `main` goes out by itself.
+
+A lookup takes 10 to 25 requests to the RPC server, and up to 110 for an address with ten accounts.
+
 ## Before it goes online
 
 It only runs on your own computer today. These come first:
 
-- [ ] A place to run it, with HTTPS in front, and a domain.
 - [ ] An RPC server of our own or a paid one. The public one allows a few requests a second, shared by
       every visitor, and it fails now and then.
-- [ ] A limit for each visitor. Today there is only one for everybody.
-- [ ] Terms and a privacy notice, reviewed by a lawyer.
+- [ ] A domain.
+- [ ] Terms and a privacy notice, reviewed by a lawyer. The notice has to name whoever hosts the app and
+      whoever runs the RPC server, because both take part in a lookup.
 - [ ] A way to know that it is failing, without keeping the addresses that people look up.
 - [ ] Permission to use the names of XOXNO and Blend the way the pages do.
