@@ -39,3 +39,30 @@ is shown with its age. An old price is a risk of its own.
 
 Nothing we publish says that Safer prevents liquidation. Prices can move faster than any oracle,
 network or keeper.
+
+## 6. Our server reads the network, not the browser
+
+The web app asks a small server of ours, and that server asks Stellar.
+
+- **Privacy.** A public RPC server would otherwise see the address that somebody looks up together with
+  the IP address of that person. Now it sees only us.
+- **Limits.** Public servers allow a few requests a second. One queue can respect that, and share what
+  rarely changes, such as the settings of a pool. Every browser on its own cannot.
+- **Keys.** A paid RPC server is reached with a key, which a browser cannot hide.
+- **Size.** The page needs no Stellar library, so it opens fast on a slow phone.
+
+It costs us a server to run, and it asks people to trust us with the addresses they look up. We do not
+store them or write them to a log. They travel in the body of a request and stay behind the `#` of the
+page's address, because servers and proxies log everything before it.
+
+When the network is slow, the page says so, and gives up after 45 seconds. When it is down, the last
+numbers stay on the page with their age and a warning.
+
+## 7. No framework in the browser
+
+The pages are functions from a state to HTML, and a hundred lines put that on the screen. There are
+about ten pages and one kind of interaction, so a framework would add more than it saves: more code to
+load, and more packages that could be compromised in a tool that people use when their money is at risk.
+
+It costs us what a framework gives for free. If the pages come to need nested state or long lists, we
+should take one instead of growing our own.

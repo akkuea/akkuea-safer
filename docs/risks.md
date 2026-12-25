@@ -4,7 +4,7 @@
 
 Safer never holds funds and never asks for a key. Its figures can still be wrong or late. They depend
 on the protocol's oracle, which [lags a fast market by minutes](verification.md#how-old-the-prices-are),
-and on the server that answers our reads.
+and on the server that answers our reads. The web app does not watch a loan while its page is closed.
 Check the protocol's own interface before you act on a number.
 
 ## Automatic protection (layer 3, not built)

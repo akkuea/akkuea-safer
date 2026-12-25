@@ -41,7 +41,13 @@ bun run safer blend <address>
 bun run safer --help
 ```
 
-It reads testnet unless you add `--network mainnet`. It never asks for a key and cannot sign anything.
+The command reads testnet unless you add `--network mainnet`. For the web app, on mainnet:
+
+```bash
+bun run web        # then open http://localhost:3000
+```
+
+Neither asks for a key, and neither can sign anything.
 
 ## How it is built
 
@@ -52,6 +58,7 @@ It reads testnet unless you add `--network mainnet`. It never asks for a key and
 | [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
 | [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
 | [cli](packages/cli/README.md)         | The command above.                                             |
+| [web](packages/web/README.md)         | The web app, and the small server that reads for it.           |
 | [verify](packages/verify/README.md)   | Compares the numbers with the contracts, on both networks.     |
 
 ## More
