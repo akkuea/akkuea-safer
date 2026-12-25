@@ -20,6 +20,7 @@ import {
   readXoxnoBalances,
   readXoxnoMarkets,
   toLendingAccount as valueXoxno,
+  type XoxnoMarket,
 } from '@akkuea/safer-xoxno';
 import { rpc, xdr } from '@stellar/stellar-sdk';
 import type { Candidate } from './choose.ts';
@@ -71,9 +72,14 @@ export async function findXoxnoAccounts(
   const keys = found.flatMap(({ balances: { supplied, borrowed } }) =>
     [...supplied, ...borrowed].map(([key]) => key),
   );
-  const { value: markets } = await snapshot(transport, (view) =>
-    readXoxnoMarkets(view, controller, [...new Map(keys.map((k) => [marketId(k), k])).values()]),
-  );
+  // One at a time: pricing them all in one call takes more than the network lets a call use.
+  const markets = new Map<string, XoxnoMarket>();
+  for (const key of new Map(keys.map((key) => [marketId(key), key])).values()) {
+    const { value } = await snapshot(transport, (view) =>
+      readXoxnoMarkets(view, controller, [key]),
+    );
+    for (const [id, market] of value) markets.set(id, market);
+  }
 
   const candidates: XoxnoCandidate[] = [];
   for (const { id, balances } of found) {

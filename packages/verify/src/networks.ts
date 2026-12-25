@@ -25,8 +25,8 @@ export const networks: Record<'testnet' | 'mainnet', Network> = {
   },
   mainnet: {
     passphrase: Networks.PUBLIC,
-    // OnFinality states a limit of 5 per second for its public server.
-    rpcUrl: 'https://stellar.api.onfinality.io/public',
+    // Lightsail Network, listed as public by developers.stellar.org. It states no number for its limit.
+    rpcUrl: 'https://rpc.lightsail.network/',
     limits: { perSecond: 4, atOnce: 8 },
     controller: controllers.mainnet,
     pools: pools.mainnet,

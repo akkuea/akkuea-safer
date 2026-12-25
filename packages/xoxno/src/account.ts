@@ -54,8 +54,11 @@ export interface XoxnoBalances {
   readonly borrowed: readonly (readonly [MarketKey, { scaled: bigint }])[];
 }
 
-/** Interest and price of each market, by {@link marketId}. */
-export type XoxnoMarkets = ReadonlyMap<string, ReturnType<typeof marketState>>;
+/** Interest and price of one market. */
+export type XoxnoMarket = ReturnType<typeof marketState>;
+
+/** Markets by {@link marketId}. */
+export type XoxnoMarkets = ReadonlyMap<string, XoxnoMarket>;
 
 /** Reads the balances of an account. One that does not exist has none. */
 export async function readXoxnoBalances(
