@@ -36,7 +36,7 @@ import {
 } from './comparison.ts';
 import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
 import { checkLimit } from './limit.ts';
-import { networks } from './networks.ts';
+import { targets } from './targets.ts';
 import { readPriceUpdates } from './price-updates.ts';
 
 /** Positions to compare on each protocol. */
@@ -57,15 +57,15 @@ const { only } = values;
 if (only !== undefined && only !== 'xoxno' && only !== 'blend') {
   throw new Error(`unknown protocol: ${only}`);
 }
-const network = networks[values.network];
-const url = values.rpc ?? network.rpcUrl;
+const target = targets[values.network];
+const url = values.rpc ?? target.rpcUrl;
 const tries: number[] = [];
 let refusals = 0;
 const rpc = rpcTransport({
   url,
-  networkPassphrase: network.passphrase,
+  networkPassphrase: target.passphrase,
   limits: {
-    ...network.limits,
+    ...target.limits,
     onTry: (took, busy) => {
       tries.push(took);
       if (busy) refusals += 1;
@@ -118,7 +118,7 @@ async function save<T extends Row>(
 }
 
 async function compareXoxno(): Promise<Row[]> {
-  const { controller } = network;
+  const { controller } = target;
   const results = [];
   for (const { id, group } of choose(await findXoxnoAccounts(rpc, controller), SAMPLE)) {
     const result = await record(id, async (view) => {
@@ -133,7 +133,7 @@ async function compareXoxno(): Promise<Row[]> {
 
 async function compareBlend(): Promise<BlendRow[]> {
   const results = [];
-  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, network), SAMPLE)) {
+  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, target), SAMPLE)) {
     const result = await record(user, async (view, ledger) => {
       const state = await readBlendState(view, ledger, pool, user);
       const account = toLendingAccount(state);
@@ -160,7 +160,7 @@ async function readSymbols(rows: readonly Row[]): Promise<Map<string, string>> {
 
 await mkdir(values.out, { recursive: true });
 const updates =
-  network.oracles && only !== 'blend' ? await readPriceUpdates(rpc, network.oracles) : [];
+  target.oracles && only !== 'blend' ? await readPriceUpdates(rpc, target.oracles) : [];
 const xoxno = only === 'blend' ? null : await compareXoxno();
 const blend = only === 'xoxno' ? null : await compareBlend();
 const symbols = await readSymbols([...(xoxno ?? []), ...(blend ?? [])]);

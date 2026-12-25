@@ -2,9 +2,15 @@
 import { parseArgs } from 'node:util';
 import { pools, readBlendAccount } from '@akkuea/safer-blend';
 import { parseWad, type LendingAccount } from '@akkuea/safer-core';
-import { decode, rpcTransport, snapshot, type LedgerInfo, type View } from '@akkuea/safer-soroban';
+import {
+  decode,
+  networks,
+  rpcTransport,
+  snapshot,
+  type LedgerInfo,
+  type View,
+} from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
-import { Networks } from '@stellar/stellar-sdk';
 import { renderReport } from './report.ts';
 
 const usage = `Shows how close a lending position is to liquidation. Read-only.
@@ -14,17 +20,10 @@ const usage = `Shows how close a lending position is to liquidation. Read-only.
 
 Options
   --network <name>   testnet (default) or mainnet
-  --rpc <url>        Stellar RPC server, required on mainnet
+  --rpc <url>        Stellar RPC server, a public one by default
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
 `;
-
-const networks = {
-  testnet: { passphrase: Networks.TESTNET, url: 'https://soroban-testnet.stellar.org' },
-  // Every provider asks for an account of your own here.
-  mainnet: { passphrase: Networks.PUBLIC, url: undefined },
-};
-type NetworkName = keyof typeof networks;
 
 class UsageError extends Error {}
 
@@ -33,7 +32,7 @@ type Reader = (view: View, ledger: LedgerInfo) => Promise<LendingAccount>;
 function chooseReader(
   protocol: string | undefined,
   id: string | undefined,
-  network: NetworkName,
+  network: keyof typeof networks,
   pool: string = pools[network][0],
 ): { title: string; read: Reader } {
   if (protocol === undefined || id === undefined) {
@@ -76,13 +75,14 @@ async function run(argv: string[]): Promise<string> {
     throw new UsageError(`unknown network: ${values.network}`);
   }
   const network = values.network;
-  const { passphrase } = networks[network];
-  const url = values.rpc ?? networks[network].url;
-  if (url === undefined) throw new UsageError(`--rpc is required on ${network}`);
+  const { passphrase, rpcUrl, limits } = networks[network];
 
   const { title, read } = chooseReader(positionals[0], positionals[1], network, values.pool);
   const { ledger, value } = await snapshot(
-    rpcTransport({ url, networkPassphrase: passphrase }),
+    rpcTransport({
+      networkPassphrase: passphrase,
+      ...(values.rpc === undefined ? { url: rpcUrl, limits } : { url: values.rpc }),
+    }),
     async (view, ledger) => {
       const account = await read(view, ledger);
       const symbols = await Promise.all(

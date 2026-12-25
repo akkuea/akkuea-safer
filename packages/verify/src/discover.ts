@@ -24,7 +24,7 @@ import {
 } from '@akkuea/safer-xoxno';
 import { rpc } from '@stellar/stellar-sdk';
 import type { Candidate } from './choose.ts';
-import type { Network } from './networks.ts';
+import type { Target } from './targets.ts';
 
 /** Reads in one snapshot. Few enough to finish before the next ledger, on a slow server too. */
 const BATCH = 5;
@@ -105,18 +105,18 @@ async function readGroup(transport: Transport, controller: string, id: bigint): 
 export async function findBlendBorrowers(
   transport: Transport,
   rpcUrl: string,
-  network: Network,
+  target: Target,
 ): Promise<BlendCandidate[]> {
   const candidates: BlendCandidate[] = [];
-  const { backstop } = network;
+  const { backstop } = target;
   const rewarded = backstop
     ? await snapshot(transport, (view) =>
         view({ contract: backstop, method: 'reward_zone' }, decode.vec(decode.address)),
       )
     : { value: [] };
-  const pools = new Set([...network.pools, ...rewarded.value]);
+  const pools = new Set([...target.pools, ...rewarded.value]);
   for (const [number, address] of [...pools].entries()) {
-    const users = await recentUsers(rpcUrl, address, network.limits);
+    const users = await recentUsers(rpcUrl, address, target.limits);
     const { value: pool } = await snapshot(transport, (view) => readBlendPool(view, address));
     const reserves = new Map<number, Reserve>();
     for (const index of pool.assets.keys()) {

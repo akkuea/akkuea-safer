@@ -18,7 +18,6 @@ test.each([
   ['unknown protocol: aave', ['aave', '1']],
   ['not an account number: G123', ['xoxno', 'G123']],
   ['unknown network: moon', ['xoxno', '1', '--network', 'moon']],
-  ['--rpc is required on mainnet', ['xoxno', '1', '--network', 'mainnet']],
 ])('refuses before it reads anything: %s', (reason, args) => {
   const { exitCode, stdout, stderr } = safer(...args);
   expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: '' });
