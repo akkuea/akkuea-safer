@@ -23,6 +23,20 @@
         "@stellar/stellar-sdk": "^17.5.0",
       },
     },
+    "packages/cli": {
+      "name": "@akkuea/safer-cli",
+      "version": "0.0.0",
+      "bin": {
+        "safer": "./src/main.ts",
+      },
+      "dependencies": {
+        "@akkuea/safer-blend": "workspace:*",
+        "@akkuea/safer-core": "workspace:*",
+        "@akkuea/safer-soroban": "workspace:*",
+        "@akkuea/safer-xoxno": "workspace:*",
+        "@stellar/stellar-sdk": "^17.5.0",
+      },
+    },
     "packages/core": {
       "name": "@akkuea/safer-core",
       "version": "0.0.0",
@@ -46,6 +60,8 @@
   },
   "packages": {
     "@akkuea/safer-blend": ["@akkuea/safer-blend@workspace:packages/blend"],
+
+    "@akkuea/safer-cli": ["@akkuea/safer-cli@workspace:packages/cli"],
 
     "@akkuea/safer-core": ["@akkuea/safer-core@workspace:packages/core"],
 

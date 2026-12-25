@@ -12,7 +12,10 @@ export default defineConfig({ ignores: ['coverage/', '**/dist/'] }, js.configs.r
       'error',
       { allowForKnownSafeCalls: [{ from: 'package', package: 'fast-check', name: 'assert' }] },
     ],
-    '@typescript-eslint/switch-exhaustiveness-check': 'error',
+    '@typescript-eslint/switch-exhaustiveness-check': [
+      'error',
+      { considerDefaultExhaustiveForUnions: true },
+    ],
     // Amounts are bigint. Interpolating one into a message is safe and common.
     '@typescript-eslint/restrict-template-expressions': [
       'error',
