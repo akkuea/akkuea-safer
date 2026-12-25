@@ -117,6 +117,20 @@ describe('recording', () => {
     expect(recorded.recording()).toEqual({ ledger: { sequence: 101, closedAt: 0 }, calls: {} });
   });
 
+  test('replays a refusal with its error number', async () => {
+    const recorded = recorder({
+      latestLedger: () => Promise.resolve({ sequence: 100, closedAt: 500 }),
+      simulate: (request) => Promise.reject(new ContractError(request, 100, 1205, 'refused')),
+    });
+    await recorded.latestLedger();
+    await recorded.simulate(call).catch(() => null);
+    const error = await replay(recorded.recording())
+      .simulate(call)
+      .catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(ContractError);
+    expect(error).toMatchObject({ code: 1205, ledger: 100 });
+  });
+
   test('refuses a call it never saw', async () => {
     const empty = replay({ ledger: { sequence: 1, closedAt: 5 }, calls: {} });
     const read = snapshot(empty, (view) => view(call, decode.u32));
