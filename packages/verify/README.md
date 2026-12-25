@@ -1,17 +1,24 @@
 # @akkuea/safer-verify
 
-Compares Safer's numbers with the contracts' own, on every testnet position it finds up to a limit.
+Compares Safer's numbers with the contracts' own, on positions that somebody really holds.
+[The results](../../docs/verification.md) are in the documentation.
 
 ```bash
-bun run verify --out verification
+bun run verify                                  # testnet
+bun run verify --network mainnet --only blend   # one protocol
 ```
 
+- **It picks the hard ones.** It looks at many positions, then compares those closest to liquidation
+  and the most varied.
 - **XOXNO** publishes a health factor, so ours has to equal it in all 18 decimals.
-- **Blend** does not, but it refuses any borrow that would leave health under 1.0000100. We predict
-  the largest borrow that it accepts, then ask the pool about that amount and about one unit more.
+- **Blend** does not, but it refuses whatever would leave health under 1.0000100. We predict the most
+  that a user can borrow or withdraw, then ask the pool about that amount and about one unit more.
   Both are simulations. Nothing is signed or submitted.
+- **It keeps holders out.** The report numbers the positions, and the recordings replace the holder.
 
 The run fails when a number differs or when a protocol had nothing to compare. It saves what the
-network answered for each position, which is where the fixtures of the adapter tests come from.
+network answered for each position that differs and for the most complex one that does not, which is
+where the fixtures of the tests come from.
 
-On GitHub it only runs by hand: Actions, testnet, Run workflow. The log includes the recordings.
+Mainnet takes about ten minutes, because it asks a public server and goes slowly. On GitHub it only
+runs by hand: Actions, verify, Run workflow.

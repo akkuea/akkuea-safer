@@ -26,8 +26,9 @@ Any one of these brings health to 1.50
   add 4,284.4466 XLM
 ```
 
-That is a real account. On 40 testnet positions, 20 on each protocol, Safer reached the same answer as
-the contracts. [How we know, and what it does not prove](docs/verification.md).
+That is a real account on testnet. On all 62 positions compared so far, 22 of them on mainnet, Safer
+reached the same answer as the contracts.
+[How we know, and what it does not prove](docs/verification.md).
 
 ## Use it
 
@@ -40,7 +41,7 @@ bun run safer blend <address>
 bun run safer --help
 ```
 
-It reads testnet unless told otherwise. It never asks for a key and cannot sign anything.
+It reads testnet unless you add `--network mainnet`. It never asks for a key and cannot sign anything.
 
 ## How it is built
 
@@ -51,7 +52,7 @@ It reads testnet unless told otherwise. It never asks for a key and cannot sign 
 | [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
 | [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
 | [cli](packages/cli/README.md)         | The command above.                                             |
-| [verify](packages/verify/README.md)   | Compares the numbers with the contracts, on testnet.           |
+| [verify](packages/verify/README.md)   | Compares the numbers with the contracts, on both networks.     |
 
 ## More
 

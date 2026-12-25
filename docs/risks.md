@@ -3,7 +3,8 @@
 ## Reading a position (layer 1)
 
 Safer never holds funds and never asks for a key. Its figures can still be wrong or late. They depend
-on the protocol's oracle, which can lag a fast market, and on the server that answers our reads.
+on the protocol's oracle, which [lags a fast market by minutes](verification.md#how-old-the-prices-are),
+and on the server that answers our reads.
 Check the protocol's own interface before you act on a number.
 
 ## Automatic protection (layer 3, not built)
