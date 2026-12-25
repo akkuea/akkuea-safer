@@ -15,18 +15,32 @@ interface Failure {
 }
 
 /**
- * Sends requests a few at a time, and waits longer after each one that the server is too busy to
- * take. Public servers turn away whoever does neither.
+ * Sends requests a few at a time and no faster than `perSecond`, and waits longer after each one
+ * that the server is too busy to take. Public servers turn away whoever does not.
  */
-export function requestQueue({ atOnce = 4, attempts = 6, firstWait = 250 } = {}) {
+export function requestQueue({
+  atOnce = 4,
+  perSecond = Infinity,
+  attempts = 6,
+  firstWait = 250,
+} = {}) {
   let running = 0;
   const waiting: (() => void)[] = [];
+
+  let nextStart = 0;
+  const pace = async () => {
+    const now = Date.now();
+    const start = Math.max(now, nextStart);
+    nextStart = start + 1000 / perSecond;
+    if (start > now) await sleep(start - now);
+  };
 
   return async <T>(request: () => Promise<T>): Promise<T> => {
     if (running === atOnce) await new Promise<void>((resolve) => waiting.push(resolve));
     else running++;
     try {
       for (let attempt = 1; ; attempt++) {
+        await pace();
         try {
           return await request();
         } catch (error) {

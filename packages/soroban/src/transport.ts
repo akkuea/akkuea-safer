@@ -46,11 +46,13 @@ const NO_TRANSACTION = '0'.repeat(64);
 export function rpcTransport(options: {
   url: string;
   networkPassphrase: string;
+  /** Requests that the server accepts per second. Unlimited by default. */
+  perSecond?: number;
   /** Only for a server on this machine. */
   allowHttp?: boolean;
 }): Transport {
   const server = new rpc.Server(options.url, { allowHttp: options.allowHttp ?? false });
-  const send = requestQueue();
+  const send = requestQueue({ perSecond: options.perSecond });
 
   return {
     async latestLedger() {

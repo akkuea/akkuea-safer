@@ -2,7 +2,7 @@ export * as decode from './decode.ts';
 export { DecodeError, type Decoder } from './decode.ts';
 export * as encode from './encode.ts';
 export { recorder, replay, type Recording } from './recording.ts';
-export { RpcError } from './requests.ts';
+export { requestQueue, RpcError } from './requests.ts';
 export { snapshot, UnstableLedgerError, type Snapshot, type View } from './snapshot.ts';
 export {
   ContractError,

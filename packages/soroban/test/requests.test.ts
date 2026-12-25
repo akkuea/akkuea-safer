@@ -60,3 +60,11 @@ test('keeps to its limit of requests at once, and serves everyone', async () => 
   expect(answers).toEqual([1, 2, 3, 4, 5]);
   expect(most).toBe(2);
 });
+
+test('starts no more requests per second than it is told', async () => {
+  const send = requestQueue({ perSecond: 100 });
+  const begin = performance.now();
+  await Promise.all([1, 2, 3, 4, 5, 6].map(() => send(() => Promise.resolve())));
+  // Five gaps of 10 ms. Timers may fire a little early.
+  expect(performance.now() - begin).toBeGreaterThan(45);
+});
