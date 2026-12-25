@@ -1,0 +1,80 @@
+import { Account, Contract, rpc, TransactionBuilder, type xdr } from '@stellar/stellar-sdk';
+
+export interface ContractCall {
+  readonly contract: string;
+  readonly method: string;
+  readonly args?: readonly xdr.ScVal[];
+}
+
+export interface LedgerInfo {
+  readonly sequence: number;
+  /** When the ledger closed, in Unix seconds. */
+  readonly closedAt: number;
+}
+
+/** The two network reads that Safer needs. Swappable, so tests can replay a recorded ledger. */
+export interface Transport {
+  latestLedger(): Promise<LedgerInfo>;
+  /** Runs a call without submitting it. `ledger` is the one whose state it saw. */
+  simulate(call: ContractCall): Promise<{ ledger: number; value: xdr.ScVal }>;
+}
+
+/** A contract refused a call. */
+export class ContractError extends Error {
+  override readonly name = 'ContractError';
+
+  readonly call: ContractCall;
+  /** The contract's own error number, when it gave one. */
+  readonly code: number | null;
+  /** The ledger whose state made it refuse. */
+  readonly ledger: number;
+
+  constructor(call: ContractCall, ledger: number, code: number | null, detail: string) {
+    super(`${call.method} on ${call.contract} failed: ${detail}`);
+    this.call = call;
+    this.ledger = ledger;
+    this.code = code;
+  }
+}
+
+/** Simulation needs a source account but does not check that it exists. This one has no key. */
+const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
+
+export function rpcTransport(options: {
+  url: string;
+  networkPassphrase: string;
+  /** Only for a server on this machine. */
+  allowHttp?: boolean;
+}): Transport {
+  const server = new rpc.Server(options.url, { allowHttp: options.allowHttp ?? false });
+
+  return {
+    async latestLedger() {
+      // The parsed variant decodes every transaction of the ledger, only to discard them here.
+      const { sequence, closeTime } = await server._getLatestLedger();
+      return { sequence, closedAt: Number(closeTime) };
+    },
+
+    async simulate(call) {
+      const transaction = new TransactionBuilder(new Account(NOBODY, '0'), {
+        fee: '100',
+        networkPassphrase: options.networkPassphrase,
+      })
+        .addOperation(new Contract(call.contract).call(call.method, ...(call.args ?? [])))
+        .setTimeout(0)
+        .build();
+      const response = await server.simulateTransaction(transaction);
+      if (rpc.Api.isSimulationError(response)) {
+        throw toContractError(call, response.latestLedger, response.error);
+      }
+      if (!response.result) throw new Error(`the server returned no result for ${call.method}`);
+      return { ledger: response.latestLedger, value: response.result.retval };
+    },
+  };
+}
+
+function toContractError(call: ContractCall, ledger: number, error: string): ContractError {
+  const [headline = error] = error.split('\n');
+  const code = /Error\(Contract, #(\d+)\)/.exec(headline)?.[1];
+  return new ContractError(call, ledger, code === undefined ? null : Number(code), headline);
+}

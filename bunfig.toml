@@ -1,4 +1,4 @@
 [test]
 coverageSkipTestFiles = true
-coveragePathIgnorePatterns = ["**/test/**"]
+coveragePathIgnorePatterns = ["**/test/**", "**/testing.ts"]
 coverageThreshold = { lines = 0.95, functions = 0.95 }
