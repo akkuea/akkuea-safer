@@ -1,0 +1,94 @@
+import { createPosition, mulDiv, parseWad, WAD, type Leg, type Price } from '@akkuea/safer-core';
+import type { Lookup, Source, ValuedLoan } from '../shared/loans.ts';
+
+/** Invented prices, in dollars. */
+const PRICES = { XLM: '0.119', USDC: '1', EURC: '1.07', PYUSD: '1' } as const;
+type Name = keyof typeof PRICES;
+
+interface Draft {
+  readonly asset: Name;
+  readonly amount: string;
+  /** The share that counts toward health. */
+  readonly weight: string;
+  /** Minutes since its price was observed. */
+  readonly age: number;
+}
+
+const leg =
+  (rounding: 'down' | 'up') =>
+  ({ asset, amount, weight }: Draft): Leg => {
+    const value = mulDiv(parseWad(amount), parseWad(PRICES[asset]), WAD, rounding);
+    return {
+      market: asset,
+      asset,
+      amount: parseWad(amount),
+      value,
+      weighted: mulDiv(value, parseWad(weight), WAD, rounding),
+    };
+  };
+
+function loan(
+  id: string,
+  source: Source,
+  closedAt: number,
+  collateral: readonly Draft[],
+  debt: readonly Draft[],
+): ValuedLoan {
+  const all = [...collateral, ...debt];
+  const prices = new Map(
+    all.map(({ asset, age }): [string, Price] => [
+      asset,
+      { asset, usd: parseWad(PRICES[asset]), observedAt: closedAt - age * 60 },
+    ]),
+  );
+  return {
+    status: 'valued',
+    id,
+    source,
+    ledger: { sequence: 0, closedAt },
+    names: Object.fromEntries(all.map(({ asset }) => [asset, asset])),
+    position: createPosition({
+      collateral: collateral.map(leg('down')),
+      debt: debt.map(leg('up')),
+    }),
+    prices: [...prices.values()],
+  };
+}
+
+/** Three loans that nobody has, to show what the pages do. */
+export function exampleLookup(closedAt: number): Lookup {
+  const blend = { protocol: 'blend', pool: '', borrowing: false, supplying: true } as const;
+  return {
+    network: 'mainnet',
+    leftOut: 0,
+    loans: [
+      loan(
+        'one',
+        { protocol: 'xoxno', account: '' },
+        closedAt,
+        [{ asset: 'XLM', amount: '18000', weight: '0.75', age: 14 }],
+        [{ asset: 'USDC', amount: '1555', weight: '1', age: 14 }],
+      ),
+      loan(
+        'two',
+        { protocol: 'xoxno', account: '' },
+        closedAt,
+        [{ asset: 'EURC', amount: '3200', weight: '0.79', age: 48 }],
+        [{ asset: 'PYUSD', amount: '2300', weight: '1', age: 21 }],
+      ),
+      loan(
+        'three',
+        { ...blend, name: 'FixedV2' },
+        closedAt,
+        [
+          { asset: 'XLM', amount: '42000', weight: '0.75', age: 3 },
+          { asset: 'USDC', amount: '500', weight: '0.95', age: 3 },
+        ],
+        [
+          { asset: 'USDC', amount: '1100', weight: '1.0526315789', age: 3 },
+          { asset: 'EURC', amount: '300', weight: '1.0526315789', age: 3 },
+        ],
+      ),
+    ],
+  };
+}

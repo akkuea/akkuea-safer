@@ -1,0 +1,15 @@
+{
+  "name": "@akkuea/safer-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shows the risk of the loans of an address in a browser.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@akkuea/safer-blend": "workspace:*",
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@akkuea/safer-xoxno": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "safer": "bun packages/cli/src/main.ts",
     "test": "bun test --coverage",
-    "typecheck": "tsc",
+    "typecheck": "tsc && tsc -p packages/web",
     "verify": "bun packages/verify/src/main.ts"
   },
   "devDependencies": {

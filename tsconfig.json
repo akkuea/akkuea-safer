@@ -22,5 +22,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["packages"]
+  "include": ["packages"],
+  "exclude": ["packages/web", "**/node_modules"]
 }
