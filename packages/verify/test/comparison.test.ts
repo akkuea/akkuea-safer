@@ -59,6 +59,12 @@ describe('the whole run', () => {
     expect(renderComparison({ ...results, xoxno: [] }).passed).toBeFalse();
   });
 
+  test('says nothing about a protocol that was left out', () => {
+    const { text, passed } = renderComparison({ ...results, xoxno: null });
+    expect(passed).toBeTrue();
+    expect(text).not.toContain('## XOXNO');
+  });
+
   test('reports the positions, what it could not read, and how often prices change', () => {
     const { text } = renderComparison({
       ...results,

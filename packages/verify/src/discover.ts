@@ -118,6 +118,9 @@ export async function findBlendBorrowers(
         ignoreMissingPrice,
       );
     }
+    console.error(
+      `pool ${number + 1}: ${reserves.size} of ${pool.assets.length} reserves have a price, ${users.length} recent users`,
+    );
     for (const user of users.slice(0, MOST_BORROWERS)) {
       const { value: balances } = await snapshot(transport, (view) =>
         readBlendBalances(view, address, user),

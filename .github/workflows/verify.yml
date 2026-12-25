@@ -9,6 +9,9 @@ on:
         type: choice
         options: [testnet, mainnet]
         default: testnet
+      only:
+        type: choice
+        options: ['', xoxno, blend]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -25,14 +28,15 @@ jobs:
     timeout-minutes: 20
     env:
       NETWORK: ${{ inputs.network }}
+      ONLY: ${{ inputs.only }}
       RPC: ${{ inputs.rpc }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun run verify --network "$NETWORK" ${RPC:+--rpc "$RPC"}
+      - run: bun run verify --network "$NETWORK" ${ONLY:+--only "$ONLY"} ${RPC:+--rpc "$RPC"}
       - if: always()
         run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
       - name: Show the recordings, which do not say who holds a position
         if: always()
-        run: tail -n +1 verification/*.json
+        run: tail -v -n +1 verification/*.json

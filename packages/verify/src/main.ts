@@ -2,7 +2,7 @@
 /**
  * Compares Safer's numbers with the contracts' own, on positions that somebody really holds.
  *
- *   bun run verify [--network testnet|mainnet] [--rpc <url>] [--out <directory>]
+ *   bun run verify [--network testnet|mainnet] [--only xoxno|blend] [--rpc <url>] [--out <directory>]
  *
  * Writes a report, and a recording of every position that differs and of the most complex one of
  * each protocol. Neither says who holds a position. Fails when a number differs, or when a protocol
@@ -45,12 +45,17 @@ const SAMPLE = 20;
 const { values } = parseArgs({
   options: {
     network: { type: 'string', default: 'testnet' },
+    only: { type: 'string' },
     rpc: { type: 'string' },
     out: { type: 'string', default: 'verification' },
   },
 });
 if (values.network !== 'testnet' && values.network !== 'mainnet') {
   throw new Error(`unknown network: ${values.network}`);
+}
+const { only } = values;
+if (only !== undefined && only !== 'xoxno' && only !== 'blend') {
+  throw new Error(`unknown protocol: ${only}`);
 }
 const network = networks[values.network];
 const url = values.rpc ?? network.rpcUrl;
@@ -154,10 +159,11 @@ async function readSymbols(rows: readonly Row[]): Promise<Map<string, string>> {
 }
 
 await mkdir(values.out, { recursive: true });
-const updates = network.oracles ? await readPriceUpdates(rpc, network.oracles) : [];
-const xoxno = await compareXoxno();
-const blend = await compareBlend();
-const symbols = await readSymbols([...xoxno, ...blend]);
+const updates =
+  network.oracles && only !== 'blend' ? await readPriceUpdates(rpc, network.oracles) : [];
+const xoxno = only === 'blend' ? null : await compareXoxno();
+const blend = only === 'xoxno' ? null : await compareBlend();
+const symbols = await readSymbols([...(xoxno ?? []), ...(blend ?? [])]);
 const { text, passed } = renderComparison({
   network: values.network,
   xoxno,

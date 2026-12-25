@@ -17,8 +17,9 @@ export interface BlendRow extends Row {
 
 export interface Results {
   readonly network: string;
-  readonly xoxno: readonly Row[];
-  readonly blend: readonly BlendRow[];
+  /** `null` for a protocol that was left out of the run. */
+  readonly xoxno: readonly Row[] | null;
+  readonly blend: readonly BlendRow[] | null;
   /** Positions that could not be valued, and why. */
   readonly skipped: readonly string[];
   readonly updates: readonly PriceUpdates[];
@@ -42,8 +43,8 @@ export function judgeBlend({ limit }: BlendRow): Verdict {
 /** Markdown tables, and whether every comparison that could be made came out equal. */
 export function renderComparison(results: Results): { text: string; passed: boolean } {
   const { network, symbols, skipped, updates } = results;
-  const xoxno = results.xoxno.map((row) => ({ row, verdict: judgeXoxno(row) }));
-  const blend = results.blend.map((row) => ({ row, verdict: judgeBlend(row) }));
+  const xoxno = results.xoxno?.map((row) => ({ row, verdict: judgeXoxno(row) }));
+  const blend = results.blend?.map((row) => ({ row, verdict: judgeBlend(row) }));
   const nameOf = (asset: string) => symbols.get(asset) ?? asset.slice(0, 4);
   const holdings = ({ account: { position } }: Row) =>
     [position.collateral, position.debt]
@@ -52,51 +53,59 @@ export function renderComparison(results: Results): { text: string; passed: bool
 
   const text = [
     `# Comparison with the contracts, on ${network}`,
-    `## XOXNO: ${tally(xoxno)}`,
-    'Our health factor against `get_health_factor`, all 18 decimals.',
-    table(
-      ['#', 'Ledger', 'Group', 'Holds / owes', 'Safer', 'XOXNO', 'Price ages', 'Result'],
-      xoxno.map(({ row, verdict }, index) => [
-        String(index + 1),
-        String(row.ledger.sequence),
-        row.group,
-        holdings(row),
-        formatWad(row.health, 18),
-        formatWad(row.account.reportedHealth ?? 0n, 18),
-        priceAges(row),
-        verdict,
-      ]),
-    ),
-    `## Blend: ${tally(blend)}`,
-    'The most that can be taken out while the position stays healthy by our arithmetic, and what the pool answers to it and to one unit more.',
-    table(
-      [
-        '#',
-        'Ledger',
-        'Group',
-        'Holds / owes',
-        'Safer',
-        'Limit',
-        'At the limit',
-        'One unit more',
-        'Price ages',
-        'Result',
-      ],
-      blend.map(({ row, verdict }, index) => [
-        String(index + 1),
-        String(row.ledger.sequence),
-        row.group,
-        holdings(row),
-        formatWad(row.health, 7),
-        row.limit
-          ? `${row.limit.action} ${row.limit.limit} ${nameOf(row.limit.asset)}`
-          : 'nothing to take',
-        row.limit ? describe(row.limit.atLimit) : '',
-        row.limit ? describe(row.limit.pastLimit) : '',
-        priceAges(row),
-        verdict,
-      ]),
-    ),
+    ...(xoxno
+      ? [
+          `## XOXNO: ${tally(xoxno)}`,
+          'Our health factor against `get_health_factor`, all 18 decimals.',
+          table(
+            ['#', 'Ledger', 'Group', 'Holds / owes', 'Safer', 'XOXNO', 'Price ages', 'Result'],
+            xoxno.map(({ row, verdict }, index) => [
+              String(index + 1),
+              String(row.ledger.sequence),
+              row.group,
+              holdings(row),
+              formatWad(row.health, 18),
+              formatWad(row.account.reportedHealth ?? 0n, 18),
+              priceAges(row),
+              verdict,
+            ]),
+          ),
+        ]
+      : []),
+    ...(blend
+      ? [
+          `## Blend: ${tally(blend)}`,
+          'The most that can be taken out while the position stays healthy by our arithmetic, and what the pool answers to it and to one unit more.',
+          table(
+            [
+              '#',
+              'Ledger',
+              'Group',
+              'Holds / owes',
+              'Safer',
+              'Limit',
+              'At the limit',
+              'One unit more',
+              'Price ages',
+              'Result',
+            ],
+            blend.map(({ row, verdict }, index) => [
+              String(index + 1),
+              String(row.ledger.sequence),
+              row.group,
+              holdings(row),
+              formatWad(row.health, 7),
+              row.limit
+                ? `${row.limit.action} ${row.limit.limit} ${nameOf(row.limit.asset)}`
+                : 'nothing to take',
+              row.limit ? describe(row.limit.atLimit) : '',
+              row.limit ? describe(row.limit.pastLimit) : '',
+              priceAges(row),
+              verdict,
+            ]),
+          ),
+        ]
+      : []),
     ...(skipped.length > 0
       ? [`## Skipped: ${skipped.length}`, skipped.map((reason) => `- ${reason}`).join('\n')]
       : []),
@@ -116,7 +125,9 @@ export function renderComparison(results: Results): { text: string; passed: bool
       : []),
   ].join('\n\n');
 
-  const verdicts = [xoxno, blend].map((rows) => rows.map(({ verdict }) => verdict));
+  const verdicts = [xoxno, blend]
+    .filter((rows) => rows !== undefined)
+    .map((rows) => rows.map(({ verdict }) => verdict));
   const passed = verdicts.every((list) => list.includes('match') && !list.includes('mismatch'));
   return { text: `${text}\n`, passed };
 }
