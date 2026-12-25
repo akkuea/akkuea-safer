@@ -57,8 +57,12 @@ export function rpcTransport(options: {
       // Asking for the ledger itself returns megabytes, and a busy server refuses. Every answer
       // about a transaction says which ledger is the latest, even when there is no such transaction.
       const answer = await send(() => server.getTransaction(NO_TRANSACTION));
-      // The SDK types the time as a number but passes on the server's text.
-      return { sequence: answer.latestLedger, closedAt: Number(answer.latestLedgerCloseTime) };
+      return {
+        sequence: answer.latestLedger,
+        // The SDK types the time as a number but passes on the server's text.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion
+        closedAt: Number(answer.latestLedgerCloseTime),
+      };
     },
 
     async simulate(call) {
