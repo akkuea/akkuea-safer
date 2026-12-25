@@ -54,13 +54,7 @@ export function loanPage(shown: Shown, loan: ValuedLoan, trial: Trial): Html {
       ${roomPanel(shown, loan, list, chosen, trial.move, plan)}
       ${plan && planPanel(shown, loan, chosen, plan)}
     </div>
-    ${valuedHoldings(m, loan, shown.elapsed)}
-    <div class="two even">
-      ${panel(m.loan.history, null, html`<p class="small soft">${m.loan.historyText}</p>`, {
-        tag: m.loan.later,
-      })}
-      ${triggerPanel(shown, [loan])}
-    </div>`;
+    ${triggerPanel(shown, [loan])} ${valuedHoldings(m, loan, shown.elapsed)}`;
 }
 
 const ageNow = ({ elapsed }: Shown, loan: ValuedLoan, asset: string) =>

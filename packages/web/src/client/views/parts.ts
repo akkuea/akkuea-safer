@@ -62,15 +62,10 @@ export const notice = (title: string, text: Child, kind: 'info' | 'warning' = 'i
     <p>${text}</p>
   </div>`;
 
-export const panel = (
-  title: string,
-  text: string | null,
-  content: Child,
-  { tag, kind = '' }: { tag?: string; kind?: string } = {},
-): Html =>
-  html`<section class="panel ${kind}">
+export const panel = (title: string, text: string | null, content: Child): Html =>
+  html`<section class="panel">
     <header>
-      <h2>${title}${tag !== undefined && html` <span class="tag">${tag}</span>`}</h2>
+      <h2>${title}</h2>
       ${text !== null && html`<p class="small soft">${text}</p>`}
     </header>
     ${content}

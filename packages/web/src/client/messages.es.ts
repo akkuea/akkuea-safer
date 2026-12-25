@@ -252,10 +252,6 @@ export const es: Messages = {
     healthOpen: (health) => `La salud sería ${health} y cualquiera podría liquidar este préstamo.`,
     withPlan: (health) => `Con tu plan, ${health}.`,
     withPlanNoDebt: 'Con tu plan no quedaría deuda.',
-    history: 'El precio frente a tu precio de liquidación',
-    later: 'Más adelante',
-    historyText:
-      'Los protocolos no publican el historial del precio que usan. Mostraremos uno cuando tengamos una fuente que podamos revisar.',
   },
 
   drawing: {

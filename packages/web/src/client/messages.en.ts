@@ -268,10 +268,6 @@ const en = {
       `Health would be ${health}, and anyone could liquidate this loan.`,
     withPlan: (health: string) => `With your plan, ${health}.`,
     withPlanNoDebt: 'With your plan there would be no debt left.',
-    history: 'Price against your liquidation price',
-    later: 'Later',
-    historyText:
-      'Protocols do not publish the history of the price they use. We will show one when we have a source we can check.',
   },
 
   drawing: {
