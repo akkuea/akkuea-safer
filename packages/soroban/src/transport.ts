@@ -41,6 +41,8 @@ export class ContractError extends Error {
 /** Simulation needs a source account but does not check that it exists. This one has no key. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
+const NO_TRANSACTION = '0'.repeat(64);
+
 export function rpcTransport(options: {
   url: string;
   networkPassphrase: string;
@@ -52,9 +54,11 @@ export function rpcTransport(options: {
 
   return {
     async latestLedger() {
-      // The parsed variant decodes every transaction of the ledger, only to discard them here.
-      const { sequence, closeTime } = await send(() => server._getLatestLedger());
-      return { sequence, closedAt: Number(closeTime) };
+      // Asking for the ledger itself returns megabytes, and a busy server refuses. Every answer
+      // about a transaction says which ledger is the latest, even when there is no such transaction.
+      const answer = await send(() => server.getTransaction(NO_TRANSACTION));
+      // The SDK types the time as a number but passes on the server's text.
+      return { sequence: answer.latestLedger, closedAt: Number(answer.latestLedgerCloseTime) };
     },
 
     async simulate(call) {

@@ -5,14 +5,11 @@ export class RpcError extends Error {
   override readonly name = 'RpcError';
 }
 
-/** What a public server answers when too many people simulate at once. */
-const QUEUE_FULL = -32004;
 const TOO_MANY_REQUESTS = 429;
 const UNAVAILABLE = 503;
 
 /** Failures reach us as the server's plain JSON or as an HTTP error, depending on who refused. */
 interface Failure {
-  readonly code?: unknown;
   readonly message?: unknown;
   readonly response?: { readonly status?: unknown };
 }
@@ -47,11 +44,12 @@ export function requestQueue({ atOnce = 4, attempts = 6, firstWait = 250 } = {})
 }
 
 function isBusy(error: unknown): boolean {
-  const { code, response } = error as Failure;
+  const { message, response } = error as Failure;
   return (
-    code === QUEUE_FULL ||
     response?.status === TOO_MANY_REQUESTS ||
-    response?.status === UNAVAILABLE
+    response?.status === UNAVAILABLE ||
+    // The server has a code for each of its limits, but ends every one of them with this.
+    String(message).endsWith('retry later')
   );
 }
 

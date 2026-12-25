@@ -26,7 +26,7 @@ beforeAll(() => {
 afterAll(() => server.stop());
 
 test('reads the latest ledger and when it closed', async () => {
-  result = { sequence: 42, closeTime: '1766666666' };
+  result = { status: 'NOT_FOUND', latestLedger: 42, latestLedgerCloseTime: '1766666666' };
   expect(await transport.latestLedger()).toEqual({ sequence: 42, closedAt: 1766666666 });
 });
 
