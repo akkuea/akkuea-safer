@@ -23,8 +23,11 @@ test('asks again while the server is busy', async () => {
     { response: { status: 429 } },
     { response: { status: 503 } },
   );
-  expect(await requestQueue({ firstWait: 0 })(request)).toBe('done');
+  const refused: boolean[] = [];
+  const send = requestQueue({ firstWait: 0, onTry: (_, busy) => refused.push(busy) });
+  expect(await send(request)).toBe('done');
   expect(calls()).toBe(4);
+  expect(refused).toEqual([true, true, true, false]);
 });
 
 test('gives up in the end, with a readable error', async () => {

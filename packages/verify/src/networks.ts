@@ -1,4 +1,5 @@
 import { pools } from '@akkuea/safer-blend';
+import type { RequestLimits } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
 import { Networks } from '@stellar/stellar-sdk';
 
@@ -6,8 +7,8 @@ export interface Network {
   readonly passphrase: string;
   /** A public server that needs no account. */
   readonly rpcUrl: string;
-  /** Requests per second. Below what the server allows, because others use it too. */
-  readonly perSecond: number;
+  /** Below what the server allows, because others use it too. */
+  readonly limits: RequestLimits;
   readonly controller: string;
   readonly pools: readonly string[];
   /** The two price sources that XOXNO averages. */
@@ -18,7 +19,7 @@ export const networks: Record<'testnet' | 'mainnet', Network> = {
   testnet: {
     passphrase: Networks.TESTNET,
     rpcUrl: 'https://soroban-testnet.stellar.org',
-    perSecond: 10,
+    limits: { perSecond: 10 },
     controller: controllers.testnet,
     pools: pools.testnet,
   },
@@ -26,7 +27,7 @@ export const networks: Record<'testnet' | 'mainnet', Network> = {
     passphrase: Networks.PUBLIC,
     // OnFinality states a limit of 5 per second for its public server.
     rpcUrl: 'https://stellar.api.onfinality.io/public',
-    perSecond: 4,
+    limits: { perSecond: 4, atOnce: 8 },
     controller: controllers.mainnet,
     pools: pools.mainnet,
     // From configs/networks.json in XOXNO/rs-lending-xlm.

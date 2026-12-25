@@ -14,6 +14,19 @@ interface Failure {
   readonly response?: { readonly status?: unknown };
 }
 
+export interface RequestLimits {
+  /** Requests in flight. */
+  readonly atOnce?: number | undefined;
+  /** Requests started per second. */
+  readonly perSecond?: number | undefined;
+  /** Tries of one request, counting the first. */
+  readonly attempts?: number;
+  /** Milliseconds to wait after the first refusal. Each later wait is twice as long. */
+  readonly firstWait?: number;
+  /** Called with the milliseconds that each try took, and whether the server was too busy. */
+  readonly onTry?: ((took: number, busy: boolean) => void) | undefined;
+}
+
 /**
  * Sends requests a few at a time and no faster than `perSecond`, and waits longer after each one
  * that the server is too busy to take. Public servers turn away whoever does not.
@@ -23,7 +36,8 @@ export function requestQueue({
   perSecond = Infinity,
   attempts = 6,
   firstWait = 250,
-} = {}) {
+  onTry,
+}: RequestLimits = {}) {
   let running = 0;
   const waiting: (() => void)[] = [];
 
@@ -41,9 +55,13 @@ export function requestQueue({
     try {
       for (let attempt = 1; ; attempt++) {
         await pace();
+        const begin = performance.now();
         try {
-          return await request();
+          const answer = await request();
+          onTry?.(performance.now() - begin, false);
+          return answer;
         } catch (error) {
+          onTry?.(performance.now() - begin, isBusy(error));
           if (!isBusy(error) || attempt === attempts) throw toError(error);
           await sleep(firstWait * 2 ** (attempt - 1));
         }

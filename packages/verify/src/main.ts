@@ -54,10 +54,23 @@ if (values.network !== 'testnet' && values.network !== 'mainnet') {
 }
 const network = networks[values.network];
 const url = values.rpc ?? network.rpcUrl;
+const tries: number[] = [];
+let refusals = 0;
 const rpc = rpcTransport({
   url,
   networkPassphrase: network.passphrase,
-  perSecond: network.perSecond,
+  limits: {
+    ...network.limits,
+    onTry: (took, busy) => {
+      tries.push(took);
+      if (busy) refusals += 1;
+    },
+  },
+});
+// Whatever happens, say how the server did. A slow one is the usual reason for a failed run.
+process.on('exit', () => {
+  const median = tries.toSorted((a, b) => a - b)[Math.floor(tries.length / 2)] ?? 0;
+  console.error(`${tries.length} requests, ${refusals} refused, median ${Math.round(median)} ms`);
 });
 const skipped: string[] = [];
 

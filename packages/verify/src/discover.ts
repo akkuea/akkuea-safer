@@ -7,7 +7,14 @@ import {
   type Reserve,
 } from '@akkuea/safer-blend';
 import { PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
-import { decode, encode, requestQueue, snapshot, type Transport } from '@akkuea/safer-soroban';
+import {
+  decode,
+  encode,
+  requestQueue,
+  snapshot,
+  type RequestLimits,
+  type Transport,
+} from '@akkuea/safer-soroban';
 import {
   marketId,
   readXoxnoBalances,
@@ -96,7 +103,7 @@ export async function findBlendBorrowers(
 ): Promise<BlendCandidate[]> {
   const candidates: BlendCandidate[] = [];
   for (const [number, address] of network.pools.entries()) {
-    const users = await recentUsers(rpcUrl, address, network.perSecond);
+    const users = await recentUsers(rpcUrl, address, network.limits);
     const { value: pool } = await snapshot(transport, (view) => readBlendPool(view, address));
     const reserves = new Map<number, Reserve>();
     for (const index of pool.assets.keys()) {
@@ -120,9 +127,9 @@ export async function findBlendBorrowers(
 }
 
 /** Everyone who moved collateral or debt in a pool lately. Whoever was in an auction goes first. */
-async function recentUsers(rpcUrl: string, pool: string, perSecond: number): Promise<string[]> {
+async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits): Promise<string[]> {
   const server = new rpc.Server(rpcUrl);
-  const send = requestQueue({ perSecond });
+  const send = requestQueue(limits);
   const topics = ['new_auction', 'borrow', 'repay', 'withdraw_collateral'].map((name) => [
     xdr.ScVal.scvSymbol(name).toXdr('base64'),
     '*',
