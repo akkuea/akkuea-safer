@@ -121,6 +121,20 @@ describe('an asset that follows a currency', () => {
     expect(levelOf(lending(950n))).toBe('edge');
   });
 
+  test.each([
+    // As mainnet priced them on 25 December 2026, some hours before.
+    ['USDT0', '0.999408'],
+    ['USST', '1.009055'],
+    ['EURC', '1.069753'],
+    ['USTRY', '1.083954'],
+    ['SUSDE', '1.265184'],
+    ['USTRY-USDC LP', '2.092540'],
+  ])('is known on mainnet: %s', (name, usd) => {
+    const loan = { ...calling('USDC', name), prices: worth(usd).prices };
+    expect(first(loan)).toBe('XLM');
+    expect(levelOf(loan)).toBe('close');
+  });
+
   test('counts as any other once it stops following, and when nobody knows it', () => {
     expect(first(worth('0.96'))).toBe('USDC');
     expect(first(worth('1.04'))).toBe('USDC');
