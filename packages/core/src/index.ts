@@ -1,3 +1,4 @@
+export { PriceUnavailableError, type LendingAccount, type Price } from './account.ts';
 export { formatWad, mulDiv, parseWad, rescale, WAD, type Rounding } from './fixed.ts';
 export {
   createPosition,

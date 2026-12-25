@@ -1,0 +1,21 @@
+# @akkuea/safer-blend
+
+Reads a borrower's position from a [Blend v2](https://github.com/blend-capital/blend-contracts-v2)
+pool.
+
+```ts
+import { pools, readBlendAccount } from '@akkuea/safer-blend';
+import { healthFactor } from '@akkuea/safer-core';
+import { snapshot } from '@akkuea/safer-soroban';
+
+const { value } = await snapshot(transport, (view, ledger) =>
+  readBlendAccount(view, ledger, { pool: pools.testnet, user }),
+);
+healthFactor(value.position);
+```
+
+- **The health factor is ours.** Blend does not publish one, so this package repeats the pool's own
+  steps with the same rounding. The tests include the contract's own test vector.
+- **Prices are as strict as the pool's.** A missing price, or one more than a day old, throws
+  `PriceUnavailableError`, because the pool would refuse to act on it too.
+- **Only collateral counts.** Supply that the user did not enable as collateral is left out.

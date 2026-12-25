@@ -1,0 +1,14 @@
+{
+  "name": "@akkuea/safer-blend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reads a borrower on a Blend v2 pool.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

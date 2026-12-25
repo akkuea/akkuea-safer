@@ -14,6 +14,15 @@
         "typescript-eslint": "^8.77.0",
       },
     },
+    "packages/blend": {
+      "name": "@akkuea/safer-blend",
+      "version": "0.0.0",
+      "dependencies": {
+        "@akkuea/safer-core": "workspace:*",
+        "@akkuea/safer-soroban": "workspace:*",
+        "@stellar/stellar-sdk": "^17.5.0",
+      },
+    },
     "packages/core": {
       "name": "@akkuea/safer-core",
       "version": "0.0.0",
@@ -27,6 +36,8 @@
     },
   },
   "packages": {
+    "@akkuea/safer-blend": ["@akkuea/safer-blend@workspace:packages/blend"],
+
     "@akkuea/safer-core": ["@akkuea/safer-core@workspace:packages/core"],
 
     "@akkuea/safer-soroban": ["@akkuea/safer-soroban@workspace:packages/soroban"],
