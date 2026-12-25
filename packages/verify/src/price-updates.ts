@@ -30,35 +30,37 @@ export async function readPriceUpdates(
   transport: Transport,
   oracles: { reflector: string; redstone: string },
 ): Promise<PriceUpdates[]> {
-  const { value } = await snapshot(transport, (view, { closedAt }) =>
-    Promise.all(
-      FEEDS.flatMap(({ asset, reflector, redstone }) => [
-        view(
-          {
-            contract: oracles.reflector,
-            method: 'prices',
-            args: [encode.variant('Other', encode.symbol(reflector)), encode.u32(REFLECTOR_ROUNDS)],
-          },
-          reflectorPrices,
-        )
+  const updates: PriceUpdates[] = [];
+  for (const { asset, reflector, redstone } of FEEDS) {
+    const reflectorCall = {
+      contract: oracles.reflector,
+      method: 'prices',
+      args: [encode.variant('Other', encode.symbol(reflector)), encode.u32(REFLECTOR_ROUNDS)],
+    };
+    const redstoneCall = {
+      contract: oracles.redstone,
+      method: 'read_price_history',
+      args: [encode.string(redstone), encode.u32(REDSTONE_WRITES)],
+    };
+    const { ledger, value } = await snapshot(transport, (view) =>
+      Promise.all([
+        view(reflectorCall, reflectorPrices)
           .then((prices) => (prices ?? []).map(({ timestamp }) => Number(timestamp)))
-          .catch(noHistory)
-          .then((times) => summarize(asset, 'Reflector', times, closedAt)),
-        view(
-          {
-            contract: oracles.redstone,
-            method: 'read_price_history',
-            args: [encode.string(redstone), encode.u32(REDSTONE_WRITES)],
-          },
-          redstonePrices,
-        )
+          .catch(noHistory),
+        view(redstoneCall, redstonePrices)
           .then((prices) => prices.map((price) => Number(price.package_timestamp / 1000n)))
-          .catch(noHistory)
-          .then((times) => summarize(asset, 'RedStone', times, closedAt)),
+          .catch(noHistory),
       ]),
-    ),
-  );
-  return value.filter((updates) => updates !== null);
+    );
+    const [rounds, writes] = value;
+    updates.push(
+      ...[
+        summarize(asset, 'Reflector', rounds, ledger.closedAt),
+        summarize(asset, 'RedStone', writes, ledger.closedAt),
+      ].filter((summary) => summary !== null),
+    );
+  }
+  return updates;
 }
 
 export function summarize(

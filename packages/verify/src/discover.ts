@@ -19,7 +19,7 @@ import type { Candidate } from './choose.ts';
 import type { Network } from './networks.ts';
 
 /** Reads in one snapshot. Few enough to finish before the next ledger, on a slow server too. */
-const BATCH = 10;
+const BATCH = 5;
 /** Stop after this many account numbers in a row that hold nothing. */
 const GAP = 100;
 /** Look at no more than this many accounts, to be kind to a public server. */
