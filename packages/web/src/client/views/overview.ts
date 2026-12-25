@@ -4,6 +4,7 @@ import { amount, health, percent, price, usd } from '../format.ts';
 import { html, type Html } from '../html.ts';
 import {
   applyPlan,
+  byReach,
   byUrgency,
   decimalsOf,
   firstPlan,
@@ -171,12 +172,12 @@ function roomText({ m }: Shown, loan: ValuedLoan): string {
   return nearest ? percent(nearest.distance) : m.loan.none;
 }
 
-/** Everything that would start a liquidation in some loans, nearest first. */
+/** Everything that would start a liquidation in some loans, what to watch first on top. */
 export function triggerPanel(shown: Shown, loans: readonly ValuedLoan[]): Html {
   const { m } = shown;
   const all = loans
     .flatMap((loan) => triggers(loan).map((trigger) => ({ loan, trigger })))
-    .sort((a, b) => (a.trigger.distance < b.trigger.distance ? -1 : 1));
+    .sort((a, b) => byReach(a.trigger, b.trigger));
   const open = loans.filter((loan) => levelOf(loan) === 'open');
   const of = (loan: ValuedLoan) =>
     loans.length > 1 && html`<span class="soft">· ${titleOf(shown, loan)}</span>`;

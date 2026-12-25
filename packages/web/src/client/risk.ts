@@ -13,6 +13,7 @@ import {
 } from '@akkuea/safer-core';
 import type { ValuedLoan } from '../shared/loans.ts';
 import { decimalsFor, toShown } from './format.ts';
+import { isSteady } from './steady.ts';
 
 /** One price that would start a liquidation if it moved alone. */
 export interface Trigger {
@@ -22,29 +23,42 @@ export interface Trigger {
   readonly distance: bigint;
   /** The last safe price, rounded toward today's. */
   readonly price: bigint;
+  /** The distance to compare it by, which is longer for an asset that follows a currency. */
+  readonly reach: bigint;
 }
 
 /** Past a doubling, a rise is not a warning worth reading. */
 const FAR = 2n * WAD;
 
-/** What would start a liquidation, nearest first. Empty when one is open already. */
-export function triggers({ position, prices }: ValuedLoan): Trigger[] {
+/**
+ * How many times farther a move is for an asset that follows a currency. A rule of thumb: enough for XLM rising 10% to
+ * come before USDC falling 9%, and for USDC falling 1% to come before XLM rising 40%.
+ */
+const STEADY = 4n;
+
+/** What would start a liquidation, by {@link Trigger.reach}. Empty when one is open already. */
+export function triggers(loan: ValuedLoan): Trigger[] {
+  const { position, prices } = loan;
   return prices
     .flatMap(({ asset, usd }): Trigger[] => {
       const point = liquidationPoint(position, asset);
       if (point.kind !== 'price' || point.multiple > FAR) return [];
       const falls = point.multiple <= WAD;
+      const distance = falls ? WAD - point.multiple : point.multiple - WAD;
       return [
         {
           asset,
           direction: falls ? 'falls' : 'rises',
-          distance: falls ? WAD - point.multiple : point.multiple - WAD,
+          distance,
           price: mulDiv(usd, point.multiple, WAD, falls ? 'up' : 'down'),
+          reach: isSteady(loan, asset) ? distance * STEADY : distance,
         },
       ];
     })
-    .sort((a, b) => (a.distance < b.distance ? -1 : 1));
+    .sort(byReach);
 }
+
+export const byReach = (a: Trigger, b: Trigger): number => (a.reach < b.reach ? -1 : 1);
 
 export type Way = Pick<Trigger, 'asset' | 'direction'>;
 
@@ -55,6 +69,24 @@ export function roomFor(position: Position, { asset, direction }: Way): bigint |
   if (point.kind === 'unreachable') return null;
   if (direction === 'falls') return point.multiple <= WAD ? WAD - point.multiple : null;
   return point.multiple >= WAD ? point.multiple - WAD : null;
+}
+
+/** What to watch on the way back from a liquidation: the asset that weighs the most. */
+export function wayBack(loan: ValuedLoan): Way {
+  const { collateral, debt } = loan.position;
+  const sum = (legs: readonly Leg[], asset: string) =>
+    legs.reduce((all, leg) => (leg.asset === asset ? all + leg.weighted : all), 0n);
+  const [heaviest] = loan.prices
+    .map(({ asset }) => {
+      const net = sum(collateral, asset) - sum(debt, asset);
+      const weight = net < 0n ? -net : net;
+      return { asset, net, weight: isSteady(loan, asset) ? weight / STEADY : weight };
+    })
+    .sort((a, b) => (a.weight > b.weight ? -1 : 1));
+  return {
+    asset: heaviest?.asset ?? '',
+    direction: (heaviest?.net ?? 0n) < 0n ? 'rises' : 'falls',
+  };
 }
 
 export type Level =
@@ -70,7 +102,9 @@ export type Level =
   | 'none';
 
 /** After an hour a price says little about a market that moves. */
-export const OLD_PRICE = 60 * 60;
+const OLD = 60 * 60;
+/** Oracles leave a price that follows a currency alone for hours, because nothing happens to it. */
+const OLD_WHEN_STEADY = 24 * OLD;
 
 const EDGE = parseWad('0.05');
 const CLOSE = parseWad('0.15');
@@ -80,12 +114,19 @@ export function levelOf(loan: ValuedLoan): Level {
   const health = healthFactor(loan.position);
   if (health === null) return 'none';
   if (health < WAD) return 'open';
-  const [nearest] = triggers(loan);
-  if (!nearest) return 'room';
-  if (nearest.distance < EDGE) return 'edge';
-  if (ageAtRead(loan, nearest.asset) > OLD_PRICE) return 'unsure';
-  return nearest.distance < CLOSE ? 'close' : 'room';
+  const list = triggers(loan);
+  const [first] = list;
+  if (!first) return 'room';
+  // Any asset can end it, a stablecoin too.
+  const within = (share: bigint) => list.some(({ distance }) => distance < share);
+  if (within(EDGE)) return 'edge';
+  if (isOld(loan, first.asset)) return 'unsure';
+  return within(CLOSE) ? 'close' : 'room';
 }
+
+/** Whether a price was too old, when it was read, to say how much room there is. */
+export const isOld = (loan: ValuedLoan, asset: string): boolean =>
+  ageAtRead(loan, asset) > (isSteady(loan, asset) ? OLD_WHEN_STEADY : OLD);
 
 /** Seconds between the price and the ledger that used it. */
 export function ageAtRead({ prices, ledger }: ValuedLoan, asset: string): number {
@@ -159,16 +200,19 @@ export const applyPlan = (position: Position, { kind, market, amount }: Plan): P
     ? withRepayment(position, market, amount)
     : withDeposit(position, market, amount);
 
-/** Nearest to liquidation first. Loans that cannot be judged come right after the open ones. */
-export function byUrgency(a: ValuedLoan, b: ValuedLoan): number {
-  return urgency(a) - urgency(b);
-}
+/** A loan that cannot be judged may be as near as a close one. */
+const URGENCY: Readonly<Record<Level, number>> = {
+  open: 0,
+  edge: 1,
+  close: 2,
+  unsure: 2,
+  room: 3,
+  none: 4,
+};
 
-function urgency(loan: ValuedLoan): number {
-  const level = levelOf(loan);
-  if (level === 'open') return -1;
-  if (level === 'none') return Infinity;
-  const [nearest] = triggers(loan);
+/** Nearest to liquidation first. */
+export function byUrgency(a: ValuedLoan, b: ValuedLoan): number {
   // Only an order, so a number is precise enough.
-  return nearest ? Number(nearest.distance) : Number.MAX_VALUE;
+  const reach = (loan: ValuedLoan) => Number(triggers(loan)[0]?.reach ?? Number.MAX_SAFE_INTEGER);
+  return URGENCY[levelOf(a)] - URGENCY[levelOf(b)] || reach(a) - reach(b);
 }

@@ -23,8 +23,8 @@ let isDown = false;
 const read: Reader = (query) => {
   if (isDown) return Promise.reject(new Error('down'));
   if (query.kind === 'address') return recorded(query);
-  if (query.account === '8') return Promise.reject(new Error('down'));
-  if (query.account === '9') return new Promise(() => undefined);
+  if (query.account === '21') return Promise.reject(new Error('down'));
+  if (query.account === '22') return new Promise(() => undefined);
   const cases = Object.values(hardCases(Math.floor(Date.now() / 1000)));
   const loan = cases[Number(query.account) - 1];
   return Promise.resolve(loan ? only(loan) : { network: 'mainnet', loans: [], leftOut: 0 });
@@ -51,9 +51,13 @@ const screens: readonly (readonly [name: string, hash: string])[] = [
   ['disagreement', '#/at/4/xoxno-4'],
   ['no-price', '#/at/5/xoxno-5'],
   ['frozen', '#/at/6/blend-frozen'],
-  ['nothing', '#/at/7'],
-  ['unreachable', '#/at/8'],
-  ['reading', '#/at/9'],
+  ['dollars', '#/at/7/xoxno-7'],
+  ['dollars-overview', '#/at/7'],
+  ['long-name', '#/at/8/xoxno-8'],
+  ['long-name-overview', '#/at/8'],
+  ['nothing', '#/at/20'],
+  ['unreachable', '#/at/21'],
+  ['reading', '#/at/22'],
 ];
 
 const problems: string[] = [];

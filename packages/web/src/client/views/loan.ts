@@ -10,14 +10,15 @@ import {
   disagrees,
   firstPlan,
   GOALS,
+  isOld,
   levelOf,
   mostFor,
   moved,
-  OLD_PRICE,
   planFor,
   roomFor,
   sideOf,
   triggers,
+  wayBack,
   type Plan,
   type Trigger,
 } from '../risk.ts';
@@ -92,13 +93,12 @@ function facts(shown: Shown, loan: ValuedLoan, nearest: Trigger | undefined): Ht
   const { asset, direction, distance } = nearest;
   const name = nameOf(loan, asset);
   const quote = loan.prices.find((candidate) => candidate.asset === asset);
-  const old = ageAtRead(loan, asset) > OLD_PRICE;
   return figures([
     first,
     [
       m.moves.room(name, direction === 'falls'),
       percent(distance),
-      old ? t.withOldPrice : t.withPrice,
+      isOld(loan, asset) ? t.withOldPrice : t.withPrice,
     ],
     [t.price, price(nearest.price, direction === 'falls' ? 'up' : 'down'), name],
     [t.inUse, quote ? price(quote.usd) : t.none, m.ago(ageNow(shown, loan, asset))],
@@ -135,8 +135,8 @@ function roomPanel(
   const { position } = loan;
   const isOpen = levelOf(loan) === 'open';
   const old = levelOf(loan) === 'unsure';
-  // An open loan has no trigger left, so the plan is drawn for the asset that counts the most.
-  const way = chosen ?? wayBack(position);
+  // An open loan has no trigger left.
+  const way = chosen ?? wayBack(loan);
   const falls = way.direction === 'falls';
   const today = isOpen ? 0n : (chosen?.distance ?? null);
   const change = (WAD * BigInt(move)) / 1000n;
@@ -208,11 +208,6 @@ function roomPanel(
     }`,
   );
 }
-
-const wayBack = ({ collateral }: Position) => {
-  const [largest] = [...collateral].sort((a, b) => (a.weighted > b.weighted ? -1 : 1));
-  return { asset: largest?.asset ?? '', direction: 'falls' as const };
-};
 
 const multiple = ({ direction }: Trigger, move: number) =>
   moved(direction === 'falls' ? -move : move);

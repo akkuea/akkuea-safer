@@ -27,7 +27,7 @@ const leg =
     };
   };
 
-function loan(
+export function inventedLoan(
   id: string,
   source: Source,
   closedAt: number,
@@ -62,21 +62,21 @@ export function exampleLookup(closedAt: number): Lookup {
     network: 'mainnet',
     leftOut: 0,
     loans: [
-      loan(
+      inventedLoan(
         'one',
         { protocol: 'xoxno', account: '' },
         closedAt,
         [{ asset: 'XLM', amount: '18000', weight: '0.75', age: 14 }],
         [{ asset: 'USDC', amount: '1555', weight: '1', age: 14 }],
       ),
-      loan(
+      inventedLoan(
         'two',
         { protocol: 'xoxno', account: '' },
         closedAt,
         [{ asset: 'EURC', amount: '3200', weight: '0.79', age: 48 }],
         [{ asset: 'PYUSD', amount: '2300', weight: '1', age: 21 }],
       ),
-      loan(
+      inventedLoan(
         'three',
         { ...blend, name: 'FixedV2' },
         closedAt,

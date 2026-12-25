@@ -210,7 +210,7 @@ export const es: Messages = {
 
   triggers: {
     title: 'Qué iniciaría una liquidación',
-    text: 'Lo más cercano primero, con cada precio moviéndose solo.',
+    text: 'Cada precio moviéndose solo, primero el que más conviene vigilar. Lo que sigue al dólar o al euro va después, porque casi no se mueve.',
     none: 'Ningún precio por sí solo está cerca de iniciarla.',
   },
 

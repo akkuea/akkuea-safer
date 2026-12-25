@@ -37,10 +37,10 @@ const group = (name: string, columns: number, rows: Html[]) =>
         ...rows,
       ];
 
-/** Every asset, what it is worth and what it counts for, down to the health factor. */
 /** A share is a rule and not a promise, so it is rounded to the nearest tenth of a percent. */
 const HALF = WAD / 2000n;
 
+/** Every asset, what it is worth and what it counts for, down to the health factor. */
 export function valuedHoldings(m: Messages, loan: ValuedLoan, elapsed: number): Html {
   const t = m.holdings;
   const { position, prices, ledger } = loan;

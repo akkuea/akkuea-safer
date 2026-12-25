@@ -152,6 +152,14 @@ describe('a loan', () => {
     expect(words(hard('old'))).toContain('We cannot tell how much room you have');
   });
 
+  test('with dollars as collateral warns about what is borrowed', () => {
+    const text = words(hard('dollars'));
+    expect(text).toContain('XLM can rise 10.4% before liquidation starts');
+    expect(text).toContain('Close to liquidation');
+    expect(text).toContain('USDC falls 9.4%');
+    expect(text).not.toContain('cannot tell');
+  });
+
   test('without a price shows amounts and no health', () => {
     const text = words(hard('unpriced'));
     expect(text).toContain('There is no health factor right now');

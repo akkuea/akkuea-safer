@@ -21,8 +21,12 @@ browser](../../docs/decisions.md#6-our-server-reads-the-network-not-the-browser)
 
 - **Nothing is rounded on the way.** Amounts travel as whole numbers and are only cut to be shown,
   always against the user: room down, repayments up.
-- **An old price takes away a good answer.** When the price behind the nearest liquidation is more than
-  an hour old, the page says that it cannot tell how much room there is.
+- **An old price takes away a good answer.** When the price to watch is more than an hour old, the
+  page says that it cannot tell how much room there is.
+- **It warns about what moves.** With USDC as collateral and XLM as debt, the danger is that XLM rises,
+  even when USDC is a little nearer to its own limit. So what follows the dollar or the euro counts as
+  four times farther away, and its price can be a day old, because oracles leave it alone for hours.
+  `steady.ts` lists those assets. One that leaves its usual price counts as any other again.
 - **It says when it does not know.** A protocol without a price, a network that does not answer and
   numbers that are minutes old each have their own page or notice.
 - **Text is in two files**, `messages.en.ts` and `messages.es.ts`. The compiler refuses a language that

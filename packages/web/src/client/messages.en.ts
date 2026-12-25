@@ -225,7 +225,7 @@ const en = {
 
   triggers: {
     title: 'What would start a liquidation',
-    text: 'Nearest first, each price moving alone.',
+    text: 'Each price moving alone, the ones to watch first. What follows the dollar or the euro comes later, because it barely moves.',
     none: 'No single price on its own is close to starting one.',
   },
 

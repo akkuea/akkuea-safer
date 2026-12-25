@@ -1,6 +1,6 @@
 import type { ValuedLoan } from '../src/shared/loans.ts';
 import type { Failure, Loan, Lookup } from '../src/shared/loans.ts';
-import { exampleLookup } from '../src/client/example.ts';
+import { exampleLookup, inventedLoan } from '../src/client/example.ts';
 
 /** Loans in every state that is hard to meet on a real network. */
 export function hardCases(closedAt: number): Record<string, Loan> {
@@ -42,6 +42,21 @@ export function hardCases(closedAt: number): Record<string, Loan> {
       id: 'blend-frozen',
       source: { protocol: 'blend', pool: '', name: 'Frozen', borrowing: false, supplying: false },
     }),
+    // USDC can fall 9.4% and XLM can rise 10.4%, but only one of them ever does. Its price is hours
+    // old, as on mainnet.
+    dollars: inventedLoan(
+      'xoxno-7',
+      { protocol: 'xoxno', account: '7' },
+      closedAt,
+      [{ asset: 'USDC', amount: '1500', weight: '0.85', age: 170 }],
+      [{ asset: 'XLM', amount: '9700', weight: '1', age: 14 }],
+    ),
+    longName: {
+      ...middle,
+      id: 'xoxno-8',
+      source: { protocol: 'xoxno', account: '8' },
+      names: { ...middle.names, EURC: 'xSolvBTC-SolvBTC LP' },
+    },
   };
 }
 

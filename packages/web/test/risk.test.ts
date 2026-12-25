@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatWad, healthFactor, parseWad } from '@akkuea/safer-core';
+import { createPosition, formatWad, healthFactor, parseWad, WAD } from '@akkuea/safer-core';
 import * as fc from 'fast-check';
 import { positions, targets } from '../../core/test/arbitrary.ts';
 import { exampleLookup } from '../src/client/example.ts';
@@ -14,11 +14,14 @@ import {
   planFor,
   roomFor,
   triggers,
+  wayBack,
 } from '../src/client/risk.ts';
 import type { ValuedLoan } from '../src/shared/loans.ts';
+import { hardCases } from './sandbox.ts';
 
 const NOW = 1_800_000_000;
 const [near, middle, far] = exampleLookup(NOW).loans as [ValuedLoan, ValuedLoan, ValuedLoan];
+const dollars = hardCases(NOW)['dollars'] as ValuedLoan;
 const percentOf = (share: bigint | null | undefined) => formatWad((share ?? 0n) * 100n, 2);
 
 const priceAge = (loan: ValuedLoan, seconds: number): ValuedLoan => ({
@@ -57,6 +60,80 @@ describe('triggers', () => {
   });
 });
 
+describe('an asset that follows a currency', () => {
+  const first = (loan: ValuedLoan) => triggers(loan)[0]?.asset;
+  const calling = (asset: string, name: string): ValuedLoan => ({
+    ...dollars,
+    names: { ...dollars.names, [asset]: name },
+  });
+  const worth = (usd: string): ValuedLoan => ({
+    ...dollars,
+    prices: dollars.prices.map((price) =>
+      price.asset === 'USDC' ? { ...price, usd: parseWad(usd) } : price,
+    ),
+  });
+  const lending = (factor: bigint): ValuedLoan => ({
+    ...dollars,
+    position: createPosition({
+      collateral: dollars.position.collateral.map((leg) => ({
+        ...leg,
+        weighted: (leg.weighted * factor) / 1000n,
+      })),
+      debt: dollars.position.debt,
+    }),
+  });
+
+  test('comes after one that moves, even when it is a little nearer', () => {
+    expect(
+      triggers(dollars).map(({ asset, direction, distance }) => [
+        asset,
+        direction,
+        percentOf(distance),
+      ]),
+    ).toEqual([
+      ['XLM', 'rises', '10.45'],
+      ['USDC', 'falls', '9.46'],
+    ]);
+  });
+
+  test('does not take away the answer for hours without a new price', () => {
+    expect(levelOf(dollars)).toBe('close');
+    expect(levelOf(priceAge(middle, 23 * 3600))).toBe('close');
+    expect(levelOf(priceAge(middle, 25 * 3600))).toBe('unsure');
+    expect(levelOf(priceAge(dollars, 2 * 3600))).toBe('unsure');
+  });
+
+  test('still says when it is about to end the loan', () => {
+    const tight: ValuedLoan = {
+      ...far,
+      position: createPosition({
+        collateral: [
+          { market: 'USDC', asset: 'USDC', amount: WAD, value: 100n * WAD, weighted: 100n * WAD },
+        ],
+        debt: [
+          { market: 'EURC', asset: 'EURC', amount: WAD, value: 98n * WAD, weighted: 98n * WAD },
+          { market: 'XLM', asset: 'XLM', amount: WAD, value: WAD, weighted: WAD },
+        ],
+      }),
+    };
+    expect(first(tight)).toBe('USDC');
+    expect(levelOf(tight)).toBe('edge');
+    expect(levelOf(lending(950n))).toBe('edge');
+  });
+
+  test('counts as any other once it stops following, and when nobody knows it', () => {
+    expect(first(worth('0.96'))).toBe('USDC');
+    expect(first(worth('1.04'))).toBe('USDC');
+    expect(first(calling('USDC', 'USDX'))).toBe('USDC');
+    expect(first(calling('USDC', 'constructor'))).toBe('USDC');
+  });
+
+  test('is not what brought an open loan down', () => {
+    expect(wayBack(lending(900n))).toEqual({ asset: 'XLM', direction: 'rises' });
+    expect(wayBack(owing(near, 2n))).toEqual({ asset: 'XLM', direction: 'falls' });
+  });
+});
+
 describe('levels', () => {
   test('follow the distance', () => {
     expect([near, middle, far].map(levelOf)).toEqual(['edge', 'close', 'room']);
@@ -64,7 +141,7 @@ describe('levels', () => {
 
   test('an old price takes away a good answer, but never a bad one', () => {
     const hours = (loan: ValuedLoan) => levelOf(priceAge(loan, 2 * 3600));
-    expect([near, middle, far].map(hours)).toEqual(['edge', 'unsure', 'unsure']);
+    expect([near, middle, far].map(hours)).toEqual(['edge', 'close', 'unsure']);
     expect(hours(owing(near, 2n))).toBe('open');
   });
 
