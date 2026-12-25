@@ -6,10 +6,10 @@ export class RpcError extends Error {
 }
 
 const TOO_MANY_REQUESTS = 429;
-const UNAVAILABLE = 503;
 
 /** Failures reach us as the server's plain JSON or as an HTTP error, depending on who refused. */
 interface Failure {
+  readonly isAxiosError?: unknown;
   readonly message?: unknown;
   readonly response?: { readonly status?: unknown };
 }
@@ -23,7 +23,7 @@ export interface RequestLimits {
   readonly attempts?: number;
   /** Milliseconds to wait after the first refusal. Each later wait is twice as long. */
   readonly firstWait?: number;
-  /** Called with the milliseconds that each try took, and whether the server was too busy. */
+  /** Called with the milliseconds that each try took, and whether it is worth another. */
   readonly onTry?: ((took: number, busy: boolean) => void) | undefined;
 }
 
@@ -63,8 +63,8 @@ export function requestQueue({
           onTry?.(performance.now() - begin, false);
           return answer;
         } catch (error) {
-          onTry?.(performance.now() - begin, isBusy(error));
-          if (!isBusy(error) || attempt === attempts) throw toError(error);
+          onTry?.(performance.now() - begin, isPassing(error));
+          if (!isPassing(error) || attempt === attempts) throw toError(error);
           await sleep(firstWait * 2 ** (attempt - 1));
         }
       }
@@ -77,11 +77,16 @@ export function requestQueue({
   };
 }
 
-function isBusy(error: unknown): boolean {
-  const { message, response } = error as Failure;
+/** Whether asking again could help: the server is busy, or we did not get to it. */
+function isPassing(error: unknown): boolean {
+  const { isAxiosError, message, response } = error as Failure;
+  const status = Number(response?.status);
   return (
-    response?.status === TOO_MANY_REQUESTS ||
-    response?.status === UNAVAILABLE ||
+    status === TOO_MANY_REQUESTS ||
+    // What stands in front of a server says that it is down with several of these.
+    status >= 500 ||
+    // The connection broke before there was an answer.
+    (isAxiosError === true && !response) ||
     // The server has a code for each of its limits, but ends every one of them with this.
     String(message).endsWith('retry later')
   );
