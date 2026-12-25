@@ -22,7 +22,7 @@ import {
   toLendingAccount as valueXoxno,
   type XoxnoMarket,
 } from '@akkuea/safer-xoxno';
-import { rpc, xdr } from '@stellar/stellar-sdk';
+import { rpc } from '@stellar/stellar-sdk';
 import type { Candidate } from './choose.ts';
 import type { Network } from './networks.ts';
 
@@ -147,27 +147,47 @@ export async function findBlendBorrowers(
   return candidates;
 }
 
-/** Who moved collateral or debt in a pool lately, starting with those most likely to owe. */
+/**
+ * The pool events that name a user, from the most to the least likely to mean that they still owe.
+ * A pool on ice takes no borrows, and an auction usually settles the whole debt.
+ */
+const SIGNS = [
+  'borrow',
+  'claim',
+  'repay',
+  'supply_collateral',
+  'withdraw_collateral',
+  'new_auction',
+] as const;
+
+/** Who used a pool lately, starting with those most likely to owe. */
 async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits): Promise<string[]> {
   const server = new rpc.Server(rpcUrl);
   const send = requestQueue(limits);
-  // Whoever borrowed last still owes. An auction usually settles the whole debt. A pool on ice
-  // takes no borrows at all, so the others matter.
-  const signs = ['borrow', 'repay', 'supply_collateral', 'withdraw_collateral', 'new_auction'];
-  const topics = signs.map((name) => [xdr.ScVal.scvSymbol(name).toXdr('base64'), '*', '*']);
-  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [pool], topics }];
+  const topicOf = (name: string) => encode.symbol(name).toXdr('base64');
+  const contract = { type: 'contract' as const, contractIds: [pool] };
+  const filters: rpc.Api.EventFilter[] = [
+    // A claim names only the user. The others name an asset or a kind of auction first.
+    { ...contract, topics: [[topicOf('claim'), '*']] },
+    {
+      ...contract,
+      topics: SIGNS.filter((name) => name !== 'claim').map((name) => [topicOf(name), '*', '*']),
+    },
+  ];
   const { oldestLedger, latestLedger } = await send(() => server.getHealth());
   // The oldest ledger can expire while we ask for it.
   const startLedger = Math.max(oldestLedger + 100, latestLedger - RECENT_LEDGERS);
-  /** The last sign of each user. */
-  const last = new Map<string, number>();
+  const best = new Map<string, number>();
 
   let page = await send(() => server.getEvents({ filters, startLedger, limit: 1000 }));
   for (;;) {
     for (const { topic } of page.events) {
-      const [name, , user] = topic;
+      const [name, ...rest] = topic;
+      const user = rest.at(-1);
       if (name?.type !== 'scvSymbol' || !user) continue;
-      last.set(decode.address(user), signs.indexOf(name.sym.toString()));
+      const sign = SIGNS.findIndex((known) => known === name.sym.toString());
+      const address = decode.address(user);
+      best.set(address, Math.min(sign, best.get(address) ?? sign));
     }
     // A cursor starts with the ledger it stopped at, in the high half of a 64-bit number.
     const reached = Number(BigInt(page.cursor.split('-')[0] ?? 0) >> 32n);
@@ -175,7 +195,8 @@ async function recentUsers(rpcUrl: string, pool: string, limits: RequestLimits):
     const { cursor } = page;
     page = await send(() => server.getEvents({ filters, cursor, limit: 1000 }));
   }
-  return [...last]
+  console.error(`${best.size} recent users`);
+  return [...best]
     .sort(([, a], [, b]) => a - b)
     .slice(0, MOST_USERS)
     .map(([user]) => user);
