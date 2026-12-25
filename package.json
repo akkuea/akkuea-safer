@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "safer": "bun packages/cli/src/main.ts",
+    "screens": "bun packages/web/screens/main.ts",
     "test": "bun test --coverage",
     "typecheck": "tsc && tsc -p packages/web",
     "verify": "bun packages/verify/src/main.ts",

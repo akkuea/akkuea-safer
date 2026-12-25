@@ -1,0 +1,160 @@
+import { mkdir } from 'node:fs/promises';
+import { createApp } from '../src/server/app.ts';
+import { buildAssets } from '../src/server/assets.ts';
+import { createReader, type Reader } from '../src/server/reader.ts';
+import { NOBODY, recordedNetwork } from '../test/network.ts';
+import { hardCases, only } from '../test/sandbox.ts';
+import { openPage, type Page, type Size } from './browser.ts';
+
+/**
+ * Opens every page in a real browser, on a phone and on a desktop, in light and dark. It looks for
+ * what only a browser can show, and saves a picture of each page for somebody to look at.
+ *
+ * The loans are recorded or invented, so it needs no network and shows nobody's position.
+ */
+
+const OUT = 'screens';
+const PHONE: Size = { width: 390, height: 844, phone: true };
+const DESKTOP: Size = { width: 1280, height: 860, phone: false };
+const SMALLEST: Size = { width: 320, height: 640, phone: true };
+
+const recorded = createReader(recordedNetwork(), 'mainnet');
+let isDown = false;
+const read: Reader = (query) => {
+  if (isDown) return Promise.reject(new Error('down'));
+  if (query.kind === 'address') return recorded(query);
+  if (query.account === '8') return Promise.reject(new Error('down'));
+  if (query.account === '9') return new Promise(() => undefined);
+  const cases = Object.values(hardCases(Math.floor(Date.now() / 1000)));
+  const loan = cases[Number(query.account) - 1];
+  return Promise.resolve(loan ? only(loan) : { network: 'mainnet', loans: [], leftOut: 0 });
+};
+const server = Bun.serve({
+  port: 0,
+  idleTimeout: 60,
+  fetch: createApp({ read, assets: await buildAssets() }),
+});
+
+const blend = 'blend-CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD';
+const screens: readonly (readonly [name: string, hash: string])[] = [
+  ['start', '#/'],
+  ['method', '#/method'],
+  ['example-overview', '#/example'],
+  ['example-loan', '#/example/one'],
+  ['example-scenario', '#/example/scenario'],
+  ['recorded-overview', `#/at/${NOBODY}`],
+  ['recorded-xoxno', `#/at/${NOBODY}/xoxno-0`],
+  ['recorded-blend', `#/at/${NOBODY}/${blend}`],
+  ['open', '#/at/1/xoxno-1'],
+  ['old-price', '#/at/2/xoxno-2'],
+  ['no-debt', '#/at/3/xoxno-3'],
+  ['disagreement', '#/at/4/xoxno-4'],
+  ['no-price', '#/at/5/xoxno-5'],
+  ['frozen', '#/at/6/blend-frozen'],
+  ['nothing', '#/at/7'],
+  ['unreachable', '#/at/8'],
+  ['reading', '#/at/9'],
+];
+
+const problems: string[] = [];
+const report = (where: string, found: readonly string[]) => {
+  for (const problem of found) problems.push(`${where}: ${problem}`);
+};
+
+await mkdir(OUT, { recursive: true });
+
+async function visitAll(size: Size, theme: 'light' | 'dark', language: 'en' | 'es') {
+  const kind = size === PHONE ? 'phone' : size === DESKTOP ? 'desktop' : 'smallest';
+  const page = await openPage(server.url.href, size, { theme, language });
+  for (const [name, hash] of screens) {
+    const where = `${name}-${kind}-${theme}-${language}`;
+    await page.go(hash);
+    await page.until(
+      name === 'reading'
+        ? "document.querySelector('.skeleton')"
+        : "!document.querySelector('.skeleton')",
+    );
+    report(where, await page.faults());
+    if (kind !== 'smallest') await Bun.write(`${OUT}/${where}.jpg`, await page.picture());
+  }
+  page.close();
+}
+
+await visitAll(PHONE, 'dark', 'es');
+await visitAll(PHONE, 'light', 'en');
+await visitAll(DESKTOP, 'dark', 'en');
+await visitAll(DESKTOP, 'light', 'es');
+await visitAll(SMALLEST, 'dark', 'es');
+
+/** What a person does, from the search to the plan. */
+async function walk(page: Page) {
+  const check = async (what: string, condition: string) => {
+    const holds = await page.until(condition, 5000).then(
+      () => true,
+      () => false,
+    );
+    if (!holds) problems.push(`walk: ${what}`);
+  };
+  const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
+
+  await page.go('#/');
+  await page.click('#query');
+  await page.type('hello');
+  await page.press('Enter');
+  await check('a mistake is explained', says('Enter an address'));
+  await page.evaluate("document.querySelector('#query').select()");
+  await page.type(NOBODY);
+  await page.press('Enter');
+  await check('a search opens the loans of an address', says('Loans side by side'));
+  await check('the title has the focus', "document.activeElement.tagName === 'H1'");
+
+  await page.go('#/example/one');
+  await page.focus('#move');
+  for (let step = 0; step < 4; step++) await page.press('ArrowRight');
+  await check(
+    'a slider keeps the focus while the page changes',
+    "document.activeElement.id === 'move'",
+  );
+  await check(
+    'a price can fall',
+    says('If XLM falls') + " && document.querySelector('#move').value === '20'",
+  );
+  await check('layers are lost', "document.querySelector('safer-drawing .lost')");
+  await Bun.write(`${OUT}/walk-fall.jpg`, await page.picture());
+
+  await page.focus('#amount');
+  await page.evaluate("document.querySelector('#amount').select()");
+  await page.type('100');
+  await check('typing is not interrupted', "document.querySelector('#amount').value === '100'");
+  await check('the plan follows', says('1.10'));
+
+  await page.go('#/at/2/xoxno-2');
+  await page.until("!document.querySelector('.skeleton')");
+  isDown = true;
+  // The server repeats an answer for some seconds.
+  await Bun.sleep(5500);
+  await page.click('.bar [data-action="read-again"]');
+  await check('old numbers stay, and say so', says('We could not reach Stellar'));
+  await Bun.write(`${OUT}/walk-offline.jpg`, await page.picture());
+  isDown = false;
+
+  await page.go('#/');
+  await page.click('[data-action="language"]');
+  await check(
+    'the language changes',
+    says('Mira qué tan lejos') + " && document.documentElement.lang === 'es'",
+  );
+  await page.click('[data-action="theme"]');
+  await check('the theme changes', "document.documentElement.dataset.theme === 'light'");
+  report('walk', await page.faults());
+  page.close();
+}
+await walk(await openPage(server.url.href, DESKTOP, { theme: 'dark', language: 'en' }));
+
+await server.stop(true);
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log(`${screens.length} pages look right to the browser. Look at them in ${OUT}/.`);
+}

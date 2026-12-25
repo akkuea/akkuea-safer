@@ -1,0 +1,41 @@
+# Opens every page of the web app in a real browser and takes pictures of it. Started by hand only:
+# Actions, screens, Run workflow. It reads no network: the loans are recorded or invented.
+name: screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      print:
+        description: Pictures to print in the log as base64, such as start-*
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRINT: ${{ inputs.print }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun run screens
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens
+          path: screens/
+          retention-days: 14
+      # For whoever can read the log but not download the pictures.
+      - if: always() && inputs.print != ''
+        run: |
+          find screens -name "$PRINT.jpg" | sort | while read -r picture; do
+            echo "== $picture"
+            base64 --wrap 3000 "$picture"
+          done
