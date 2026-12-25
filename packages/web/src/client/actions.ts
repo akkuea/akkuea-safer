@@ -1,0 +1,121 @@
+import { parseWad } from '@akkuea/safer-core';
+import type { ValuedLoan } from '../shared/loans.ts';
+import { parseQuery, queryText } from '../shared/query.ts';
+import { toShown } from './format.ts';
+import { decimalsOf, firstPlan, levelOf, mostFor, planFor, sideOf, type Plan } from './risk.ts';
+import { hrefOf, type Route } from './route.ts';
+import { noTrial, shownOf, type State, type Trial } from './state.ts';
+import { fallOf } from './views/scenario.ts';
+
+/** What a press or a change on the page does to the state. Pure, so that tests need no browser. */
+export function act(state: State, action: string, value: string): State {
+  switch (action) {
+    case 'language':
+      return { ...state, language: state.language === 'es' ? 'en' : 'es' };
+    case 'theme':
+      return { ...state, dark: !state.dark };
+    case 'asset':
+      return withTrial(state, () => ({ asset: value, move: 0 }));
+    case 'plan-kind':
+    case 'plan-market':
+    case 'plan-goal':
+      return withTrial(state, (loan, plan) => ({ plan: replan(loan, plan, action, value) }));
+    case 'fall-together': {
+      const shown = shownOf(state);
+      return shown ? { ...state, scenario: fallOf(shown, Number(value)) } : state;
+    }
+    default:
+      return state;
+  }
+}
+
+/** What typing in a field, or dragging a slider, does to the state. */
+export function input(state: State, field: string, value: string): State {
+  if (field.startsWith('scenario-')) {
+    const asset = field.slice('scenario-'.length);
+    return { ...state, scenario: { ...state.scenario, [asset]: Number(value) } };
+  }
+  switch (field) {
+    case 'query':
+      return { ...state, search: { ...state.search, text: value } };
+    case 'fall':
+      return { ...state, fall: Number(value) };
+    case 'move':
+      return withTrial(state, () => ({ move: Number(value) }));
+    case 'amount':
+      return withTrial(state, (loan, plan) => {
+        const typed = parseAmount(value);
+        return typed === null ? {} : { plan: atMost(loan, plan, typed) };
+      });
+    case 'amount-slider':
+      return withTrial(state, (loan, plan) => ({
+        plan: atMost(loan, plan, (mostFor(loan.position, plan) * BigInt(value)) / 1000n),
+      }));
+    default:
+      return state;
+  }
+}
+
+/** Where a search leads, or the state that says what is wrong with it. */
+export function search(state: State): { state: State; to?: string } {
+  const query = parseQuery(state.search.text);
+  if (!query) return { state: { ...state, search: { ...state.search, invalid: true } } };
+  return {
+    state: { ...state, search: { text: '', invalid: false } },
+    to: hrefOf({ page: 'overview', of: queryText(query) }),
+  };
+}
+
+/** Moves to another page. What somebody was trying on a loan does not follow them to another. */
+export function visit(state: State, route: Route): State {
+  const isSameAddress = 'of' in route && 'of' in state.route && route.of === state.route.of;
+  return {
+    ...state,
+    route,
+    trial: noTrial,
+    search: { ...state.search, invalid: false },
+    scenario: isSameAddress ? state.scenario : {},
+  };
+}
+
+function openLoan(state: State): ValuedLoan | null {
+  const { route } = state;
+  if (route.page !== 'loan') return null;
+  const loan = shownOf(state)?.lookup.loans.find(({ id }) => id === route.loan);
+  return loan?.status === 'valued' && levelOf(loan) !== 'none' ? loan : null;
+}
+
+function withTrial(state: State, change: (loan: ValuedLoan, plan: Plan) => Partial<Trial>): State {
+  const loan = openLoan(state);
+  const plan = state.trial.plan ?? (loan && firstPlan(loan.position));
+  if (!loan || !plan) return state;
+  return { ...state, trial: { ...state.trial, ...change(loan, plan) } };
+}
+
+function replan({ position }: ValuedLoan, plan: Plan, action: string, value: string): Plan {
+  if (action === 'plan-goal') return planFor(position, plan, BigInt(value));
+  const kind = action === 'plan-kind' ? (value === 'add' ? 'add' : 'repay') : plan.kind;
+  const market = action === 'plan-market' ? value : sideOf(position, kind)[0]?.market;
+  return market === undefined ? plan : planFor(position, { kind, market });
+}
+
+function atMost({ position }: ValuedLoan, plan: Plan, wanted: bigint): Plan {
+  const leg = sideOf(position, plan.kind).find(({ market }) => market === plan.market);
+  const most = mostFor(position, plan);
+  // The whole debt can have more decimals than the page shows. Repaying it all still means all.
+  const amount = wanted >= most || !leg ? most : toShown(wanted, decimalsOf(leg), 'down');
+  return { ...plan, amount };
+}
+
+/** Reads an amount with a comma or a point for its decimals, or `null` while it is not one. */
+export function parseAmount(text: string): bigint | null {
+  const typed = text
+    .trim()
+    .replace(/,(?=\d{3}(\D|$))/g, '')
+    .replace(',', '.');
+  if (typed === '') return 0n;
+  const match = /^(\d{0,20})\.?(\d{0,18})$/.exec(typed);
+  if (!match) return null;
+  const [, whole = '', decimals = ''] = match;
+  return parseWad(`${whole === '' ? '0' : whole}${decimals === '' ? '' : `.${decimals}`}`);
+}
