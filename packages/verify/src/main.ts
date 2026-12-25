@@ -1,105 +1,158 @@
 #!/usr/bin/env bun
 /**
- * Compares Safer's numbers with the contracts' own on testnet, and records every position it read.
+ * Compares Safer's numbers with the contracts' own, on positions that somebody really holds.
  *
- *   bun run verify [--out <directory>]
+ *   bun run verify [--network testnet|mainnet] [--rpc <url>] [--out <directory>]
  *
- * Fails when a number differs, or when a protocol had no position to compare.
+ * Writes a report, and a recording of every position that differs and of the most complex one of
+ * each protocol. Neither says who holds a position. Fails when a number differs, or when a protocol
+ * had no position to compare.
  */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { pools, readBlendPool, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
+import { readBlendState, toLendingAccount } from '@akkuea/safer-blend';
 import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import {
+  decode,
   recorder,
   rpcTransport,
   snapshot,
+  UnstableLedgerError,
   type LedgerInfo,
+  type Recording,
   type View,
 } from '@akkuea/safer-soroban';
-import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
-import { Networks } from '@stellar/stellar-sdk';
-import { checkLimit } from './blend-limit.ts';
+import { readXoxnoAccount } from '@akkuea/safer-xoxno';
+import { anonymize } from './anonymize.ts';
+import { choose } from './choose.ts';
+import {
+  judgeBlend,
+  judgeXoxno,
+  renderComparison,
+  type BlendRow,
+  type Row,
+  type Verdict,
+} from './comparison.ts';
 import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
-import { renderComparison, type BlendRow, type Skipped, type XoxnoRow } from './comparison.ts';
+import { checkLimit } from './limit.ts';
+import { networks } from './networks.ts';
+import { readPriceUpdates } from './price-updates.ts';
 
-const RPC_URL = 'https://soroban-testnet.stellar.org';
-/** Positions to compare on each protocol. Enough to see odd ones, and kind to a public server. */
+/** Positions to compare on each protocol. */
 const SAMPLE = 20;
 
-const { values } = parseArgs({ options: { out: { type: 'string', default: 'verification' } } });
-const rpc = rpcTransport({ url: RPC_URL, networkPassphrase: Networks.TESTNET });
-const skipped: Skipped[] = [];
+const { values } = parseArgs({
+  options: {
+    network: { type: 'string', default: 'testnet' },
+    rpc: { type: 'string' },
+    out: { type: 'string', default: 'verification' },
+  },
+});
+if (values.network !== 'testnet' && values.network !== 'mainnet') {
+  throw new Error(`unknown network: ${values.network}`);
+}
+const network = networks[values.network];
+const url = values.rpc ?? network.rpcUrl;
+const rpc = rpcTransport({
+  url,
+  networkPassphrase: network.passphrase,
+  perSecond: network.perSecond,
+});
+const skipped: string[] = [];
 
-/**
- * Reads one position at one ledger and saves what the network answered. `null` when there is
- * nothing to compare: no debt, or a price that the protocol would refuse.
- */
-async function record<T>(
-  name: string,
+/** Reads one position at one ledger. `null` when it has no debt left or no usable price. */
+async function record<T extends Omit<Row, 'ledger'>>(
+  holder: string | bigint,
   read: (view: View, ledger: LedgerInfo) => Promise<T | null>,
-): Promise<(T & { ledger: LedgerInfo }) | null> {
+): Promise<{ row: T & { ledger: LedgerInfo }; recording: Recording } | null> {
   const tape = recorder(rpc);
   try {
     const { ledger, value } = await snapshot(tape, read);
     if (value === null) return null;
-    await Bun.write(
-      join(values.out, `${name}.json`),
-      `${JSON.stringify(tape.recording(), null, 2)}\n`,
-    );
-    return { ...value, ledger };
+    return { row: { ...value, ledger }, recording: anonymize(tape.recording(), holder) };
   } catch (error) {
-    if (!(error instanceof PriceUnavailableError)) throw error;
-    skipped.push({ name, reason: error.message });
+    if (!(error instanceof PriceUnavailableError || error instanceof UnstableLedgerError)) {
+      throw error;
+    }
+    skipped.push(error.message);
     return null;
   }
 }
 
-async function compareXoxno(): Promise<XoxnoRow[]> {
-  const rows: XoxnoRow[] = [];
-  for (const id of await findXoxnoAccounts(rpc, controllers.testnet)) {
-    if (rows.length === SAMPLE) break;
-    const row = await record(`xoxno-${id}`, async (view) => {
-      const account = await readXoxnoAccount(view, {
-        controller: controllers.testnet,
-        account: id,
-      });
-      const health = healthFactor(account.position);
-      return health === null ? null : { id: String(id), account, health };
-    });
-    if (row) rows.push(row);
+/** Keeps the recordings that are worth a second look, and drops the rest. */
+async function save<T extends Row>(
+  protocol: string,
+  results: readonly { row: T; recording: Recording }[],
+  judge: (row: T) => Verdict,
+): Promise<T[]> {
+  const legs = ({ account: { position } }: Row) =>
+    position.collateral.length + position.debt.length;
+  const [richest] = results
+    .filter(({ row }) => judge(row) === 'match')
+    .toSorted((a, b) => legs(b.row) - legs(a.row));
+  for (const [index, result] of results.entries()) {
+    if (result !== richest && judge(result.row) !== 'mismatch') continue;
+    const file = join(values.out, `${protocol}-${index + 1}.json`);
+    await Bun.write(file, `${JSON.stringify(result.recording, null, 2)}\n`);
   }
-  return rows;
+  return results.map(({ row }) => row);
+}
+
+async function compareXoxno(): Promise<Row[]> {
+  const { controller } = network;
+  const results = [];
+  for (const { id, group } of choose(await findXoxnoAccounts(rpc, controller), SAMPLE)) {
+    const result = await record(id, async (view) => {
+      const account = await readXoxnoAccount(view, { controller, account: id });
+      const health = healthFactor(account.position);
+      return health === null ? null : { group, account, health };
+    });
+    if (result) results.push(result);
+  }
+  return save('xoxno', results, judgeXoxno);
 }
 
 async function compareBlend(): Promise<BlendRow[]> {
-  const rows: BlendRow[] = [];
-  const [address] = pools.testnet;
-  const { value: pool } = await snapshot(rpc, (view) => readBlendPool(view, address));
-  for (const user of await findBlendBorrowers(RPC_URL, address)) {
-    if (rows.length === SAMPLE) break;
-    const row = await record(`blend-${user}`, async (view, ledger) => {
+  const results = [];
+  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, network), SAMPLE)) {
+    const result = await record(user, async (view, ledger) => {
       const state = await readBlendState(view, ledger, pool, user);
       const account = toLendingAccount(state);
       const health = healthFactor(account.position);
       if (health === null) return null;
-      return {
-        id: user,
-        account,
-        health,
-        limit: await checkLimit(view, { pool: address, user }, state),
-      };
+      return { group, account, health, limit: await checkLimit(view, pool.pool, user, state) };
     });
-    if (row) rows.push(row);
+    if (result) results.push(result);
   }
-  return rows;
+  return save('blend', results, judgeBlend);
+}
+
+async function readSymbols(rows: readonly Row[]): Promise<Map<string, string>> {
+  const assets = new Set(rows.flatMap(({ account }) => account.prices.map(({ asset }) => asset)));
+  const symbols = new Map<string, string>();
+  for (const asset of assets) {
+    const { value } = await snapshot(rpc, (view) =>
+      view({ contract: asset, method: 'symbol' }, decode.string),
+    );
+    symbols.set(asset, value === 'native' ? 'XLM' : value);
+  }
+  return symbols;
 }
 
 await mkdir(values.out, { recursive: true });
+const updates = network.oracles ? await readPriceUpdates(rpc, network.oracles) : [];
 const xoxno = await compareXoxno();
 const blend = await compareBlend();
-const { text, passed } = renderComparison({ xoxno, blend, skipped });
+const symbols = await readSymbols([...xoxno, ...blend]);
+const { text, passed } = renderComparison({
+  network: values.network,
+  xoxno,
+  blend,
+  skipped,
+  updates,
+  symbols,
+});
 await Bun.write(join(values.out, 'comparison.md'), text);
 process.stdout.write(text);
 process.exitCode = passed ? 0 : 1;

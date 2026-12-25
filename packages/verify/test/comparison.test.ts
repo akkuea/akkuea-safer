@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { createPosition, parseWad } from '@akkuea/safer-core';
-import type { Answer } from '../src/blend-limit.ts';
+import type { Answer } from '../src/limit.ts';
 import { judgeBlend, judgeXoxno, renderComparison, type BlendRow } from '../src/comparison.ts';
 
 const row = (health: string, reported?: string) => ({
-  id: '7',
+  group: 'spoke 1',
   ledger: { sequence: 100, closedAt: 1000 },
   health: parseWad(health),
   account: {
@@ -15,7 +15,7 @@ const row = (health: string, reported?: string) => ({
 });
 const blend = (atLimit: Answer, pastLimit: Answer): BlendRow => ({
   ...row('2'),
-  limit: { asset: 'A', limit: 5n, atLimit, pastLimit },
+  limit: { action: 'borrow', index: 0, asset: 'A', limit: 5n, atLimit, pastLimit },
 });
 
 test('XOXNO matches only when all 18 decimals do', () => {
@@ -40,25 +40,34 @@ describe('Blend', () => {
 });
 
 describe('the whole run', () => {
-  const xoxno = [row('1.5', '1.5')];
-  const agreeing = [blend('healthy', 'unhealthy')];
+  const results = {
+    network: 'mainnet',
+    xoxno: [row('1.5', '1.5')],
+    blend: [blend('healthy', 'unhealthy')],
+    skipped: [],
+    updates: [],
+    symbols: new Map([['A', 'XLM']]),
+  };
 
   test('passes when both protocols agreed at least once and never differed', () => {
-    expect(renderComparison({ xoxno, blend: agreeing, skipped: [] }).passed).toBeTrue();
+    expect(renderComparison(results).passed).toBeTrue();
   });
 
   test('fails when a protocol differed, or had nothing to compare', () => {
-    const wrong = [...agreeing, blend('healthy', 'healthy')];
-    expect(renderComparison({ xoxno, blend: wrong, skipped: [] }).passed).toBeFalse();
-    expect(renderComparison({ xoxno: [], blend: agreeing, skipped: [] }).passed).toBeFalse();
+    const wrong = [...results.blend, blend('healthy', 'healthy')];
+    expect(renderComparison({ ...results, blend: wrong }).passed).toBeFalse();
+    expect(renderComparison({ ...results, xoxno: [] }).passed).toBeFalse();
   });
 
-  test('lists what it could not read', () => {
-    const skipped = [{ name: 'xoxno-9', reason: 'no usable price' }];
-    const { text } = renderComparison({ xoxno, blend: agreeing, skipped });
-    expect(text).toContain('- xoxno-9: no usable price');
-    expect(text).toContain(
-      '| 7 | 100 | 0 + 0 | 1.500000000000000000 | 1.500000000000000000 | 60 s |',
-    );
+  test('reports the positions, what it could not read, and how often prices change', () => {
+    const { text } = renderComparison({
+      ...results,
+      skipped: ['no usable price for A'],
+      updates: [{ asset: 'XLM', source: 'Reflector', age: 60, gaps: [300, 600, 300] }],
+    });
+    expect(text).toContain('| 1.500000000000000000 | 1.500000000000000000 | 60 s | match |');
+    expect(text).toContain('| borrow 5 XLM | healthy | unhealthy | 60 s | match |');
+    expect(text).toContain('- no usable price for A');
+    expect(text).toContain('| XLM | Reflector | 60 s | 3 | 300 s | 300 s | 600 s |');
   });
 });

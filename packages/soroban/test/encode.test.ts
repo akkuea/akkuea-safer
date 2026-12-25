@@ -9,6 +9,7 @@ test('what is encoded decodes to the same value', () => {
   expect(decode.u32(encode.u32(7))).toBe(7);
   expect(decode.u64(encode.u64(2n ** 64n - 1n))).toBe(2n ** 64n - 1n);
   expect(decode.i128(encode.i128(-(2n ** 100n)))).toBe(-(2n ** 100n));
+  expect(decode.string(encode.string('XLM'))).toBe('XLM');
   expect(decode.address(encode.address(CONTRACT))).toBe(CONTRACT);
   expect(decode.vec(decode.u32)(encode.vec([encode.u32(1), encode.u32(2)]))).toEqual([1, 2]);
 });

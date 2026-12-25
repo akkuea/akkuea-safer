@@ -1,55 +1,165 @@
-import { decode, encode, snapshot, type Transport } from '@akkuea/safer-soroban';
+import {
+  readBlendBalances,
+  readBlendPool,
+  readBlendReserve,
+  toLendingAccount as valueBlend,
+  type BlendPool,
+  type Reserve,
+} from '@akkuea/safer-blend';
+import { PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
+import { decode, encode, requestQueue, snapshot, type Transport } from '@akkuea/safer-soroban';
+import {
+  marketId,
+  readXoxnoBalances,
+  readXoxnoMarkets,
+  toLendingAccount as valueXoxno,
+} from '@akkuea/safer-xoxno';
 import { rpc, xdr } from '@stellar/stellar-sdk';
+import type { Candidate } from './choose.ts';
+import type { Network } from './networks.ts';
 
-const { address, bool } = decode;
+/** Reads in one snapshot. Few enough to finish before the next ledger, on a slow server too. */
+const BATCH = 10;
+/** Stop after this many account numbers in a row that hold nothing. */
+const GAP = 100;
+/** Look at no more than this many accounts, to be kind to a public server. */
+const MOST_ACCOUNTS = 500;
+const MOST_BORROWERS = 100;
+/** Seven days of ledgers. Some servers keep years, and only recent borrowers are needed. */
+const RECENT_LEDGERS = 120_000;
 
-/** XOXNO numbers its accounts from 1. Stops after a long run of numbers that nobody uses. */
+export interface XoxnoCandidate extends Candidate {
+  readonly id: bigint;
+}
+export interface BlendCandidate extends Candidate {
+  readonly user: string;
+  readonly pool: BlendPool;
+}
+
+/**
+ * Finds XOXNO accounts with debt by trying account numbers from 1. Their values are rough, because
+ * balances and prices come from different ledgers: good to choose from, not to compare.
+ */
 export async function findXoxnoAccounts(
   transport: Transport,
   controller: string,
-  { batch = 10, emptyBatches = 5 }: { batch?: number; emptyBatches?: number } = {},
-): Promise<bigint[]> {
-  const found: bigint[] = [];
-  let empty = 0;
-  for (let first = 1n; empty < emptyBatches; first += BigInt(batch)) {
-    const candidates = Array.from({ length: batch }, (_, offset) => first + BigInt(offset));
-    const { value: exists } = await snapshot(transport, (view) =>
+): Promise<XoxnoCandidate[]> {
+  const found = [];
+  let last = 0;
+  for (let first = 1; first - last <= GAP && first <= MOST_ACCOUNTS; first += BATCH) {
+    const ids = Array.from({ length: BATCH }, (_, offset) => BigInt(first + offset));
+    const { value } = await snapshot(transport, (view) =>
       Promise.all(
-        candidates.map((account) =>
-          view(
-            { contract: controller, method: 'account_exists', args: [encode.u64(account)] },
-            bool,
-          ),
-        ),
+        ids.map(async (id) => ({
+          id,
+          balances: await readXoxnoBalances(view, { controller, account: id }),
+        })),
       ),
     );
-    const present = candidates.filter((_, index) => exists[index]);
-    found.push(...present);
-    empty = present.length === 0 ? empty + 1 : 0;
+    const holding = value.filter(({ balances }) => balances.supplied.length > 0);
+    last = Number(holding.at(-1)?.id ?? last);
+    found.push(...holding.filter(({ balances }) => balances.borrowed.length > 0));
   }
-  return found;
+
+  const keys = found.flatMap(({ balances: { supplied, borrowed } }) =>
+    [...supplied, ...borrowed].map(([key]) => key),
+  );
+  const { value: markets } = await snapshot(transport, (view) =>
+    readXoxnoMarkets(view, controller, [...new Map(keys.map((k) => [marketId(k), k])).values()]),
+  );
+
+  const candidates: XoxnoCandidate[] = [];
+  for (const { id, balances } of found) {
+    const account = priced(() => valueXoxno(balances, markets));
+    if (account)
+      candidates.push({ id, account, group: await readGroup(transport, controller, id) });
+  }
+  return candidates;
 }
 
-/** Everyone who borrowed from a Blend pool in the ledgers that the server still keeps. */
-export async function findBlendBorrowers(rpcUrl: string, pool: string): Promise<string[]> {
-  const server = new rpc.Server(rpcUrl);
-  const topic = xdr.ScVal.scvSymbol('borrow').toXdr('base64');
-  const filters: rpc.Api.EventFilter[] = [
-    { type: 'contract', contractIds: [pool], topics: [[topic, '*', '*']] },
-  ];
-  const { oldestLedger, latestLedger } = await server.getHealth();
-  const borrowers = new Set<string>();
+/** The set of assets and risk settings that an XOXNO account was opened in, which it calls spoke. */
+async function readGroup(transport: Transport, controller: string, id: bigint): Promise<string> {
+  const { value } = await snapshot(transport, (view) =>
+    view(
+      { contract: controller, method: 'get_account_attributes', args: [encode.u64(id)] },
+      decode.struct({ spoke_id: decode.u32 }),
+    ),
+  );
+  return `spoke ${value.spoke_id}`;
+}
 
+/** Finds who used the network's Blend pools lately and has debt. Their values are rough too. */
+export async function findBlendBorrowers(
+  transport: Transport,
+  rpcUrl: string,
+  network: Network,
+): Promise<BlendCandidate[]> {
+  const candidates: BlendCandidate[] = [];
+  for (const [number, address] of network.pools.entries()) {
+    const users = await recentUsers(rpcUrl, address, network.perSecond);
+    const { value: pool } = await snapshot(transport, (view) => readBlendPool(view, address));
+    const reserves = new Map<number, Reserve>();
+    for (const index of pool.assets.keys()) {
+      await snapshot(transport, (view, ledger) => readBlendReserve(view, ledger, pool, index)).then(
+        ({ value }) => reserves.set(index, value),
+        ignoreMissingPrice,
+      );
+    }
+    for (const user of users.slice(0, MOST_BORROWERS)) {
+      const { value: balances } = await snapshot(transport, (view) =>
+        readBlendBalances(view, address, user),
+      );
+      if (balances.debt.size === 0 || balances.collateral.size === 0) continue;
+      const used = [...balances.debt.keys(), ...balances.collateral.keys()];
+      if (!used.every((index) => reserves.has(index))) continue;
+      const account = valueBlend({ ...balances, reserves, priceDecimals: pool.priceDecimals });
+      candidates.push({ user, pool, account, group: `pool ${number + 1}` });
+    }
+  }
+  return candidates;
+}
+
+/** Everyone who moved collateral or debt in a pool lately. Whoever was in an auction goes first. */
+async function recentUsers(rpcUrl: string, pool: string, perSecond: number): Promise<string[]> {
+  const server = new rpc.Server(rpcUrl);
+  const send = requestQueue({ perSecond });
+  const topics = ['new_auction', 'borrow', 'repay', 'withdraw_collateral'].map((name) => [
+    xdr.ScVal.scvSymbol(name).toXdr('base64'),
+    '*',
+    '*',
+  ]);
+  const filters: rpc.Api.EventFilter[] = [{ type: 'contract', contractIds: [pool], topics }];
+  const { oldestLedger, latestLedger } = await send(() => server.getHealth());
   // The oldest ledger can expire while we ask for it.
-  let page = await server.getEvents({ filters, startLedger: oldestLedger + 100, limit: 1000 });
+  const startLedger = Math.max(oldestLedger + 100, latestLedger - RECENT_LEDGERS);
+  const auctioned = new Set<string>();
+  const others = new Set<string>();
+
+  let page = await send(() => server.getEvents({ filters, startLedger, limit: 1000 }));
   for (;;) {
-    for (const event of page.events) {
-      const [, , user] = event.topic;
-      if (user) borrowers.add(address(user));
+    for (const { topic } of page.events) {
+      const [, second, user] = topic;
+      if (!second || !user) continue;
+      // An auction names its type where the others name the asset.
+      (second.type === 'scvU32' ? auctioned : others).add(decode.address(user));
     }
     // A cursor starts with the ledger it stopped at, in the high half of a 64-bit number.
     const reached = Number(BigInt(page.cursor.split('-')[0] ?? 0) >> 32n);
-    if (reached >= latestLedger) return [...borrowers];
-    page = await server.getEvents({ filters, cursor: page.cursor, limit: 1000 });
+    if (reached >= latestLedger) return [...new Set([...auctioned, ...others])];
+    const { cursor } = page;
+    page = await send(() => server.getEvents({ filters, cursor, limit: 1000 }));
   }
+}
+
+function priced(value: () => LendingAccount): LendingAccount | null {
+  try {
+    return value();
+  } catch (error) {
+    ignoreMissingPrice(error);
+    return null;
+  }
+}
+
+function ignoreMissingPrice(error: unknown): void {
+  if (!(error instanceof PriceUnavailableError)) throw error;
 }

@@ -1,26 +1,34 @@
 import { formatWad, type LendingAccount } from '@akkuea/safer-core';
 import type { LedgerInfo } from '@akkuea/safer-soroban';
-import type { Answer, LimitCheck } from './blend-limit.ts';
+import type { Answer, LimitCheck } from './limit.ts';
+import type { PriceUpdates } from './price-updates.ts';
 
-interface Row {
-  readonly id: string;
+/** A position that was compared. The report numbers them and does not say whose they are. */
+export interface Row {
+  readonly group: string;
   readonly ledger: LedgerInfo;
   readonly account: LendingAccount;
   readonly health: bigint;
 }
-export type XoxnoRow = Row;
 export interface BlendRow extends Row {
-  /** `null` when the position had no room to borrow, so there was no limit to ask about. */
+  /** `null` when the position leaves nothing to take out, so there was no limit to ask about. */
   readonly limit: LimitCheck | null;
 }
-export interface Skipped {
-  readonly name: string;
-  readonly reason: string;
+
+export interface Results {
+  readonly network: string;
+  readonly xoxno: readonly Row[];
+  readonly blend: readonly BlendRow[];
+  /** Positions that could not be valued, and why. */
+  readonly skipped: readonly string[];
+  readonly updates: readonly PriceUpdates[];
+  /** Token symbols by contract address. */
+  readonly symbols: ReadonlyMap<string, string>;
 }
 
-type Verdict = 'match' | 'mismatch' | 'inconclusive';
+export type Verdict = 'match' | 'mismatch' | 'inconclusive';
 
-export function judgeXoxno({ health, account }: XoxnoRow): Verdict {
+export function judgeXoxno({ health, account }: Row): Verdict {
   return account.reportedHealth === health ? 'match' : 'mismatch';
 }
 
@@ -32,49 +40,78 @@ export function judgeBlend({ limit }: BlendRow): Verdict {
 }
 
 /** Markdown tables, and whether every comparison that could be made came out equal. */
-export function renderComparison(results: {
-  xoxno: readonly XoxnoRow[];
-  blend: readonly BlendRow[];
-  skipped: readonly Skipped[];
-}): { text: string; passed: boolean } {
+export function renderComparison(results: Results): { text: string; passed: boolean } {
+  const { network, symbols, skipped, updates } = results;
   const xoxno = results.xoxno.map((row) => ({ row, verdict: judgeXoxno(row) }));
   const blend = results.blend.map((row) => ({ row, verdict: judgeBlend(row) }));
+  const nameOf = (asset: string) => symbols.get(asset) ?? asset.slice(0, 4);
+  const holdings = ({ account: { position } }: Row) =>
+    [position.collateral, position.debt]
+      .map((legs) => legs.map(({ asset }) => nameOf(asset)).join(' + '))
+      .join(' / ');
 
   const text = [
-    '# Comparison with the contracts, on testnet',
+    `# Comparison with the contracts, on ${network}`,
     `## XOXNO: ${tally(xoxno)}`,
     'Our health factor against `get_health_factor`, all 18 decimals.',
     table(
-      ['Account', 'Ledger', 'Legs', 'Safer', 'XOXNO', 'Oldest price', 'Result'],
-      xoxno.map(({ row, verdict }) => [
-        row.id,
+      ['#', 'Ledger', 'Group', 'Holds / owes', 'Safer', 'XOXNO', 'Price ages', 'Result'],
+      xoxno.map(({ row, verdict }, index) => [
+        String(index + 1),
         String(row.ledger.sequence),
-        legs(row),
+        row.group,
+        holdings(row),
         formatWad(row.health, 18),
         formatWad(row.account.reportedHealth ?? 0n, 18),
-        oldestPrice(row),
+        priceAges(row),
         verdict,
       ]),
     ),
     `## Blend: ${tally(blend)}`,
-    'The largest further borrow that keeps the position healthy by our arithmetic, and what the pool answers to it and to one unit more.',
+    'The most that can be taken out while the position stays healthy by our arithmetic, and what the pool answers to it and to one unit more.',
     table(
-      ['User', 'Ledger', 'Legs', 'Safer', 'Limit', 'At the limit', 'One unit more', 'Result'],
-      blend.map(({ row, verdict }) => [
-        `${row.id.slice(0, 6)}…${row.id.slice(-4)}`,
+      [
+        '#',
+        'Ledger',
+        'Group',
+        'Holds / owes',
+        'Safer',
+        'Limit',
+        'At the limit',
+        'One unit more',
+        'Price ages',
+        'Result',
+      ],
+      blend.map(({ row, verdict }, index) => [
+        String(index + 1),
         String(row.ledger.sequence),
-        legs(row),
+        row.group,
+        holdings(row),
         formatWad(row.health, 7),
-        row.limit ? String(row.limit.limit) : 'none',
+        row.limit
+          ? `${row.limit.action} ${row.limit.limit} ${nameOf(row.limit.asset)}`
+          : 'nothing to take',
         row.limit ? describe(row.limit.atLimit) : '',
         row.limit ? describe(row.limit.pastLimit) : '',
+        priceAges(row),
         verdict,
       ]),
     ),
-    ...(results.skipped.length > 0
+    ...(skipped.length > 0
+      ? [`## Skipped: ${skipped.length}`, skipped.map((reason) => `- ${reason}`).join('\n')]
+      : []),
+    ...(updates.length > 0
       ? [
-          `## Skipped: ${results.skipped.length}`,
-          results.skipped.map(({ name, reason }) => `- ${name}: ${reason}`).join('\n'),
+          '## How often the prices behind XOXNO change',
+          table(
+            ['Asset', 'Source', 'Age', 'Intervals', 'Shortest', 'Median', 'Longest'],
+            updates.map(({ asset, source, age, gaps }) => {
+              const sorted = gaps.toSorted((a, b) => a - b);
+              const at = (part: number) => sorted[Math.floor((sorted.length - 1) * part)] ?? 0;
+              const times = [at(0), at(0.5), at(1)].map((gap) => `${gap} s`);
+              return [asset, source, `${age} s`, String(gaps.length), ...times];
+            }),
+          ),
         ]
       : []),
   ].join('\n\n');
@@ -89,11 +126,8 @@ const tally = (rows: readonly { verdict: Verdict }[]) => {
   return `${count('match')} match, ${count('mismatch')} differ, ${count('inconclusive')} inconclusive`;
 };
 
-const legs = ({ account: { position } }: Row) =>
-  `${position.collateral.length} + ${position.debt.length}`;
-
-const oldestPrice = ({ ledger, account }: Row) =>
-  `${ledger.closedAt - Math.min(...account.prices.map((price) => price.observedAt))} s`;
+const priceAges = ({ ledger, account }: Row) =>
+  account.prices.map(({ observedAt }) => `${ledger.closedAt - observedAt} s`).join(', ');
 
 const describe = (answer: Answer) =>
   typeof answer === 'string' ? answer : `stopped by error ${answer.stoppedBy ?? 'unknown'}`;

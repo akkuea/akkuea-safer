@@ -1,0 +1,38 @@
+# Compares Safer with the contracts on positions that somebody really holds. Started by hand only:
+# Actions, verify, Run workflow. It reads public data and holds no secrets.
+name: verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      network:
+        type: choice
+        options: [testnet, mainnet]
+        default: testnet
+      rpc:
+        description: Stellar RPC server, when it is not the default one
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NETWORK: ${{ inputs.network }}
+      RPC: ${{ inputs.rpc }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun run verify --network "$NETWORK" ${RPC:+--rpc "$RPC"}
+      - if: always()
+        run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Show the recordings, which do not say who holds a position
+        if: always()
+        run: tail -n +1 verification/*.json

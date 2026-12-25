@@ -7,7 +7,7 @@ import {
   type Reserve,
 } from '@akkuea/safer-blend';
 import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
-import { borrowLimit, checkLimit, staysHealthy } from '../src/blend-limit.ts';
+import { checkLimit, isHealthy, limitOf, take } from '../src/limit.ts';
 import borrower from './fixtures/blend-borrower.json';
 
 const POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
@@ -31,16 +31,30 @@ const state = (collateral: bigint, debt: bigint): BlendState => ({
   debt: new Map([[0, debt]]),
 });
 
-describe('borrowLimit', () => {
-  test('is the last amount that keeps health at the 1.0000100 the pool asks for', () => {
+const borrow = { action: 'borrow', index: 0 } as const;
+const withdraw = { action: 'withdraw', index: 0 } as const;
+
+describe('limitOf', () => {
+  const start = state(1000_0000000n, 100_0000000n);
+
+  test('is the last borrow that keeps health at the 1.0000100 the pool asks for', () => {
     // 1000 supplied counts as 800, so the debt may reach 800 / 1.00001 = 799.9920000...
-    const limit = borrowLimit(state(1000_0000000n, 100_0000000n), 0);
-    expect(limit).toBe(699_9920000n);
-    expect(staysHealthy(state(1000_0000000n, 100_0000000n), 0, 699_9920001n)).toBeFalse();
+    expect(limitOf(start, borrow)).toBe(699_9920000n);
+    expect(isHealthy(take(start, borrow, 699_9920001n))).toBeFalse();
+  });
+
+  test('is the last withdrawal that does the same', () => {
+    // The 100 owed need 100.001 of weighted collateral, which is 125.00125 supplied.
+    expect(limitOf(start, withdraw)).toBe(874_9987500n);
+    expect(isHealthy(take(start, withdraw, 874_9987501n))).toBeFalse();
   });
 
   test('does not exist when the position is already past it', () => {
-    expect(borrowLimit(state(100_0000000n, 100_0000000n), 0)).toBeNull();
+    expect(limitOf(state(100_0000000n, 100_0000000n), borrow)).toBeNull();
+  });
+
+  test('does not exist when everything can be withdrawn', () => {
+    expect(limitOf(state(1000_0000000n, 0n), withdraw)).toBeNull();
   });
 });
 
@@ -57,10 +71,11 @@ describe('checkLimit', () => {
         : Promise.reject(new ContractError(call, 1, code, 'refused'));
     };
   };
-  const check = (view: View) => checkLimit(view, { pool: POOL, user: USER }, start);
+  const check = (view: View) => checkLimit(view, POOL, USER, start);
 
   test('reports what the pool said on each side of the limit', async () => {
     expect(await check(poolAnswering('accepts', 1205))).toEqual({
+      ...borrow,
       asset: XLM,
       limit: 699_9920000n,
       atLimit: 'healthy',
@@ -69,22 +84,35 @@ describe('checkLimit', () => {
   });
 
   test('predicts to one unit where a real pool stops, from what testnet answered', async () => {
-    const id = {
-      pool: pools.testnet[0],
-      user: 'CAUQ2FTIJILV7YKDSCIXRGB5X5EUTPYGFRGXU6NWKN3CMGSLHQMG772M',
-    };
+    const user = 'CAUQ2FTIJILV7YKDSCIXRGB5X5EUTPYGFRGXU6NWKN3CMGSLHQMG772M';
+    const [address] = pools.testnet;
     const { value } = await snapshot(replay(borrower), async (view, ledger) => {
-      const pool = await readBlendPool(view, id.pool);
-      return checkLimit(view, id, await readBlendState(view, ledger, pool, id.user));
+      const pool = await readBlendPool(view, address);
+      return checkLimit(view, address, user, await readBlendState(view, ledger, pool, user));
     });
     expect(value).toMatchObject({ limit: 502731298n, atLimit: 'healthy', pastLimit: 'unhealthy' });
   });
 
   test('does not take a refusal for another reason as an answer about health', async () => {
-    expect(await check(poolAnswering(1207, null))).toMatchObject({
+    // The borrow is refused for the pool's use, and the withdrawal for a reason it does not give.
+    expect(await check(poolAnswering(1207, 1207, null, null))).toMatchObject({
+      action: 'borrow',
       atLimit: { stoppedBy: 1207 },
-      pastLimit: { stoppedBy: null },
+      pastLimit: { stoppedBy: 1207 },
     });
+  });
+
+  test('asks about a withdrawal when the pool takes no more borrows', async () => {
+    expect(await check(poolAnswering(1207, 1207, 'accepts', 1205))).toMatchObject({
+      ...withdraw,
+      limit: 874_9987500n,
+      atLimit: 'healthy',
+      pastLimit: 'unhealthy',
+    });
+  });
+
+  test('knows that the smallest collateral is only checked once health has passed', async () => {
+    expect(await check(poolAnswering(1224, 1205))).toMatchObject({ atLimit: 'healthy' });
   });
 
   test('knows that the token is only asked to pay once health has passed', async () => {
