@@ -9,8 +9,8 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { pools, readBlendAccount, readBlendState } from '@akkuea/safer-blend';
-import { healthFactor, PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
+import { pools, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
+import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import {
   recorder,
   rpcTransport,
@@ -32,19 +32,23 @@ const { values } = parseArgs({ options: { out: { type: 'string', default: 'verif
 const rpc = rpcTransport({ url: RPC_URL, networkPassphrase: Networks.TESTNET });
 const skipped: Skipped[] = [];
 
-/** Reads one account and saves what the network answered. `null` when it has no debt or no price. */
-async function readAndRecord(
+/**
+ * Reads one position at one ledger and saves what the network answered. `null` when there is
+ * nothing to compare: no debt, or a price that the protocol would refuse.
+ */
+async function record<T>(
   name: string,
-  read: (view: View, ledger: LedgerInfo) => Promise<LendingAccount>,
-): Promise<{ ledger: LedgerInfo; account: LendingAccount; health: bigint } | null> {
+  read: (view: View, ledger: LedgerInfo) => Promise<T | null>,
+): Promise<(T & { ledger: LedgerInfo }) | null> {
   const tape = recorder(rpc);
   try {
-    const { ledger, value: account } = await snapshot(tape, read);
-    const health = healthFactor(account.position);
-    if (health === null) return null;
-    const file = join(values.out, `${name}.json`);
-    await Bun.write(file, `${JSON.stringify(tape.recording(), null, 2)}\n`);
-    return { ledger, account, health };
+    const { ledger, value } = await snapshot(tape, read);
+    if (value === null) return null;
+    await Bun.write(
+      join(values.out, `${name}.json`),
+      `${JSON.stringify(tape.recording(), null, 2)}\n`,
+    );
+    return { ...value, ledger };
   } catch (error) {
     if (!(error instanceof PriceUnavailableError)) throw error;
     skipped.push({ name, reason: error.message });
@@ -54,11 +58,17 @@ async function readAndRecord(
 
 async function compareXoxno(): Promise<XoxnoRow[]> {
   const rows: XoxnoRow[] = [];
-  for (const account of await findXoxnoAccounts(rpc, controllers.testnet)) {
+  for (const id of await findXoxnoAccounts(rpc, controllers.testnet)) {
     if (rows.length === SAMPLE) break;
-    const id = { controller: controllers.testnet, account };
-    const result = await readAndRecord(`xoxno-${account}`, (view) => readXoxnoAccount(view, id));
-    if (result) rows.push({ id: String(account), ...result });
+    const row = await record(`xoxno-${id}`, async (view) => {
+      const account = await readXoxnoAccount(view, {
+        controller: controllers.testnet,
+        account: id,
+      });
+      const health = healthFactor(account.position);
+      return health === null ? null : { id: String(id), account, health };
+    });
+    if (row) rows.push(row);
   }
   return rows;
 }
@@ -68,16 +78,14 @@ async function compareBlend(): Promise<BlendRow[]> {
   for (const user of await findBlendBorrowers(RPC_URL, pools.testnet)) {
     if (rows.length === SAMPLE) break;
     const id = { pool: pools.testnet, user };
-    const result = await readAndRecord(`blend-${user}`, (view, ledger) =>
-      readBlendAccount(view, ledger, id),
-    );
-    if (!result) continue;
-    const { value: limit } = await snapshot(rpc, async (view, ledger) => {
+    const row = await record(`blend-${user}`, async (view, ledger) => {
       const state = await readBlendState(view, ledger, id);
-      const [owed] = state.debt.keys();
-      return owed === undefined ? null : checkLimit(view, id, state, owed);
+      const account = toLendingAccount(state);
+      const health = healthFactor(account.position);
+      if (health === null) return null;
+      return { id: user, account, health, limit: await checkLimit(view, id, state) };
     });
-    rows.push({ id: user, ...result, limit });
+    if (row) rows.push(row);
   }
   return rows;
 }

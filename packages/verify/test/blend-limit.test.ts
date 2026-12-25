@@ -50,7 +50,7 @@ describe('checkLimit', () => {
         : Promise.reject(new ContractError(call, 1, code, 'refused'));
     };
   };
-  const check = (view: View) => checkLimit(view, { pool: POOL, user: USER }, start, 0);
+  const check = (view: View) => checkLimit(view, { pool: POOL, user: USER }, start);
 
   test('reports what the pool said on each side of the limit', async () => {
     expect(await check(poolAnswering('accepts', 1205))).toEqual({

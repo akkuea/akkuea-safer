@@ -64,15 +64,17 @@ export function borrowLimit(state: BlendState, index: number): bigint | null {
   return safe;
 }
 
+/** Asks the pool about the limit of the first asset that the user owes. */
 export async function checkLimit(
   view: View,
   { pool, user }: BlendAccountId,
   state: BlendState,
-  index: number,
 ): Promise<LimitCheck | null> {
+  const [index = -1] = state.debt.keys();
   const asset = state.reserves.get(index)?.asset;
+  if (asset === undefined) return null;
   const limit = borrowLimit(state, index);
-  if (asset === undefined || limit === null || limit === 0n) return null;
+  if (limit === null || limit === 0n) return null;
 
   const ask = async (amount: bigint): Promise<Answer> => {
     const who = encode.address(user);
