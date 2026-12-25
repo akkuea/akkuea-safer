@@ -1,8 +1,11 @@
 export {
   marketId,
   readXoxnoAccount,
+  readXoxnoAccountsOf,
   readXoxnoBalances,
+  readXoxnoHoldings,
   readXoxnoMarkets,
+  toHoldings,
   toLendingAccount,
   type MarketKey,
   type XoxnoAccountId,
@@ -10,4 +13,4 @@ export {
   type XoxnoMarket,
   type XoxnoMarkets,
 } from './account.ts';
-export { controllers } from './deployments.ts';
+export { controllers, positionTokens } from './deployments.ts';

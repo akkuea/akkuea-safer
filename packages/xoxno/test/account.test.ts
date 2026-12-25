@@ -1,9 +1,14 @@
 import { expect, test } from 'bun:test';
 import { healthFactor, parseWad, PriceUnavailableError, WAD } from '@akkuea/safer-core';
-import { encode, replay, snapshot } from '@akkuea/safer-soroban';
+import { encode, replay, snapshot, type Transport } from '@akkuea/safer-soroban';
 import { frozenNetwork, type Answers } from '@akkuea/safer-soroban/testing';
 import { xdr } from '@stellar/stellar-sdk';
-import { controllers, readXoxnoAccount } from '../src/index.ts';
+import {
+  controllers,
+  readXoxnoAccount,
+  readXoxnoAccountsOf,
+  readXoxnoHoldings,
+} from '../src/index.ts';
 import account127 from './fixtures/xoxno-127.json';
 import account24 from './fixtures/xoxno-24.json';
 import mainnet from './fixtures/xoxno-mainnet.json';
@@ -11,6 +16,7 @@ import mainnet from './fixtures/xoxno-mainnet.json';
 const CONTROLLER = 'CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const USDC = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
+const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const RAY = 10n ** 27n;
 const NOW = 1_800_000_000;
 
@@ -110,6 +116,42 @@ test('refuses a price that the controller rejects', async () => {
   }).catch((reason: unknown) => reason);
   expect(error).toBeInstanceOf(PriceUnavailableError);
   expect(String(error)).toContain('oracle error 210');
+});
+
+test('still knows the amounts when the controller rejects a price', async () => {
+  const rejected = vec([state(RAY, '0.2', false), state(RAY, '1'), state((RAY * 11n) / 10n, '1')]);
+  const network = frozenNetwork(
+    { sequence: 1, closedAt: NOW },
+    answers({ [`${CONTROLLER} get_market_indexes_detailed`]: rejected }),
+  );
+  const { value } = await snapshot(network, (view) =>
+    readXoxnoHoldings(view, { controller: CONTROLLER, account: 7n }),
+  );
+  expect(value).toEqual({
+    collateral: [{ market: `hub1:${XLM}`, asset: XLM, amount: parseWad('5000') }],
+    debt: [
+      { market: `hub1:${USDC}`, asset: USDC, amount: parseWad('100') },
+      { market: `hub2:${USDC}`, asset: USDC, amount: parseWad('660') },
+    ],
+  });
+});
+
+test('lists the accounts of an address, but not without end', async () => {
+  const held = [30, 7, 12];
+  const network: Transport = {
+    latestLedger: () => Promise.resolve({ sequence: 1, closedAt: NOW }),
+    simulate({ method, args = [] }) {
+      const index = args[1]?.type === 'scvU32' ? args[1].u32 : 0;
+      return Promise.resolve({
+        ledger: 1,
+        value: u32(method === 'balance' ? held.length : (held[index] ?? 0)),
+      });
+    },
+  };
+  const list = async (limit?: number) =>
+    (await snapshot(network, (view) => readXoxnoAccountsOf(view, CONTROLLER, NOBODY, limit))).value;
+  expect(await list()).toEqual({ accounts: [7n, 12n, 30n], total: 3 });
+  expect(await list(2)).toEqual({ accounts: [7n, 30n], total: 3 });
 });
 
 test('refuses an answer that leaves a market out', async () => {
