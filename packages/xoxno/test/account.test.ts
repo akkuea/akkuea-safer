@@ -8,6 +8,7 @@ import {
   readXoxnoAccount,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
+  readXoxnoBalances,
 } from '../src/index.ts';
 import account127 from './fixtures/xoxno-127.json';
 import account24 from './fixtures/xoxno-24.json';
@@ -127,7 +128,7 @@ test('still knows the amounts when the controller rejects a price', async () => 
   const { value } = await snapshot(network, (view) => readXoxnoAccounts(view, CONTROLLER, [7n]));
   expect(value).toEqual([
     {
-      unpriced: XLM,
+      refused: new PriceUnavailableError(XLM, 'oracle error 210'),
       holdings: {
         collateral: [{ market: `hub1:${XLM}`, asset: XLM, amount: parseWad('5000') }],
         debt: [
@@ -149,9 +150,10 @@ test('reads several accounts and asks for the markets that they share only once'
       return network.simulate(call);
     },
   };
-  const { value } = await snapshot(counting, (view) =>
-    readXoxnoAccounts(view, CONTROLLER, [7n, 8n]),
-  );
+  const { value } = await snapshot(counting, async (view) => {
+    const earlier = await readXoxnoBalances(view, { controller: CONTROLLER, account: 7n });
+    return readXoxnoAccounts(view, CONTROLLER, [7n, 8n], [earlier]);
+  });
   const alone = await read();
   expect(value).toEqual([{ account: alone }, { account: alone }]);
   expect(asked.filter((method) => method === 'get_market_indexes_detailed')).toHaveLength(1);

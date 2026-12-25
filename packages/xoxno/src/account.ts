@@ -10,7 +10,7 @@ import {
   type Leg,
   type Rounding,
 } from '@akkuea/safer-core';
-import { decode, encode, type View } from '@akkuea/safer-soroban';
+import { ContractError, decode, encode, type View } from '@akkuea/safer-soroban';
 
 const { address, bool, i128, map, option, pair, struct, u32, u64, vec } = decode;
 
@@ -193,63 +193,70 @@ export function toHoldings({ supplied, borrowed }: XoxnoBalances, markets: Xoxno
   };
 }
 
+/** An account, or what it holds when the controller has no price for some of it. */
+export type XoxnoReading =
+  | { readonly account: LendingAccount }
+  | { readonly holdings: Holdings; readonly refused: PriceUnavailableError };
+
 /**
  * Reads an account and the health factor that the controller reports for it. An account that does
  * not exist reads as an empty position.
  */
-export async function readXoxnoAccount(view: View, id: XoxnoAccountId): Promise<LendingAccount> {
-  const balances = await readXoxnoBalances(view, id);
-  return readValue(
-    view,
-    id,
-    balances,
-    await readXoxnoMarkets(view, id.controller, keysOf(balances)),
-  );
+export async function readXoxnoAccount(
+  view: View,
+  { controller, account }: XoxnoAccountId,
+): Promise<LendingAccount> {
+  const [reading] = await readXoxnoAccounts(view, controller, [account]);
+  if (!reading || 'refused' in reading) throw reading?.refused ?? new RangeError('no account');
+  return reading.account;
 }
 
-/** An account, or what it holds and the asset that the controller has no price for. */
-export type XoxnoReading =
-  { readonly account: LendingAccount } | { readonly holdings: Holdings; readonly unpriced: string };
-
-/** Reads several accounts with fewer calls than one by one, because they share their markets. */
+/**
+ * Reads several accounts together, because they share markets. Balances read a moment ago, in any
+ * ledger, say which markets to expect. Then every call goes out at once, which matters on a slow
+ * server: all of it has to arrive before the next ledger.
+ */
 export async function readXoxnoAccounts(
   view: View,
   controller: string,
   accounts: readonly bigint[],
+  earlier: readonly XoxnoBalances[] = [],
 ): Promise<XoxnoReading[]> {
-  const all = await Promise.all(
-    accounts.map(async (account) => {
-      const id = { controller, account };
-      return { id, balances: await readXoxnoBalances(view, id) };
-    }),
-  );
-  const keys = all.flatMap(({ balances }) => keysOf(balances));
-  const markets = await readXoxnoMarkets(view, controller, keys);
-  return Promise.all(
-    all.map(async ({ id, balances }) => {
-      try {
-        return { account: await readValue(view, id, balances, markets) };
-      } catch (error) {
-        if (!(error instanceof PriceUnavailableError)) throw error;
-        return { holdings: toHoldings(balances, markets), unpriced: error.asset };
-      }
-    }),
-  );
+  const [all, expected, healths] = await Promise.all([
+    Promise.all(accounts.map((account) => readXoxnoBalances(view, { controller, account }))),
+    readXoxnoMarkets(view, controller, earlier.flatMap(keysOf)),
+    Promise.all(accounts.map((account) => readHealth(view, { controller, account }))),
+  ]);
+  const missing = all.flatMap(keysOf).filter((key) => !expected.has(marketId(key)));
+  const markets = new Map([...expected, ...(await readXoxnoMarkets(view, controller, missing))]);
+
+  return all.map((balances, index) => {
+    try {
+      const account = toLendingAccount(balances, markets);
+      if (keysOf(balances).length === 0) return { account: { ...account, reportedHealth: null } };
+      const reportedHealth = healths[index] ?? null;
+      if (reportedHealth instanceof ContractError) throw reportedHealth;
+      return { account: { ...account, reportedHealth } };
+    } catch (error) {
+      if (!(error instanceof PriceUnavailableError)) throw error;
+      return { holdings: toHoldings(balances, markets), refused: error };
+    }
+  });
 }
 
-async function readValue(
+/** The controller refuses to say when an account is empty, or when it has no price for it. */
+async function readHealth(
   view: View,
   { controller, account }: XoxnoAccountId,
-  balances: XoxnoBalances,
-  markets: XoxnoMarkets,
-): Promise<LendingAccount> {
-  const value = toLendingAccount(balances, markets);
-  if (value.prices.length === 0) return { ...value, reportedHealth: null };
-  const health = await view(
-    { contract: controller, method: 'get_health_factor', args: [encode.u64(account)] },
-    i128,
-  );
-  return { ...value, reportedHealth: health === NO_DEBT ? null : health };
+): Promise<bigint | null | ContractError> {
+  try {
+    const args = [encode.u64(account)];
+    const health = await view({ contract: controller, method: 'get_health_factor', args }, i128);
+    return health === NO_DEBT ? null : health;
+  } catch (error) {
+    if (error instanceof ContractError) return error;
+    throw error;
+  }
 }
 
 const keysOf = ({ supplied, borrowed }: XoxnoBalances) =>

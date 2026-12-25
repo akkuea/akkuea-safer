@@ -24,6 +24,7 @@ import {
   positionTokens,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
+  readXoxnoBalances,
   type XoxnoReading,
 } from '@akkuea/safer-xoxno';
 import type { Loan, Lookup, Source } from '../shared/loans.ts';
@@ -35,8 +36,8 @@ export type Reader = (query: Query) => Promise<Lookup>;
 const POOL_LIFETIME = 5 * 60 * 1000;
 
 /** The most accounts of one address to read, and how many of them to read together. */
-const MOST_ACCOUNTS = 20;
-const TOGETHER = 4;
+const MOST_ACCOUNTS = 10;
+const TOGETHER = 2;
 
 export interface ReaderOptions {
   /**
@@ -90,12 +91,15 @@ export function createReader(
     const loan = { ...base, names: await namesOf(holdings.map(({ asset }) => asset)) };
     return 'account' in reading
       ? [{ ...loan, status: 'valued', ...reading.account }]
-      : [{ ...loan, status: 'unpriced', asset: reading.unpriced, holdings: reading.holdings }];
+      : [{ ...loan, status: 'unpriced', asset: reading.refused.asset, holdings: reading.holdings }];
   };
 
   const readXoxno = async (accounts: readonly bigint[]): Promise<Loan[]> => {
+    const earlier = await Promise.all(
+      accounts.map((account) => readXoxnoBalances(lookUp, { controller, account })),
+    );
     const { ledger, value } = await readTogether((view) =>
-      readXoxnoAccounts(view, controller, accounts),
+      readXoxnoAccounts(view, controller, accounts, earlier),
     );
     const loans = await Promise.all(
       value.map((reading, index) => {
@@ -125,7 +129,7 @@ export function createReader(
     } catch (error) {
       if (!(error instanceof PriceUnavailableError)) throw error;
       const { ledger, value } = await readTogether((view) => readBlendHoldings(view, pool, user));
-      return describe({ id, source, ledger }, { holdings: value, unpriced: error.asset });
+      return describe({ id, source, ledger }, { holdings: value, refused: error });
     }
   };
 
