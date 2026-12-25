@@ -1,5 +1,5 @@
-import { mulDiv, WAD } from './fixed.ts';
-import { total, type Leg, type Position } from './position.ts';
+import { mulDiv, WAD, type Rounding } from './fixed.ts';
+import { createPosition, total, type Leg, type Position } from './position.ts';
 
 /**
  * How much of its asset to repay in one market, as a wad, to bring health up to `target`. Zero when
@@ -25,6 +25,38 @@ export function depositToReach(position: Position, market: string, target: bigin
   if (shortfall === 0n) return 0n;
   if (leg.weighted === 0n) return null;
   return mulDiv(shortfall, leg.amount, WAD * leg.weighted, 'up');
+}
+
+/** The position after repaying `amount` in one market, at the same prices. */
+export function withRepayment(position: Position, market: string, amount: bigint): Position {
+  const leg = findLeg(position.debt, market);
+  if (amount > leg.amount) throw new RangeError(`more than the debt in market ${market}`);
+  const repaid = resize(leg, leg.amount - amount, 'up');
+  return createPosition({
+    collateral: position.collateral,
+    debt: position.debt.map((other) => (other === leg ? repaid : other)),
+  });
+}
+
+/** The position after adding `amount` to a collateral that it already has, at the same prices. */
+export function withDeposit(position: Position, market: string, amount: bigint): Position {
+  const leg = findLeg(position.collateral, market);
+  const grown = resize(leg, leg.amount + amount, 'down');
+  return createPosition({
+    collateral: position.collateral.map((other) => (other === leg ? grown : other)),
+    debt: position.debt,
+  });
+}
+
+/** A leg with another amount. An empty one has no price to go by, so it stays empty. */
+function resize(leg: Leg, amount: bigint, rounding: Rounding): Leg {
+  if (leg.amount === 0n) return leg;
+  return {
+    ...leg,
+    amount,
+    value: mulDiv(leg.value, amount, leg.amount, rounding),
+    weighted: mulDiv(leg.weighted, amount, leg.amount, rounding),
+  };
 }
 
 /** Weighted collateral missing to reach `target`, scaled by 10^36. */

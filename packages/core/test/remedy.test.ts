@@ -4,9 +4,10 @@ import {
   createPosition,
   depositToReach,
   healthFactor,
-  mulDiv,
   parseWad,
   repayToReach,
+  withDeposit,
+  withRepayment,
   type Leg,
 } from '../src/index.ts';
 import { positions, targets } from './arbitrary.ts';
@@ -65,12 +66,25 @@ describe('depositToReach', () => {
   });
 });
 
-/** Changes the amount of one leg at the same price and weight. */
-const resize = (from: Leg, amount: bigint, rounding: 'down' | 'up'): Leg => ({
-  ...from,
-  amount,
-  value: mulDiv(from.value, amount, from.amount, rounding),
-  weighted: mulDiv(from.weighted, amount, from.amount, rounding),
+describe('applying a remedy', () => {
+  test('changes one market and leaves the rest', () => {
+    const repaid = withRepayment(hubs, 'hub2:USDC', parseWad('120'));
+    expect(repaid.debt.map(({ amount }) => amount)).toEqual([parseWad('100'), parseWad('540')]);
+    expect(healthFactor(repaid)).toBe(target);
+
+    const deposited = withDeposit(hubs, 'hub1:XLM', parseWad('937.5'));
+    expect(deposited.collateral[0]).toMatchObject({ amount: parseWad('5937.5') });
+    expect(healthFactor(deposited)).toBe(target);
+  });
+
+  test('refuses to repay more than there is', () => {
+    expect(() => withRepayment(hubs, 'hub1:USDC', parseWad('100.1'))).toThrow(RangeError);
+  });
+
+  test('leaves an empty market empty, because it says nothing about the price', () => {
+    const position = createPosition({ ...hubs, collateral: [leg('hub1:XLM', '0', '0', '0')] });
+    expect(withDeposit(position, 'hub1:XLM', parseWad('5'))).toEqual(position);
+  });
 });
 
 test('either remedy, once applied, reaches the target', () => {
@@ -78,27 +92,18 @@ test('either remedy, once applied, reaches the target', () => {
   const tolerance = 10n ** 6n;
   fc.assert(
     fc.property(positions, targets, ({ collateral, debt }, goal) => {
-      const [firstCollateral, ...otherCollateral] = collateral;
-      const [firstDebt, ...otherDebt] = debt;
+      const [firstCollateral] = collateral;
+      const [firstDebt] = debt;
       if (!firstCollateral || !firstDebt) throw new Error('the generator always makes both');
       const position = createPosition({ collateral, debt });
 
       const deposit = depositToReach(position, firstCollateral.market, goal) ?? 0n;
-      const deposited = createPosition({
-        collateral: [
-          resize(firstCollateral, firstCollateral.amount + deposit, 'down'),
-          ...otherCollateral,
-        ],
-        debt,
-      });
+      const deposited = withDeposit(position, firstCollateral.market, deposit);
       expect(healthFactor(deposited)).toBeGreaterThanOrEqual(goal - tolerance);
 
       const repayment = repayToReach(position, firstDebt.market, goal);
       if (repayment === null) return;
-      const repaid = createPosition({
-        collateral,
-        debt: [resize(firstDebt, firstDebt.amount - repayment, 'up'), ...otherDebt],
-      });
+      const repaid = withRepayment(position, firstDebt.market, repayment);
       expect(healthFactor(repaid) ?? goal).toBeGreaterThanOrEqual(goal - tolerance);
     }),
   );

@@ -9,6 +9,20 @@ export interface Price {
   readonly observedAt: number;
 }
 
+/** How much of one asset an account has or owes, which is known even without a price. */
+export interface Holding {
+  readonly market: string;
+  /** The asset's contract address. */
+  readonly asset: string;
+  /** As a wad. */
+  readonly amount: bigint;
+}
+
+export interface Holdings {
+  readonly collateral: readonly Holding[];
+  readonly debt: readonly Holding[];
+}
+
 /** One borrower on one protocol, as of one ledger. Every protocol adapter returns this. */
 export interface LendingAccount {
   readonly position: Position;
