@@ -46,6 +46,19 @@ test('does not repeat a request that failed for another reason', async () => {
   expect(calls()).toBe(1);
 });
 
+test('drops a request that nobody waits for any more', async () => {
+  const send = requestQueue({ atOnce: 1 });
+  const stop = new AbortController();
+  const { request, calls } = failing();
+  const first = send(() => Bun.sleep(1));
+  const second = send(request, stop.signal).catch((error: unknown) => (error as Error).name);
+  stop.abort();
+  await first;
+  expect(await second).toBe('AbortError');
+  expect(calls()).toBe(0);
+  expect(await send(request)).toBe('done');
+});
+
 test('keeps to its limit of requests at once, and serves everyone', async () => {
   const send = requestQueue({ atOnce: 2 });
   let running = 0;

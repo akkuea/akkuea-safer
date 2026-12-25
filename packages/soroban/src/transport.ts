@@ -16,8 +16,11 @@ export interface LedgerInfo {
 /** The two network reads that Safer needs. Swappable, so tests can replay a recorded ledger. */
 export interface Transport {
   latestLedger(): Promise<LedgerInfo>;
-  /** Runs a call without submitting it. `ledger` is the one whose state it saw. */
-  simulate(call: ContractCall): Promise<{ ledger: number; value: xdr.ScVal }>;
+  /**
+   * Runs a call without submitting it. `ledger` is the one whose state it saw. Once `signal` aborts,
+   * nobody needs the answer, and a call that has not been sent yet never is.
+   */
+  simulate(call: ContractCall, signal?: AbortSignal): Promise<{ ledger: number; value: xdr.ScVal }>;
 }
 
 /** A contract refused a call. */
@@ -67,7 +70,7 @@ export function rpcTransport(options: {
       };
     },
 
-    async simulate(call) {
+    async simulate(call, signal) {
       const transaction = new TransactionBuilder(new Account(NOBODY, '0'), {
         fee: '100',
         networkPassphrase: options.networkPassphrase,
@@ -75,7 +78,7 @@ export function rpcTransport(options: {
         .addOperation(new Contract(call.contract).call(call.method, ...(call.args ?? [])))
         .setTimeout(0)
         .build();
-      const response = await send(() => server.simulateTransaction(transaction));
+      const response = await send(() => server.simulateTransaction(transaction), signal);
       if (rpc.Api.isSimulationError(response)) {
         throw toContractError(call, response.latestLedger, response.error);
       }

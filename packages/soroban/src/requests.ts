@@ -29,7 +29,8 @@ export interface RequestLimits {
 
 /**
  * Sends requests a few at a time and no faster than `perSecond`, and waits longer after each one
- * that the server is too busy to take. Public servers turn away whoever does not.
+ * that the server is too busy to take. Public servers turn away whoever does not. A request whose
+ * signal aborts before its turn is dropped.
  */
 export function requestQueue({
   atOnce = 4,
@@ -49,11 +50,12 @@ export function requestQueue({
     if (start > now) await sleep(start - now);
   };
 
-  return async <T>(request: () => Promise<T>): Promise<T> => {
+  return async <T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
     if (running === atOnce) await new Promise<void>((resolve) => waiting.push(resolve));
     else running++;
     try {
       for (let attempt = 1; ; attempt++) {
+        signal?.throwIfAborted();
         await pace();
         const begin = performance.now();
         try {

@@ -30,11 +30,11 @@ export function recorder(transport: Transport): Transport & { recording(): Recor
       ledger = await transport.latestLedger();
       return ledger;
     },
-    async simulate(call) {
+    async simulate(call, signal) {
       // A late answer to an abandoned attempt must not land in the next one.
       const attempt = calls;
       try {
-        const seen = await transport.simulate(call);
+        const seen = await transport.simulate(call, signal);
         attempt[keyOf(call)] = seen.value.toXdr('base64');
         return seen;
       } catch (error) {

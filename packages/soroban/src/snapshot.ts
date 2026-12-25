@@ -44,15 +44,19 @@ export async function snapshot<T>(
   const history: string[] = [];
   for (let attempt = 0; attempt < attempts; attempt++) {
     const ledger = await transport.latestLedger();
+    // Stops what is left of an attempt that failed, so that the next one does not wait behind it.
+    const attemptIsOver = new AbortController();
     const view: View = async (call, decode) => {
       for (let repeats = 0; ; repeats++) {
-        const { ledger: seen, value } = await transport.simulate(call).catch((error: unknown) => {
-          // A refusal counts only in the ledger that it is about.
-          if (error instanceof ContractError && error.ledger !== ledger.sequence) {
-            return { ledger: error.ledger, value: null };
-          }
-          throw error;
-        });
+        const { ledger: seen, value } = await transport
+          .simulate(call, attemptIsOver.signal)
+          .catch((error: unknown) => {
+            // A refusal counts only in the ledger that it is about.
+            if (error instanceof ContractError && error.ledger !== ledger.sequence) {
+              return { ledger: error.ledger, value: null };
+            }
+            throw error;
+          });
         if (seen === ledger.sequence && value !== null) return decode(value);
         if (seen > ledger.sequence || repeats === CATCH_UPS) throw new LedgerMoved(seen);
         await sleep(catchUp);
@@ -63,7 +67,18 @@ export async function snapshot<T>(
     } catch (error) {
       if (!(error instanceof LedgerMoved)) throw error;
       history.push(`${ledger.sequence} to ${error.seen}`);
+    } finally {
+      attemptIsOver.abort();
     }
   }
   throw new UnstableLedgerError(`the ledger changed during every read: ${history.join(', ')}`);
 }
+
+/**
+ * Reads each value from whatever ledger is the latest. Only for what does not have to agree with
+ * anything else, such as the name of a token.
+ */
+export const anyLedger =
+  (transport: Transport): View =>
+  async (call, decode) =>
+    decode((await transport.simulate(call)).value);

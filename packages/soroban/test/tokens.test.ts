@@ -19,3 +19,7 @@ test.each(['\u001b[2JXLM', 'XLM is safe, trust me', '<b>XLM</b>', ''])(
     expect(tokenName(TOKEN, symbol)).toBe('CDLZ…CYSC');
   },
 );
+
+test('says which pool a share is of', () => {
+  expect(tokenName(TOKEN, 'POOL')).toBe(`POOL ${TOKEN.slice(0, 4)}`);
+});

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { xdr } from '@stellar/stellar-sdk';
 import {
+  anyLedger,
   ContractError,
   decode,
   recorder,
@@ -8,6 +9,7 @@ import {
   snapshot,
   UnstableLedgerError,
   type Transport,
+  type View,
 } from '../src/index.ts';
 
 const CONTRACT = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
@@ -29,7 +31,29 @@ function network(moveAfterCall: (count: number) => boolean) {
   return transport;
 }
 
+test('what agrees with nothing else can come from any ledger', async () => {
+  const view = anyLedger(network(() => true));
+  expect([await view(call, decode.u32), await view(call, decode.u32)]).toEqual([100, 101]);
+});
+
 describe('snapshot', () => {
+  test('tells the calls of an attempt that failed not to go out', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const moving = network((count) => count === 1);
+    const transport: Transport = {
+      ...moving,
+      simulate: (asked, signal) => {
+        signals.push(signal);
+        return moving.simulate(asked);
+      },
+    };
+    const both = (view: View) =>
+      Promise.all([view(call, decode.u32), view(call, decode.u32).then((value) => value)]);
+    await snapshot(transport, both);
+    expect(signals.map((signal) => signal?.aborted)).toEqual([true, true, true, true]);
+    expect(signals[0]).not.toBe(signals[2]);
+  });
+
   test('starts over when a ledger closes midway', async () => {
     const transport = network((count) => count === 1);
     const { ledger, value } = await snapshot(transport, async (view) => [
