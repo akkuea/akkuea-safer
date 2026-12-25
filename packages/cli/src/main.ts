@@ -3,8 +3,8 @@ import { parseArgs } from 'node:util';
 import { pools, readBlendAccount } from '@akkuea/safer-blend';
 import { parseWad, type LendingAccount } from '@akkuea/safer-core';
 import {
-  decode,
   networks,
+  readTokenNames,
   rpcTransport,
   snapshot,
   type LedgerInfo,
@@ -85,13 +85,11 @@ async function run(argv: string[]): Promise<string> {
     }),
     async (view, ledger) => {
       const account = await read(view, ledger);
-      const symbols = await Promise.all(
-        account.prices.map(async ({ asset }) => {
-          const symbol = await view({ contract: asset, method: 'symbol' }, decode.string);
-          return [asset, symbol] as const;
-        }),
+      const names = await readTokenNames(
+        view,
+        account.prices.map(({ asset }) => asset),
       );
-      return { account, symbols: new Map(symbols) };
+      return { account, names };
     },
   );
   return renderReport({ title, ledger, ...value, target: parseWad(values.target) });

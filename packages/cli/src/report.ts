@@ -10,14 +10,14 @@ import {
   type LendingAccount,
   type Leg,
 } from '@akkuea/safer-core';
-import type { LedgerInfo } from '@akkuea/safer-soroban';
+import { shorten, type LedgerInfo } from '@akkuea/safer-soroban';
 
 export interface ReportInput {
   readonly title: string;
   readonly ledger: LedgerInfo;
   readonly account: LendingAccount;
-  /** What each token contract calls itself, by address. */
-  readonly symbols: ReadonlyMap<string, string>;
+  /** What to call each token, by address. */
+  readonly names: ReadonlyMap<string, string>;
   /** The health factor to suggest a way back to. */
   readonly target: bigint;
 }
@@ -49,13 +49,13 @@ function describeHealth({ position, reportedHealth }: LendingAccount): string {
   return `${shown}${state}. The protocol says ${theirs}: do not rely on either`;
 }
 
-function holdings({ ledger, account, symbols }: ReportInput): string {
+function holdings({ ledger, account, names }: ReportInput): string {
   const { position, prices } = account;
   const row = (side: string) => (leg: Leg) => {
     const price = prices.find(({ asset }) => asset === leg.asset);
     return [
       side,
-      nameOf(leg.asset, symbols),
+      nameOf(leg.asset, names),
       group(formatWad(leg.amount, 4)),
       `$${group(formatWad(leg.value))}`,
       `$${group(formatWad(leg.weighted))}`,
@@ -71,7 +71,7 @@ function holdings({ ledger, account, symbols }: ReportInput): string {
 }
 
 /** The price of each asset at which liquidation starts, while every other price stays. */
-function limits({ account: { position, prices }, symbols }: ReportInput): string {
+function limits({ account: { position, prices }, names }: ReportInput): string {
   const health = healthFactor(position);
   if (health === null || health < WAD) return '';
 
@@ -82,16 +82,16 @@ function limits({ account: { position, prices }, symbols }: ReportInput): string
     const change = falls ? WAD - point.multiple : point.multiple - WAD;
     const last = mulDiv(usd, point.multiple, WAD, falls ? 'up' : 'down');
     const move = `${falls ? 'falls' : 'rises'} ${formatWad(change * 100n, 1)}%`;
-    return `${nameOf(asset, symbols)} ${move}, to $${group(formatWad(last, 4))}`;
+    return `${nameOf(asset, names)} ${move}, to $${group(formatWad(last, 4))}`;
   });
   return lines.length > 0
     ? list('Liquidation starts if one of these happens', lines)
     : 'No price on its own is close to starting a liquidation';
 }
 
-function remedies({ account: { position }, symbols, target }: ReportInput): string {
+function remedies({ account: { position }, names, target }: ReportInput): string {
   const line = (verb: string, { asset }: Leg, amount: bigint | null) =>
-    amount ? [`${verb} ${group(atLeast(amount))} ${nameOf(asset, symbols)}`] : [];
+    amount ? [`${verb} ${group(atLeast(amount))} ${nameOf(asset, names)}`] : [];
   const lines = [
     ...position.debt.flatMap((leg) =>
       line('repay', leg, repayToReach(position, leg.market, target)),
@@ -105,13 +105,8 @@ function remedies({ account: { position }, symbols, target }: ReportInput): stri
     : '';
 }
 
-function nameOf(asset: string, symbols: ReadonlyMap<string, string>): string {
-  const symbol = symbols.get(asset) ?? '';
-  // The contract of the network's own token calls itself this.
-  if (symbol === 'native') return 'XLM';
-  // Anyone can deploy a token, so its symbol must not reach the terminal unless it is plain text.
-  return /^[A-Za-z0-9]{1,12}$/.test(symbol) ? symbol : `${asset.slice(0, 4)}…${asset.slice(-4)}`;
-}
+const nameOf = (asset: string, names: ReadonlyMap<string, string>) =>
+  names.get(asset) ?? shorten(asset);
 
 const list = (title: string, lines: string[]) =>
   [title, ...lines.map((line) => `  ${line}`)].join('\n');

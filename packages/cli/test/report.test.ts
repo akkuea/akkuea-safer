@@ -20,17 +20,16 @@ const account = (overrides: Partial<LendingAccount> = {}): LendingAccount => ({
   ],
   ...overrides,
 });
-const symbolsOf = (xlm: string) =>
-  new Map([
-    ['XLM', xlm],
-    ['USDC', 'USDC'],
-  ]);
-const render = (value: LendingAccount, symbols = symbolsOf('native')) =>
+const names = new Map([
+  ['XLM', 'XLM'],
+  ['USDC', 'USDC'],
+]);
+const render = (value: LendingAccount) =>
   renderReport({
     title: 'XOXNO account 7 on testnet',
     ledger: { sequence: 100, closedAt: NOW },
     account: value,
-    symbols,
+    names,
     target: wad('1.5'),
   });
 
@@ -90,12 +89,6 @@ test('leaves out prices that are nowhere near a liquidation', () => {
   expect(render(account({ position: tiny }))).toContain(
     'No price on its own is close to starting a liquidation',
   );
-});
-
-test('does not print a symbol that could control the terminal', () => {
-  const text = render(account(), symbolsOf('\u001b[2JXLM'));
-  expect(text).not.toContain('\u001b');
-  expect(text).toContain('Collateral  XLM…XLM');
 });
 
 test('rounds the advice up, so that following it is enough', () => {
