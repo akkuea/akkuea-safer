@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import type { BlendState, Reserve } from '@akkuea/safer-blend';
-import { ContractError, type View } from '@akkuea/safer-soroban';
+import { pools, readBlendState, type BlendState, type Reserve } from '@akkuea/safer-blend';
+import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
 import { borrowLimit, checkLimit, staysHealthy } from '../src/blend-limit.ts';
+import borrower from './fixtures/blend-borrower.json';
 
 const POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -59,6 +60,17 @@ describe('checkLimit', () => {
       atLimit: 'healthy',
       pastLimit: 'unhealthy',
     });
+  });
+
+  test('predicts to one unit where a real pool stops, from what testnet answered', async () => {
+    const id = {
+      pool: pools.testnet,
+      user: 'CAUQ2FTIJILV7YKDSCIXRGB5X5EUTPYGFRGXU6NWKN3CMGSLHQMG772M',
+    };
+    const { value } = await snapshot(replay(borrower), async (view, ledger) =>
+      checkLimit(view, id, await readBlendState(view, ledger, id)),
+    );
+    expect(value).toMatchObject({ limit: 502731298n, atLimit: 'healthy', pastLimit: 'unhealthy' });
   });
 
   test('does not take a refusal for another reason as an answer about health', async () => {

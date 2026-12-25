@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
-import { healthFactor, parseWad, PriceUnavailableError } from '@akkuea/safer-core';
-import { encode, snapshot } from '@akkuea/safer-soroban';
+import { healthFactor, parseWad, PriceUnavailableError, WAD } from '@akkuea/safer-core';
+import { encode, replay, snapshot } from '@akkuea/safer-soroban';
 import { frozenNetwork, type Answers } from '@akkuea/safer-soroban/testing';
 import { xdr } from '@stellar/stellar-sdk';
-import { readXoxnoAccount } from '../src/index.ts';
+import { controllers, readXoxnoAccount } from '../src/index.ts';
+import account127 from './fixtures/xoxno-127.json';
+import account24 from './fixtures/xoxno-24.json';
 
 const CONTROLLER = 'CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -53,6 +55,18 @@ const read = async (overrides?: Answers) => {
   const id = { controller: CONTROLLER, account: 7n };
   return (await snapshot(network, (view) => readXoxnoAccount(view, id))).value;
 };
+
+/** Testnet accounts, as `bun run verify` recorded them. */
+test.each([
+  ['one collateral and one debt', 127n, account127],
+  ['four debts, two of them in the same asset', 24n, account24],
+])("equals the controller's health factor to the last digit: %s", async (_, account, recording) => {
+  const id = { controller: controllers.testnet, account };
+  const { value } = await snapshot(replay(recording), (view) => readXoxnoAccount(view, id));
+  const { reportedHealth } = value;
+  expect(reportedHealth).toBeGreaterThan(WAD);
+  expect(healthFactor(value.position)).toBe(reportedHealth ?? null);
+});
 
 test('keeps the same asset in two hubs apart, each with its own interest', async () => {
   const { position, prices, reportedHealth } = await read();
