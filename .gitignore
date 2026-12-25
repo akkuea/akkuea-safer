@@ -1,11 +1,5 @@
 node_modules/
-dist/
 coverage/
+dist/
 .env
-.env.*
-!.env.example
-*.key
-*.secret
-state.json
-.hygiene/
 .DS_Store

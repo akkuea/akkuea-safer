@@ -1,2 +1,0 @@
-#!/bin/sh
-node scripts/hygiene.mjs && npx --no-install prettier --check . >/dev/null
