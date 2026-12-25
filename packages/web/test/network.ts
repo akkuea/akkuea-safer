@@ -16,6 +16,9 @@ const SYMBOLS: Readonly<Record<string, string>> = {
   [XLM]: 'native',
   [USDC]: 'USDC',
   [EURC]: 'EURC',
+  CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF: 'USDT0',
+  CBZ4DCE7PYMUTOAKKUTRSUPT3FJFVOWCSKWUM5A72D6SAVMUJE5JN2PJ: 'USST',
+  CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2: 'PYUSD',
 };
 
 const { address, struct, u32, vec } = encode;
@@ -33,8 +36,7 @@ export function recordedNetwork(): Transport & { calls: string[] } {
   const added = (contract: string, method: string): xdr.ScVal | null => {
     // One account, whose number is lost: 0.
     if (contract === positionTokens.mainnet) return u32(method === 'balance' ? 1 : 0);
-    // A token without a plain name goes by its address.
-    if (method === 'symbol') return encode.string(SYMBOLS[contract] ?? '?');
+    if (method === 'symbol') return encode.string(SYMBOLS[contract] ?? '');
     if (method === 'decimals' && contract === ORACLE) return u32(7);
     if (method === 'get_config') return struct({ oracle: address(ORACLE), status: u32(3) });
     if (method === 'get_reserve_list') return vec([address(XLM), address(USDC), address(EURC)]);

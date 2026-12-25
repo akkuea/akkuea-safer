@@ -6,8 +6,8 @@ import { xdr } from '@stellar/stellar-sdk';
 import {
   controllers,
   readXoxnoAccount,
+  readXoxnoAccounts,
   readXoxnoAccountsOf,
-  readXoxnoHoldings,
 } from '../src/index.ts';
 import account127 from './fixtures/xoxno-127.json';
 import account24 from './fixtures/xoxno-24.json';
@@ -124,16 +124,37 @@ test('still knows the amounts when the controller rejects a price', async () => 
     { sequence: 1, closedAt: NOW },
     answers({ [`${CONTROLLER} get_market_indexes_detailed`]: rejected }),
   );
-  const { value } = await snapshot(network, (view) =>
-    readXoxnoHoldings(view, { controller: CONTROLLER, account: 7n }),
+  const { value } = await snapshot(network, (view) => readXoxnoAccounts(view, CONTROLLER, [7n]));
+  expect(value).toEqual([
+    {
+      unpriced: XLM,
+      holdings: {
+        collateral: [{ market: `hub1:${XLM}`, asset: XLM, amount: parseWad('5000') }],
+        debt: [
+          { market: `hub1:${USDC}`, asset: USDC, amount: parseWad('100') },
+          { market: `hub2:${USDC}`, asset: USDC, amount: parseWad('660') },
+        ],
+      },
+    },
+  ]);
+});
+
+test('reads several accounts and asks for the markets that they share only once', async () => {
+  const network = frozenNetwork({ sequence: 1, closedAt: NOW }, answers());
+  const asked: string[] = [];
+  const counting: Transport = {
+    latestLedger: () => network.latestLedger(),
+    simulate: (call) => {
+      asked.push(call.method);
+      return network.simulate(call);
+    },
+  };
+  const { value } = await snapshot(counting, (view) =>
+    readXoxnoAccounts(view, CONTROLLER, [7n, 8n]),
   );
-  expect(value).toEqual({
-    collateral: [{ market: `hub1:${XLM}`, asset: XLM, amount: parseWad('5000') }],
-    debt: [
-      { market: `hub1:${USDC}`, asset: USDC, amount: parseWad('100') },
-      { market: `hub2:${USDC}`, asset: USDC, amount: parseWad('660') },
-    ],
-  });
+  const alone = await read();
+  expect(value).toEqual([{ account: alone }, { account: alone }]);
+  expect(asked.filter((method) => method === 'get_market_indexes_detailed')).toHaveLength(1);
 });
 
 test('lists the accounts of an address, but not without end', async () => {

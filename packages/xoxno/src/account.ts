@@ -103,25 +103,34 @@ export async function readXoxnoBalances(
   };
 }
 
-/** Reads the markets of some balances, all in one call. */
+/** Markets to ask for in one call. All of them at once is more work than the network allows. */
+const MOST_MARKETS = 8;
+
+/** Reads the markets of some balances. */
 export async function readXoxnoMarkets(
   view: View,
   controller: string,
   keys: readonly MarketKey[],
 ): Promise<XoxnoMarkets> {
   const unique = [...new Map(keys.map((key) => [marketId(key), key])).values()];
-  if (unique.length === 0) return new Map();
-  const states = await view(
-    {
-      contract: controller,
-      method: 'get_market_indexes_detailed',
-      args: [encode.vec(unique.map(encodeKey))],
-    },
-    vec(marketState),
+  const batches = Array.from({ length: Math.ceil(unique.length / MOST_MARKETS) }, (_, index) =>
+    unique.slice(index * MOST_MARKETS, (index + 1) * MOST_MARKETS),
+  );
+  const states = await Promise.all(
+    batches.map((batch) =>
+      view(
+        {
+          contract: controller,
+          method: 'get_market_indexes_detailed',
+          args: [encode.vec(batch.map(encodeKey))],
+        },
+        vec(marketState),
+      ),
+    ),
   );
   // The controller answers in the order of the keys it was given.
   return new Map(
-    states.flatMap((state, index) => {
+    states.flat().flatMap((state, index) => {
       const key = unique[index];
       return key ? [[marketId(key), state] as const] : [];
     }),
@@ -184,27 +193,63 @@ export function toHoldings({ supplied, borrowed }: XoxnoBalances, markets: Xoxno
   };
 }
 
-/** Reads what an account holds and owes, for when it cannot be valued. */
-export async function readXoxnoHoldings(view: View, id: XoxnoAccountId): Promise<Holdings> {
-  const balances = await readXoxnoBalances(view, id);
-  return toHoldings(balances, await readXoxnoMarkets(view, id.controller, keysOf(balances)));
-}
-
 /**
  * Reads an account and the health factor that the controller reports for it. An account that does
  * not exist reads as an empty position.
  */
 export async function readXoxnoAccount(view: View, id: XoxnoAccountId): Promise<LendingAccount> {
   const balances = await readXoxnoBalances(view, id);
-  const keys = keysOf(balances);
-  const account = toLendingAccount(balances, await readXoxnoMarkets(view, id.controller, keys));
-  if (keys.length === 0) return { ...account, reportedHealth: null };
+  return readValue(
+    view,
+    id,
+    balances,
+    await readXoxnoMarkets(view, id.controller, keysOf(balances)),
+  );
+}
 
+/** An account, or what it holds and the asset that the controller has no price for. */
+export type XoxnoReading =
+  { readonly account: LendingAccount } | { readonly holdings: Holdings; readonly unpriced: string };
+
+/** Reads several accounts with fewer calls than one by one, because they share their markets. */
+export async function readXoxnoAccounts(
+  view: View,
+  controller: string,
+  accounts: readonly bigint[],
+): Promise<XoxnoReading[]> {
+  const all = await Promise.all(
+    accounts.map(async (account) => {
+      const id = { controller, account };
+      return { id, balances: await readXoxnoBalances(view, id) };
+    }),
+  );
+  const keys = all.flatMap(({ balances }) => keysOf(balances));
+  const markets = await readXoxnoMarkets(view, controller, keys);
+  return Promise.all(
+    all.map(async ({ id, balances }) => {
+      try {
+        return { account: await readValue(view, id, balances, markets) };
+      } catch (error) {
+        if (!(error instanceof PriceUnavailableError)) throw error;
+        return { holdings: toHoldings(balances, markets), unpriced: error.asset };
+      }
+    }),
+  );
+}
+
+async function readValue(
+  view: View,
+  { controller, account }: XoxnoAccountId,
+  balances: XoxnoBalances,
+  markets: XoxnoMarkets,
+): Promise<LendingAccount> {
+  const value = toLendingAccount(balances, markets);
+  if (value.prices.length === 0) return { ...value, reportedHealth: null };
   const health = await view(
-    { contract: id.controller, method: 'get_health_factor', args: [encode.u64(id.account)] },
+    { contract: controller, method: 'get_health_factor', args: [encode.u64(account)] },
     i128,
   );
-  return { ...account, reportedHealth: health === NO_DEBT ? null : health };
+  return { ...value, reportedHealth: health === NO_DEBT ? null : health };
 }
 
 const keysOf = ({ supplied, borrowed }: XoxnoBalances) =>

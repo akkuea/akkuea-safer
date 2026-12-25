@@ -26,8 +26,8 @@ test('finds the loans of an address in both protocols, as they were on mainnet',
   expect(formatWad(healthFactor(xoxno.position) ?? 0n, 4)).toBe('1.4545');
   expect(xoxno.reportedHealth).toBe(healthFactor(xoxno.position));
   expect(blend.reportedHealth).toBeUndefined();
-  expect(Object.values(xoxno.names)).toContain('USDC');
-  expect(Object.values(xoxno.names)).toContain('CBSJ…26YF');
+  const names = Object.values(xoxno.names).sort();
+  expect(names).toEqual(['EURC', 'PYUSD', 'USDC', 'USDT0', 'USST']);
   expect(Object.values(blend.names).sort()).toEqual(['EURC', 'USDC', 'XLM']);
 });
 

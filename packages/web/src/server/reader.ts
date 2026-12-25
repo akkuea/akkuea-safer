@@ -8,7 +8,7 @@ import {
   toLendingAccount,
   type BlendPool,
 } from '@akkuea/safer-blend';
-import { PriceUnavailableError, type Holdings, type LendingAccount } from '@akkuea/safer-core';
+import { PriceUnavailableError } from '@akkuea/safer-core';
 import {
   anyLedger,
   readTokenNames,
@@ -22,9 +22,9 @@ import {
 import {
   controllers,
   positionTokens,
-  readXoxnoAccount,
+  readXoxnoAccounts,
   readXoxnoAccountsOf,
-  readXoxnoHoldings,
+  type XoxnoReading,
 } from '@akkuea/safer-xoxno';
 import type { Loan, Lookup, Source } from '../shared/loans.ts';
 import type { Query } from '../shared/query.ts';
@@ -34,8 +34,9 @@ export type Reader = (query: Query) => Promise<Lookup>;
 /** A pool can be paused or reopened at any time, but not every few seconds. */
 const POOL_LIFETIME = 5 * 60 * 1000;
 
-/** The most accounts of one address to read. Each takes several requests. */
-const MOST_ACCOUNTS = 10;
+/** The most accounts of one address to read, and how many of them to read together. */
+const MOST_ACCOUNTS = 20;
+const TOGETHER = 4;
 
 export interface ReaderOptions {
   /**
@@ -78,37 +79,32 @@ export function createReader(
     return pool;
   };
 
-  /** Reads a loan with its prices or, when the protocol has none, only what it holds. */
-  const readLoan = async (
-    base: Pick<Loan, 'id' | 'source'>,
-    withPrices: (view: View, ledger: LedgerInfo) => Promise<LendingAccount>,
-    withoutPrices: (view: View) => Promise<Holdings>,
+  /** The loan that a protocol told us about, if there is one, with the names of what is in it. */
+  const describe = async (
+    base: Pick<Loan, 'id' | 'source' | 'ledger'>,
+    reading: XoxnoReading,
   ): Promise<Loan[]> => {
-    try {
-      const { ledger, value } = await readTogether(withPrices);
-      const { collateral, debt } = value.position;
-      if (collateral.length + debt.length === 0) return [];
-      const loanNames = await namesOf(value.prices.map(({ asset }) => asset));
-      return [{ ...base, status: 'valued', ledger, ...value, names: loanNames }];
-    } catch (error) {
-      if (!(error instanceof PriceUnavailableError)) throw error;
-      const { asset } = error;
-      const { ledger, value: holdings } = await readTogether(withoutPrices);
-      const loanNames = await namesOf(
-        [...holdings.collateral, ...holdings.debt].map((holding) => holding.asset),
-      );
-      return [{ ...base, status: 'unpriced', ledger, asset, holdings, names: loanNames }];
-    }
+    const { collateral, debt } = 'account' in reading ? reading.account.position : reading.holdings;
+    const holdings = [...collateral, ...debt];
+    if (holdings.length === 0) return [];
+    const loan = { ...base, names: await namesOf(holdings.map(({ asset }) => asset)) };
+    return 'account' in reading
+      ? [{ ...loan, status: 'valued', ...reading.account }]
+      : [{ ...loan, status: 'unpriced', asset: reading.unpriced, holdings: reading.holdings }];
   };
 
-  const readXoxno = (account: bigint): Promise<Loan[]> => {
-    const id = { controller, account };
-    const source: Source = { protocol: 'xoxno', account: account.toString() };
-    return readLoan(
-      { id: `xoxno-${account}`, source },
-      (view) => readXoxnoAccount(view, id),
-      (view) => readXoxnoHoldings(view, id),
+  const readXoxno = async (accounts: readonly bigint[]): Promise<Loan[]> => {
+    const { ledger, value } = await readTogether((view) =>
+      readXoxnoAccounts(view, controller, accounts),
     );
+    const loans = await Promise.all(
+      value.map((reading, index) => {
+        const account = String(accounts[index]);
+        const source: Source = { protocol: 'xoxno', account };
+        return describe({ id: `xoxno-${account}`, source, ledger }, reading);
+      }),
+    );
+    return loans.flat();
   };
 
   const readBlend = async (address: string, user: string): Promise<Loan[]> => {
@@ -120,11 +116,17 @@ export function createReader(
       borrowing: pool.borrowing,
       supplying: pool.supplying,
     };
-    return readLoan(
-      { id: `blend-${address}`, source },
-      async (view, ledger) => toLendingAccount(await readBlendState(view, ledger, pool, user)),
-      (view) => readBlendHoldings(view, pool, user),
-    );
+    const id = `blend-${address}`;
+    try {
+      const { ledger, value } = await readTogether((view, at) =>
+        readBlendState(view, at, pool, user),
+      );
+      return await describe({ id, source, ledger }, { account: toLendingAccount(value) });
+    } catch (error) {
+      if (!(error instanceof PriceUnavailableError)) throw error;
+      const { ledger, value } = await readTogether((view) => readBlendHoldings(view, pool, user));
+      return describe({ id, source, ledger }, { holdings: value, unpriced: error.asset });
+    }
   };
 
   /** Where an address has something, which takes far fewer requests than reading it all. */
@@ -143,14 +145,19 @@ export function createReader(
 
   return async (query) => {
     if (query.kind === 'account') {
-      return { network, loans: await readXoxno(BigInt(query.account)), leftOut: 0 };
+      return { network, loans: await readXoxno([BigInt(query.account)]), leftOut: 0 };
     }
     const { address } = query;
     const found = await findLoans(address);
     const loans = await Promise.all([
-      ...found.accounts.map(readXoxno),
+      ...batches(found.accounts, TOGETHER).map(readXoxno),
       ...found.pools.map((pool) => readBlend(pool, address)),
     ]);
     return { network, loans: loans.flat(), leftOut: found.total - found.accounts.length };
   };
 }
+
+const batches = <T>(list: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, index) =>
+    list.slice(index * size, (index + 1) * size),
+  );

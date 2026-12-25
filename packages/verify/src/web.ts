@@ -82,8 +82,9 @@ for (const { loan, question } of wanted) {
     console.log(`answered ${response.status} after ${Math.round(times.at(-1) ?? 0)} ms`);
     continue;
   }
-  const { loans } = parse(await response.text()) as Lookup;
+  const { loans, leftOut } = parse(await response.text()) as Lookup;
   if (loans.some(({ id }) => id === loan)) found += 1;
+  else console.log(`missed one: ${loans.length} loans read and ${leftOut} left out`);
   for (const { names: known } of loans) {
     for (const [asset, name] of Object.entries(known)) names.add(`${name} ${asset}`);
   }
