@@ -7,9 +7,8 @@ import {
   type Rounding,
 } from '@akkuea/safer-core';
 import type { LedgerInfo, View } from '@akkuea/safer-soroban';
-import { readBlendPool, readBlendState, type BlendState, type Reserve } from './state.ts';
+import { readBlendPool, readBlendState, toTokens, type BlendState, type Reserve } from './state.ts';
 
-const RATE = 10n ** 12n;
 const FACTOR = 10n ** 7n;
 
 export interface BlendAccountId {
@@ -41,11 +40,11 @@ export async function readBlendAccount(
  */
 export function toLendingAccount(state: BlendState): LendingAccount {
   const collateral = toLegs(state, state.collateral, 'down', (reserve, shares) => {
-    const amount = mulDiv(shares, reserve.supplyRate, RATE, 'down');
+    const amount = toTokens(shares, reserve.supplyRate, 'down');
     return { amount, counted: mulDiv(amount, reserve.collateralFactor, FACTOR, 'down') };
   });
   const debt = toLegs(state, state.debt, 'up', (reserve, shares) => {
-    const amount = mulDiv(shares, reserve.debtRate, RATE, 'up');
+    const amount = toTokens(shares, reserve.debtRate, 'up');
     return { amount, counted: mulDiv(amount, FACTOR, reserve.liabilityFactor, 'up') };
   });
   return {

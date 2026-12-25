@@ -3,7 +3,7 @@ import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import { encode, snapshot } from '@akkuea/safer-soroban';
 import { frozenNetwork, type Answers } from '@akkuea/safer-soroban/testing';
 import { xdr } from '@stellar/stellar-sdk';
-import { readBlendAccount } from '../src/index.ts';
+import { readBlendAccount, readBlendHoldings, readBlendPool } from '../src/index.ts';
 
 const POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
 const ORACLE = 'CAZOKR2Y5E2OSWSIBRVZMJ47RUTQPIGVWSAQ2UISGAVC46XKPGDG5PKI';
@@ -55,6 +55,33 @@ test('reads a user the pool does not know as an empty position', async () => {
   const { value } = await read({ [`${POOL} get_positions`]: nobody });
   expect(healthFactor(value.position)).toBeNull();
   expect(value.prices).toEqual([]);
+});
+
+test('still knows the amounts when there is no price', async () => {
+  const network = frozenNetwork(
+    { sequence: 1, closedAt: NOW },
+    answers({ [`${ORACLE} lastprice`]: xdr.ScVal.scvVoid() }),
+  );
+  const { value } = await snapshot(network, async (view) =>
+    readBlendHoldings(view, await readBlendPool(view, POOL), USER),
+  );
+  expect(value).toEqual({
+    collateral: [{ market: XLM, asset: XLM, amount: 200_000000000000000000n }],
+    debt: [{ market: XLM, asset: XLM, amount: 100_000000000000000000n }],
+  });
+});
+
+test.each([
+  [1, { borrowing: true, supplying: true }],
+  [3, { borrowing: false, supplying: true }],
+  [4, { borrowing: false, supplying: false }],
+])('says what a pool in status %i lets people do', async (status, expected) => {
+  const network = frozenNetwork(
+    { sequence: 1, closedAt: NOW },
+    answers({ [`${POOL} get_config`]: struct({ oracle: address(ORACLE), status: u32(status) }) }),
+  );
+  const { value } = await snapshot(network, (view) => readBlendPool(view, POOL));
+  expect(value).toMatchObject(expected);
 });
 
 describe('refuses to value a position', () => {

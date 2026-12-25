@@ -1,7 +1,8 @@
 export { readBlendAccount, toLendingAccount, type BlendAccountId } from './account.ts';
-export { pools } from './deployments.ts';
+export { poolNames, pools } from './deployments.ts';
 export {
   readBlendBalances,
+  readBlendHoldings,
   readBlendPool,
   readBlendReserve,
   readBlendState,
@@ -9,4 +10,5 @@ export {
   type BlendPool,
   type BlendState,
   type Reserve,
+  type ReserveTerms,
 } from './state.ts';

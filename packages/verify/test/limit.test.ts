@@ -99,6 +99,8 @@ describe('checkLimit', () => {
     const pool = {
       pool: pools.mainnet[0],
       oracle: 'CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS',
+      borrowing: false,
+      supplying: true,
       priceDecimals: 7,
       assets: [
         'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
