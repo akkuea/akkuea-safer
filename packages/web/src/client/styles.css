@@ -450,6 +450,9 @@ input[type='range']::-moz-range-thumb {
   padding: 12px 16px 14px;
   background: var(--panel);
 }
+.figures.count-3 div:first-child {
+  grid-column: 1 / -1;
+}
 .figures dt {
   font-size: 14px;
   color: var(--soft);
@@ -1141,6 +1144,12 @@ safer-drawing .unsure .starts {
 @media (min-width: 760px) {
   .figures.count-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .figures.count-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .figures.count-3 div:first-child {
+    grid-column: auto;
   }
   .figures .number {
     font-size: 21px;
