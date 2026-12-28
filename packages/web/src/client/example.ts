@@ -1,9 +1,18 @@
 import { createPosition, mulDiv, parseWad, WAD, type Leg, type Price } from '@akkuea/safer-core';
+import type { LiquidationTerms } from '@akkuea/safer-xoxno/liquidation';
 import type { Lookup, Source, ValuedLoan } from '../shared/loans.ts';
 
 /** Invented prices, in dollars. */
 const PRICES = { XLM: '0.119', USDC: '1', EURC: '1.07', PYUSD: '1' } as const;
 type Name = keyof typeof PRICES;
+
+/** The rules of the first group of assets of XOXNO on mainnet, in December 2026. */
+const TERMS: LiquidationTerms = {
+  bonuses: { XLM: 900, USDC: 400, EURC: 500, PYUSD: 500 },
+  targetHealth: parseWad('1.15'),
+  lowestHealth: parseWad('0.9'),
+  growth: 1500,
+};
 
 interface Draft {
   readonly asset: Name;
@@ -52,6 +61,7 @@ export function inventedLoan(
       debt: debt.map(leg('up')),
     }),
     prices: [...prices.values()],
+    ...(source.protocol === 'xoxno' && { liquidation: TERMS }),
   };
 }
 

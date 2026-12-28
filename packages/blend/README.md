@@ -17,6 +17,8 @@ healthFactor(value.position);
   steps with the same rounding. The tests include the contract's own test vector.
 - **Prices are as strict as the pool's.** A missing price, or one more than a day old, throws
   `PriceUnavailableError`, because the pool would refuse to act on it too.
+- **What a liquidation takes** is in `@akkuea/safer-blend/liquidation`, which needs no network. It is
+  an auction, so the answer depends on when somebody takes it.
 - **Only v2.1.** Its pools run the same
   [code](https://github.com/blend-capital/blend-contracts-v2) as those of v2, with another backstop
   behind them. [Why we leave v2 out](../../docs/decisions.md#9-only-blend-v21).

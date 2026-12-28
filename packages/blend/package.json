@@ -5,7 +5,10 @@
   "description": "Reads a borrower on a Blend v2.1 pool.",
   "license": "Apache-2.0",
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./liquidation": "./src/liquidation.ts"
+  },
   "dependencies": {
     "@akkuea/safer-core": "workspace:*",
     "@akkuea/safer-soroban": "workspace:*",

@@ -1,10 +1,19 @@
 import { expect, test } from 'bun:test';
 import { healthFactor, parseWad, PriceUnavailableError, WAD } from '@akkuea/safer-core';
-import { encode, replay, snapshot, type Transport } from '@akkuea/safer-soroban';
+import {
+  ContractError,
+  encode,
+  replay,
+  snapshot,
+  type Transport,
+  type View,
+} from '@akkuea/safer-soroban';
 import { frozenNetwork, type Answers } from '@akkuea/safer-soroban/testing';
 import { xdr } from '@stellar/stellar-sdk';
 import {
   controllers,
+  readLiquidationCurve,
+  readSpokeOf,
   readXoxnoAccount,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
@@ -41,7 +50,11 @@ const answers = (overrides: Answers = {}): Answers => ({
     positions([
       [
         market(1, XLM),
-        struct({ scaled_amount: i128(5000n * RAY), liquidation_threshold: u32(8000) }),
+        struct({
+          scaled_amount: i128(5000n * RAY),
+          liquidation_threshold: u32(8000),
+          liquidation_bonus: u32(900),
+        }),
       ],
     ]),
     positions([
@@ -155,7 +168,11 @@ test('reads several accounts and asks for the markets that they share only once'
     return readXoxnoAccounts(view, CONTROLLER, [7n, 8n], [earlier]);
   });
   const alone = await read();
-  expect(value).toEqual([{ account: alone }, { account: alone }]);
+  const bonuses = { [`hub1:${XLM}`]: 900 };
+  expect(value).toEqual([
+    { account: alone, bonuses },
+    { account: alone, bonuses },
+  ]);
   expect(asked.filter((method) => method === 'get_market_indexes_detailed')).toHaveLength(1);
 });
 
@@ -182,4 +199,39 @@ test('refuses an answer that leaves a market out', async () => {
     [`${CONTROLLER} get_market_indexes_detailed`]: vec([state(RAY, '0.2')]),
   }).catch(String);
   expect(error).toContain(`left out market hub1:${USDC}`);
+});
+
+test('reads how the group of an account is liquidated', async () => {
+  const id = { controller: CONTROLLER, account: 7n };
+  const network = frozenNetwork(
+    { sequence: 1, closedAt: NOW },
+    {
+      [`${CONTROLLER} get_account_attributes`]: struct({ spoke_id: u32(3), mode: u32(0) }),
+      [`${CONTROLLER} get_spoke`]: struct({
+        is_deprecated: bool(false),
+        liquidation_target_hf_wad: i128(parseWad('1.15')),
+        hf_for_max_bonus_wad: i128(parseWad('0.9')),
+        liquidation_bonus_factor_bps: u32(1500),
+      }),
+    },
+  );
+  const { value } = await snapshot(network, async (view) => {
+    const spoke = await readSpokeOf(view, id);
+    return { spoke, curve: await readLiquidationCurve(view, CONTROLLER, spoke ?? 0) };
+  });
+  expect(value).toEqual({
+    spoke: 3,
+    curve: { targetHealth: parseWad('1.15'), lowestHealth: parseWad('0.9'), growth: 1500 },
+  });
+});
+
+test('knows that an account that does not exist has no group', async () => {
+  const id = { controller: CONTROLLER, account: 7n };
+  const refusing =
+    (error: Error): View =>
+    () =>
+      Promise.reject(error);
+  const call = { contract: CONTROLLER, method: 'get_account_attributes' };
+  expect(await readSpokeOf(refusing(new ContractError(call, 1, 24, 'not found')), id)).toBeNull();
+  expect(await readSpokeOf(refusing(new Error('down')), id).catch(String)).toContain('down');
 });

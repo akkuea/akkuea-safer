@@ -288,6 +288,28 @@ const en = {
     allLoans: 'The loans drawn to the same scale',
   },
 
+  cost: {
+    title: 'What a liquidation would cost you',
+    start: (name: string, price: string) => `When it starts, with ${name} at ${price}.`,
+    past: (name: string, price: string) => `If nobody starts it until ${name} is at ${price}.`,
+    now: 'At the prices in use now.',
+    evenly: 'When it starts, if all your collateral loses value alike.',
+    how: 'Somebody pays part of your debt and takes collateral worth more. You lose the difference.',
+    lose: 'You would lose',
+    upTo: 'You would lose up to',
+    early: 'if somebody acts early',
+    late: 'if nobody does for 17 minutes',
+    share: (share: string) => `${share} of your collateral`,
+    repaid: 'Debt they pay for you',
+    taken: 'Collateral they take',
+    of: (total: string) => `of ${total}`,
+    xoxno:
+      'This is the most that a single liquidation takes at that price. It can take less, and there can be another one if prices keep moving. It comes from the rules that XOXNO publishes, because we have not seen a real one to compare it with.',
+    blend:
+      'Blend auctions your collateral, so the cost depends on when somebody takes it. The three auctions we saw in December 2026 were taken after 15 minutes and cost about 1% of the debt they paid. After 17 minutes the cost keeps growing, and after 33 all the collateral on offer is lost. There can be another one if prices keep moving.',
+    under: 'By then your collateral would not cover the debt, and you could lose all of it.',
+  },
+
   plan: {
     title: 'Plan a repayment or a deposit',
     text: 'See what it does before you do it.',

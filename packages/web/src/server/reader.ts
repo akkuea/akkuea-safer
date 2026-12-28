@@ -8,7 +8,7 @@ import {
   toLendingAccount,
   type BlendPool,
 } from '@akkuea/safer-blend';
-import { PriceUnavailableError } from '@akkuea/safer-core';
+import { PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
 import {
   anyLedger,
   readTokenNames,
@@ -22,18 +22,21 @@ import {
 import {
   controllers,
   positionTokens,
+  readLiquidationCurve,
+  readSpokeOf,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
   readXoxnoBalances,
   type XoxnoReading,
 } from '@akkuea/safer-xoxno';
+import type { LiquidationCurve } from '@akkuea/safer-xoxno/liquidation';
 import type { Loan, Lookup, Source } from '../shared/loans.ts';
 import type { Query } from '../shared/query.ts';
 
 export type Reader = (query: Query) => Promise<Lookup>;
 
-/** A pool can be paused or reopened at any time, but not every few seconds. */
-const POOL_LIFETIME = 5 * 60 * 1000;
+/** The settings of a protocol can change at any time, but not every few seconds. */
+const LIFETIME = 5 * 60 * 1000;
 
 /** The most accounts of one address to read, and how many of them to read together. */
 const MOST_ACCOUNTS = 10;
@@ -71,33 +74,51 @@ export function createReader(
     return Object.fromEntries(assets.map((asset) => [asset, names.get(asset) ?? shorten(asset)]));
   };
 
-  const known = new Map<string, { pool: BlendPool; until: number }>();
-  const poolAt = async (address: string): Promise<BlendPool> => {
-    const cached = known.get(address);
-    if (cached && cached.until > now()) return cached.pool;
-    const pool = await readBlendPool(lookUp, address);
-    known.set(address, { pool, until: now() + POOL_LIFETIME });
-    return pool;
+  /** Remembers what `read` says about each key, for a while. */
+  const remember = <K, V>(read: (key: K) => Promise<V>) => {
+    const known = new Map<K, { value: V; until: number }>();
+    return async (key: K): Promise<V> => {
+      const cached = known.get(key);
+      if (cached && cached.until > now()) return cached.value;
+      const value = await read(key);
+      known.set(key, { value, until: now() + LIFETIME });
+      return value;
+    };
   };
+  const poolAt = remember((address: string): Promise<BlendPool> => readBlendPool(lookUp, address));
+  const curveOf = remember((spoke: number): Promise<LiquidationCurve> =>
+    readLiquidationCurve(lookUp, controller, spoke),
+  );
 
   /** The loan that a protocol told us about, if there is one, with the names of what is in it. */
   const describe = async (
     base: Pick<Loan, 'id' | 'source' | 'ledger'>,
-    reading: XoxnoReading,
+    reading: XoxnoReading | { readonly account: LendingAccount },
+    curve: LiquidationCurve | null = null,
   ): Promise<Loan[]> => {
     const { collateral, debt } = 'account' in reading ? reading.account.position : reading.holdings;
     const holdings = [...collateral, ...debt];
     if (holdings.length === 0) return [];
     const loan = { ...base, names: await namesOf(holdings.map(({ asset }) => asset)) };
-    return 'account' in reading
-      ? [{ ...loan, status: 'valued', ...reading.account }]
-      : [{ ...loan, status: 'unpriced', asset: reading.refused.asset, holdings: reading.holdings }];
+    if ('refused' in reading) {
+      const { refused, holdings: amounts } = reading;
+      return [{ ...loan, status: 'unpriced', asset: refused.asset, holdings: amounts }];
+    }
+    const liquidation =
+      curve && 'bonuses' in reading ? { ...curve, bonuses: reading.bonuses } : undefined;
+    return [{ ...loan, status: 'valued', ...reading.account, ...(liquidation && { liquidation }) }];
   };
 
   const readXoxno = async (accounts: readonly bigint[]): Promise<Loan[]> => {
-    const earlier = await Promise.all(
-      accounts.map((account) => readXoxnoBalances(lookUp, { controller, account })),
-    );
+    const [earlier, curves] = await Promise.all([
+      Promise.all(accounts.map((account) => readXoxnoBalances(lookUp, { controller, account }))),
+      Promise.all(
+        accounts.map(async (account) => {
+          const spoke = await readSpokeOf(lookUp, { controller, account });
+          return spoke === null ? null : curveOf(spoke);
+        }),
+      ),
+    ]);
     const { ledger, value } = await readTogether((view) =>
       readXoxnoAccounts(view, controller, accounts, earlier),
     );
@@ -105,7 +126,7 @@ export function createReader(
       value.map((reading, index) => {
         const account = String(accounts[index]);
         const source: Source = { protocol: 'xoxno', account };
-        return describe({ id: `xoxno-${account}`, source, ledger }, reading);
+        return describe({ id: `xoxno-${account}`, source, ledger }, reading, curves[index]);
       }),
     );
     return loans.flat();

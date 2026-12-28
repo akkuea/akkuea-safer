@@ -11,6 +11,7 @@ import {
   type Rounding,
 } from '@akkuea/safer-core';
 import { ContractError, decode, encode, type View } from '@akkuea/safer-soroban';
+import type { LiquidationCurve, LiquidationTerms } from './liquidation.ts';
 
 const { address, bool, i128, map, option, pair, struct, u32, u64, vec } = decode;
 
@@ -26,7 +27,10 @@ const marketKey = struct({ hub_id: u32, asset: address });
 export type MarketKey = ReturnType<typeof marketKey>;
 
 const accountPositions = pair(
-  map(marketKey, struct({ scaled_amount: i128, liquidation_threshold: u32 })),
+  map(
+    marketKey,
+    struct({ scaled_amount: i128, liquidation_threshold: u32, liquidation_bonus: u32 }),
+  ),
   map(marketKey, struct({ scaled_amount: i128 })),
 );
 const marketState = struct({
@@ -75,7 +79,10 @@ export async function readXoxnoAccountsOf(
 
 /** What an account holds, before any price: scaled balances by market. */
 export interface XoxnoBalances {
-  readonly supplied: readonly (readonly [MarketKey, { scaled: bigint; threshold: bigint }])[];
+  readonly supplied: readonly (readonly [
+    MarketKey,
+    { scaled: bigint; threshold: bigint; bonus: number },
+  ])[];
   readonly borrowed: readonly (readonly [MarketKey, { scaled: bigint }])[];
 }
 
@@ -97,7 +104,11 @@ export async function readXoxnoBalances(
   return {
     supplied: supplied.map(([key, held]) => [
       key,
-      { scaled: held.scaled_amount, threshold: BigInt(held.liquidation_threshold) },
+      {
+        scaled: held.scaled_amount,
+        threshold: BigInt(held.liquidation_threshold),
+        bonus: held.liquidation_bonus,
+      },
     ]),
     borrowed: borrowed.map(([key, owed]) => [key, { scaled: owed.scaled_amount }]),
   };
@@ -195,7 +206,7 @@ export function toHoldings({ supplied, borrowed }: XoxnoBalances, markets: Xoxno
 
 /** An account, or what it holds when the controller has no price for some of it. */
 export type XoxnoReading =
-  | { readonly account: LendingAccount }
+  | { readonly account: LendingAccount; readonly bonuses: LiquidationTerms['bonuses'] }
   | { readonly holdings: Holdings; readonly refused: PriceUnavailableError };
 
 /**
@@ -233,15 +244,61 @@ export async function readXoxnoAccounts(
   return all.map((balances, index) => {
     try {
       const account = toLendingAccount(balances, markets);
-      if (keysOf(balances).length === 0) return { account: { ...account, reportedHealth: null } };
+      const bonuses = Object.fromEntries(
+        balances.supplied.map(([key, { bonus }]) => [marketId(key), bonus]),
+      );
+      if (keysOf(balances).length === 0) {
+        return { account: { ...account, reportedHealth: null }, bonuses };
+      }
       const reportedHealth = healths[index] ?? null;
       if (reportedHealth instanceof ContractError) throw reportedHealth;
-      return { account: { ...account, reportedHealth } };
+      return { account: { ...account, reportedHealth }, bonuses };
     } catch (error) {
       if (!(error instanceof PriceUnavailableError)) throw error;
       return { holdings: toHoldings(balances, markets), refused: error };
     }
   });
+}
+
+/**
+ * The group of assets that an account was opened in, which XOXNO calls its spoke. `null` for an
+ * account that does not exist.
+ */
+export async function readSpokeOf(
+  view: View,
+  { controller, account }: XoxnoAccountId,
+): Promise<number | null> {
+  try {
+    const { spoke_id } = await view(
+      { contract: controller, method: 'get_account_attributes', args: [encode.u64(account)] },
+      struct({ spoke_id: u32 }),
+    );
+    return spoke_id;
+  } catch (error) {
+    if (error instanceof ContractError) return null;
+    throw error;
+  }
+}
+
+/** Reads how the accounts of a spoke are liquidated. */
+export async function readLiquidationCurve(
+  view: View,
+  controller: string,
+  spoke: number,
+): Promise<LiquidationCurve> {
+  const curve = await view(
+    { contract: controller, method: 'get_spoke', args: [encode.u32(spoke)] },
+    struct({
+      liquidation_target_hf_wad: i128,
+      hf_for_max_bonus_wad: i128,
+      liquidation_bonus_factor_bps: u32,
+    }),
+  );
+  return {
+    targetHealth: curve.liquidation_target_hf_wad,
+    lowestHealth: curve.hf_for_max_bonus_wad,
+    growth: curve.liquidation_bonus_factor_bps,
+  };
 }
 
 /** The controller refuses to say when an account is empty, or when it has no price for it. */

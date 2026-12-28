@@ -23,6 +23,7 @@ import {
   type Trigger,
 } from '../risk.ts';
 import { nameOf, protocolOf, siteOf, type Shown, type Trial } from '../state.ts';
+import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
 import { height, moveText, triggerPanel } from './overview.ts';
 import {
@@ -55,6 +56,10 @@ export function loanPage(shown: Shown, loan: ValuedLoan, trial: Trial): Html {
       ${roomPanel(shown, loan, list, chosen, trial.move, plan)}
       ${plan && planPanel(shown, loan, chosen, plan)}
     </div>
+    ${costPanel(shown, loan, chosen, {
+      share: (WAD * BigInt(trial.move)) / 1000n,
+      price: chosen ? priceAfter(loan, chosen, trial.move) : 0n,
+    })}
     ${triggerPanel(shown, [loan])} ${valuedHoldings(m, loan, shown.elapsed)}`;
 }
 

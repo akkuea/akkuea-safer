@@ -33,12 +33,26 @@ On Blend, they are all the borrowers we found: the 12 who still owed something a
 had moved anything lately in the Fixed v2.1 pool. They cover its three assets, XLM, USDC and EURC, with
 up to two collaterals and two debts. The lowest health was 1.18.
 
+## What a liquidation costs
+
+Safer also says what a liquidation would take. That is harder to compare, because the contracts only
+answer about a loan that can be liquidated now, and we found none on either network.
+
+- **Blend.** The Fixed v2.1 pool auctioned three loans from 20 to 28 December 2026. From each loan alone,
+  Safer names the share of the debt that the liquidator went for (45%, 45% and 44%) and the share of the
+  collateral that the contract put up for it, to six decimals. All three were taken 176 or 177 ledgers
+  later, some 15 minutes, for about 1% more than the debt that they paid. Price changes in those minutes
+  are not counted.
+- **XOXNO.** Nobody was liquidated in those days. The numbers come from the rules that the protocol
+  publishes, the settings that its contract reports, and eight cases of its own tests. No real
+  liquidation confirms them yet.
+
 ## What it does not show
 
 - **Every borrower on Blend.** A server only remembers recent events, so borrowers who have not moved
   for days are not in the sample.
 - **Blend v2.** Safer does not read it. [Why](decisions.md#9-only-blend-v21).
-- **A liquidation.** Nobody in the sample was under 1.
+- **A health factor under 1.** Nobody in the sample had one.
 - **Prices that the contract refuses.** None came up. Safer then gives no health factor, as the
   contract does, and only the unit tests cover it.
 

@@ -1,5 +1,7 @@
 export {
   marketId,
+  readLiquidationCurve,
+  readSpokeOf,
   readXoxnoAccount,
   readXoxnoAccounts,
   readXoxnoAccountsOf,

@@ -1,7 +1,8 @@
 # @akkuea/safer-web
 
-Shows how far a loan is from liquidation, what would move it, and what a repayment or a deposit would
-change. Read-only: it connects to no wallet and signs nothing. In English and Spanish.
+Shows how far a loan is from liquidation, what would move it, what a liquidation would cost, and what a
+repayment or a deposit would change. Read-only: it connects to no wallet and signs nothing. In English
+and Spanish.
 
 ```bash
 bun run web        # then open http://localhost:3000

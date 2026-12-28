@@ -34,6 +34,15 @@ export function recordedNetwork(): Transport & { calls: string[] } {
   const added = (contract: string, method: string): xdr.ScVal | null => {
     // One account, whose number is lost: 0.
     if (contract === positionTokens.mainnet) return u32(method === 'balance' ? 1 : 0);
+    if (method === 'get_account_attributes') return struct({ spoke_id: u32(1) });
+    // The first spoke on mainnet, on 28 December 2026.
+    if (method === 'get_spoke') {
+      return struct({
+        liquidation_target_hf_wad: encode.i128(1_150000000000000000n),
+        hf_for_max_bonus_wad: encode.i128(900000000000000000n),
+        liquidation_bonus_factor_bps: u32(1500),
+      });
+    }
     if (method === 'symbol') return encode.string(SYMBOLS[contract] ?? '');
     if (method === 'decimals' && contract === ORACLE) return u32(7);
     if (method === 'get_config') return struct({ oracle: address(ORACLE), status: u32(0) });

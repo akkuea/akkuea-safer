@@ -273,6 +273,28 @@ export const es: Messages = {
     allLoans: 'Los préstamos dibujados a la misma escala',
   },
 
+  cost: {
+    title: 'Cuánto te costaría una liquidación',
+    start: (name, price) => `Cuando empieza, con ${name} a ${price}.`,
+    past: (name, price) => `Si nadie la inicia hasta que ${name} está a ${price}.`,
+    now: 'Con los precios en uso ahora.',
+    evenly: 'Cuando empieza, si toda tu garantía pierde valor por igual.',
+    how: 'Alguien paga parte de tu deuda y se lleva garantía que vale más. Pierdes la diferencia.',
+    lose: 'Perderías',
+    upTo: 'Perderías hasta',
+    early: 'si alguien actúa pronto',
+    late: 'si nadie lo hace en 17 minutos',
+    share: (share) => `${share} de tu garantía`,
+    repaid: 'Deuda que pagan por ti',
+    taken: 'Garantía que se llevan',
+    of: (total) => `de ${total}`,
+    xoxno:
+      'Es lo máximo que se lleva una sola liquidación con ese precio. Puede llevarse menos, y puede haber otra si los precios se siguen moviendo. Sale de las reglas que publica XOXNO, porque todavía no hemos visto una real con la cual compararlo.',
+    blend:
+      'Blend subasta tu garantía, así que el costo depende de cuándo la tome alguien. Las tres subastas que vimos en diciembre de 2026 se tomaron a los 15 minutos y costaron cerca de 1% de la deuda que pagaron. Después de 17 minutos el costo sigue subiendo, y a los 33 se pierde toda la garantía ofrecida. Puede haber otra si los precios se siguen moviendo.',
+    under: 'Para entonces tu garantía no cubriría la deuda, y podrías perderla toda.',
+  },
+
   plan: {
     title: 'Planea un pago o un depósito',
     text: 'Mira qué cambia antes de hacerlo.',

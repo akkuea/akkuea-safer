@@ -90,3 +90,16 @@ one pool that the backstop of v2.1 lists.
 
 It costs whoever still owes on v2: Safer does not see that loan. The pages say so where it could
 mislead, on a search that finds nothing and under a list of loans, and send people to Blend.
+
+## 10. What a liquidation costs is the worst that the rules allow
+
+A liquidator chooses how much to take, and on Blend also when. So the page of a loan shows the largest
+liquidation that the contract would accept, at the price where it starts. That is what a liquidator
+wants too. Under it, the page says what could make it cost less or more.
+
+On Blend the cost of an auction grows from nothing to that figure in the last two of its first 17
+minutes. One number would mislead, so the page shows both ends: what it costs when somebody takes it as
+soon as it pays 1%, and what it costs when nobody does.
+
+It costs us a longer explanation than the rest of the page has. And the 1% comes from three auctions, so
+it needs another look once there are more.
