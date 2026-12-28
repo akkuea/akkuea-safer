@@ -108,12 +108,9 @@ export async function findBlendBorrowers(
   target: Target,
 ): Promise<BlendCandidate[]> {
   const candidates: BlendCandidate[] = [];
-  const { backstop } = target;
-  const rewarded = backstop
-    ? await snapshot(transport, (view) =>
-        view({ contract: backstop, method: 'reward_zone' }, decode.vec(decode.address)),
-      )
-    : { value: [] };
+  const rewarded = await snapshot(transport, (view) =>
+    view({ contract: target.backstop, method: 'reward_zone' }, decode.vec(decode.address)),
+  );
   const pools = new Set([...target.pools, ...rewarded.value]);
   for (const [number, address] of [...pools].entries()) {
     const users = await recentUsers(rpcUrl, address, target.limits);

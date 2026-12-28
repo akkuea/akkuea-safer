@@ -1,18 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  pools,
-  readBlendPool,
-  readBlendState,
-  type BlendState,
-  type Reserve,
-} from '@akkuea/safer-blend';
+import { pools, readBlendState, type BlendState, type Reserve } from '@akkuea/safer-blend';
 import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
 import { checkLimit, isHealthy, limitOf, take } from '../src/limit.ts';
 import { NOBODY } from '../src/anonymize.ts';
-import borrower from './fixtures/blend-borrower.json';
 import mainnet from './fixtures/blend-mainnet.json';
+import testnet from './fixtures/blend-testnet.json';
 
-const POOL = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+const POOL = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const USER = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
@@ -85,39 +79,52 @@ describe('checkLimit', () => {
     });
   });
 
-  test('predicts to one unit where a real pool stops, from what testnet answered', async () => {
-    const user = 'CAUQ2FTIJILV7YKDSCIXRGB5X5EUTPYGFRGXU6NWKN3CMGSLHQMG772M';
-    const [address] = pools.testnet;
-    const { value } = await snapshot(replay(borrower), async (view, ledger) => {
-      const pool = await readBlendPool(view, address);
-      return checkLimit(view, address, user, await readBlendState(view, ledger, pool, user));
-    });
-    expect(value).toMatchObject({ limit: 502731298n, atLimit: 'healthy', pastLimit: 'unhealthy' });
+  /** What `get_config` and `get_reserve_list` say, which the recordings leave out. */
+  const poolOf = (pool: string, oracle: string, assets: readonly string[]) => ({
+    pool,
+    oracle,
+    assets,
+    priceDecimals: 7,
+    borrowing: true,
+    supplying: true,
   });
-
-  test('does so on mainnet, where the pool takes no borrows and the user owes two assets', async () => {
-    const pool = {
-      pool: pools.mainnet[0],
-      oracle: 'CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS',
-      borrowing: false,
-      supplying: true,
-      priceDecimals: 7,
-      assets: [
+  const recorded = [
+    {
+      network: 'mainnet, for somebody who holds two assets and owes two',
+      recording: mainnet,
+      pool: poolOf(pools.mainnet[0], 'CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS', [
         'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA',
         'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75',
         'CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV',
-      ],
-    };
-    const { value } = await snapshot(replay(mainnet), async (view, ledger) =>
-      checkLimit(view, pool.pool, NOBODY, await readBlendState(view, ledger, pool, NOBODY)),
-    );
-    expect(value).toMatchObject({
-      action: 'withdraw',
-      limit: 58422920654n,
-      atLimit: 'healthy',
-      pastLimit: 'unhealthy',
-    });
-  });
+      ]),
+      limit: 5767177818n,
+    },
+    {
+      network: 'testnet, for somebody who owes a few units of bitcoin',
+      recording: testnet,
+      pool: poolOf(pools.testnet[0], 'CAZOKR2Y5E2OSWSIBRVZMJ47RUTQPIGVWSAQ2UISGAVC46XKPGDG5PKI', [
+        XLM,
+        'CAZAQB3D7KSLSNOSQKYD2V4JP5V2Y3B4RDJZRLBFCCIXDCTE3WHSY3UE',
+        'CAP5AMC2OHNVREO66DFIN6DHJMPOBAJ2KCDDIMFBR7WWJH5RZBFM3UEI',
+        'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU',
+      ]),
+      limit: 322n,
+    },
+  ];
+  test.each(recorded)(
+    'predicts to one unit where the pool stopped on $network',
+    async ({ recording, pool, limit }) => {
+      const { value } = await snapshot(replay(recording), async (view, ledger) =>
+        checkLimit(view, pool.pool, NOBODY, await readBlendState(view, ledger, pool, NOBODY)),
+      );
+      expect(value).toMatchObject({
+        action: 'borrow',
+        limit,
+        atLimit: 'healthy',
+        pastLimit: 'unhealthy',
+      });
+    },
+  );
 
   test('does not take a refusal for another reason as an answer about health', async () => {
     // The borrow is refused for the pool's use, and the withdrawal for a reason it does not give.

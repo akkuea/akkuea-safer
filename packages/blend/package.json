@@ -2,7 +2,7 @@
   "name": "@akkuea/safer-blend",
   "version": "0.0.0",
   "private": true,
-  "description": "Reads a borrower on a Blend v2 pool.",
+  "description": "Reads a borrower on a Blend v2.1 pool.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": "./src/index.ts",

@@ -129,6 +129,33 @@ test('no text is left in the other language', () => {
   expect(same).toEqual([]);
 });
 
+describe.each([
+  ['en', 'We only read Blend v2.1'],
+  ['es', 'Solo leemos Blend v2.1'],
+] as const)('in %s, a borrower on Blend v2 is told to look there', (language, only) => {
+  const blend = 'href="https://mainnet.blend.capital/dashboard/"';
+
+  test('when the search finds nothing', () => {
+    const none = ready({ network: 'mainnet', loans: [], leftOut: 0 }, '1');
+    const { text } = page({
+      ...stateAt({ page: 'overview', of: '1' }, { reading: none }),
+      language,
+    });
+    expect(text).toContain(only);
+    expect(text).toContain(blend);
+  });
+
+  test('when it finds other loans', () => {
+    const some = ready(exampleLookup(NOW), '1');
+    const { text } = page({
+      ...stateAt({ page: 'overview', of: '1' }, { reading: some }),
+      language,
+    });
+    expect(text).toContain(only);
+    expect(text).toContain(blend);
+  });
+});
+
 describe('a loan', () => {
   test('says how far it is, what moves it and what to do', () => {
     const text = words(example('one'));

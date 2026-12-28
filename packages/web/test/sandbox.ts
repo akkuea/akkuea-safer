@@ -57,6 +57,10 @@ export function hardCases(closedAt: number): Record<string, Loan> {
       source: { protocol: 'xoxno', account: '8' },
       names: { ...middle.names, EURC: 'xSolvBTC-SolvBTC LP' },
     },
+    paused: as('9', {
+      id: 'blend-paused',
+      source: { protocol: 'blend', pool: '', name: 'Paused', borrowing: false, supplying: true },
+    }),
   };
 }
 

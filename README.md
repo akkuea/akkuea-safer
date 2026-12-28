@@ -2,7 +2,7 @@
 
 Shows people who borrow on Stellar how close they are to liquidation, and what would move them away
 from it. It reads [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
-[Blend v2](https://github.com/blend-capital/blend-contracts-v2), straight from their contracts.
+[Blend v2.1](https://docs.blend.capital), straight from their contracts.
 
 > Early development. Read-only, not released, not audited.
 
@@ -28,7 +28,7 @@ Any one of these brings health to 1.50
   add 4,284.4466 XLM
 ```
 
-That is a real account on testnet. On all 62 positions compared so far, 22 of them on mainnet, Safer
+That is a real account on testnet. On all 72 positions compared so far, 32 of them on mainnet, Safer
 reached the same answer as the contracts.
 [How we know, and what it does not prove](docs/verification.md).
 

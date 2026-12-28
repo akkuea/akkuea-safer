@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import { decode, DecodeError, type Decoder } from '../src/index.ts';
 
-const CONTRACT = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+const CONTRACT = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 const u32 = (value: number) => xdr.ScVal.scvU32(value);
 const i128 = (value: bigint) => nativeToScVal(value, { type: 'i128' });
 const structure = (fields: Record<string, xdr.ScVal>) =>

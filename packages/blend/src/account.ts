@@ -12,7 +12,7 @@ import { readBlendPool, readBlendState, toTokens, type BlendState, type Reserve 
 const FACTOR = 10n ** 7n;
 
 export interface BlendAccountId {
-  /** A Blend v2 pool. */
+  /** A Blend v2.1 pool. */
   readonly pool: string;
   readonly user: string;
 }

@@ -12,7 +12,7 @@ import {
   type View,
 } from '../src/index.ts';
 
-const CONTRACT = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+const CONTRACT = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 const call = { contract: CONTRACT, method: 'value' };
 
 /** A network that answers each call with the ledger it is on, and moves to the next on demand. */

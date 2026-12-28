@@ -5,37 +5,39 @@ is compared with the contracts themselves, on positions that somebody really hol
 
 ## Results
 
-Two protocols, two networks, 25 December 2026. Every comparison that could be made came out equal.
+Two protocols, two networks: XOXNO on 25 December 2026 and Blend v2.1 on 28 December. Every comparison
+that could be made came out equal.
 
 | Network | Protocol | Positions | Equal | Ledgers              |
 | ------- | -------- | --------- | ----- | -------------------- |
 | mainnet | XOXNO    | 20        | 20    | 66183387 to 66183407 |
-| mainnet | Blend    | 2         | 2     | 66183686 to 66183687 |
+| mainnet | Blend    | 12        | 12    | 66237390 to 66237396 |
 | testnet | XOXNO    | 20        | 20    | 6436250 to 6436270   |
-| testnet | Blend    | 20        | 20    | 6436271 to 6436273   |
+| testnet | Blend    | 20        | 20    | 6490966 to 6490970   |
 
 - **XOXNO** publishes a health factor. Ours has to equal it in all 18 decimals.
 - **Blend** publishes none. But it refuses to let out anything that would leave health under
   1.0000100, so the most that it lets out gives its arithmetic away. We predict that amount, and ask
   the pool about it and about one token unit more. For one borrower on mainnet we predicted
-  5842.2920654 XLM. The pool allowed exactly that, and refused 5842.2920655.
+  576.7177818 USDC. The pool allowed exactly that, and refused 576.7177819.
 
 The questions to Blend are simulations. Nothing is signed or submitted.
 
 ## What the mainnet sample covers
 
-Half of the positions are the closest to liquidation that the tool found. The other half are the most
-varied. On XOXNO that meant eight groups of assets with their own risk settings, up to five
-collaterals and three debts in one account, shares of liquidity pools, tokenized bonds, gold and
-bitcoin. The lowest health was 1.14.
+On XOXNO, half of the positions are the closest to liquidation that the tool found. The other half are
+the most varied. That meant eight groups of assets with their own risk settings, up to five collaterals
+and three debts in one account, shares of liquidity pools, tokenized bonds, gold and bitcoin. The lowest health was 1.14.
+
+On Blend, they are all the borrowers we found: the 12 who still owed something among the 58 users who
+had moved anything lately in the Fixed v2.1 pool. They cover its three assets, XLM, USDC and EURC, with
+up to two collaterals and two debts. The lowest health was 1.18.
 
 ## What it does not show
 
-- **Much of Blend on mainnet.** Its two main pools were on ice, which means that nobody could borrow
-  from them. Only two of the users who had moved anything lately still owed something, and those are
-  the two in the table. Between them they cover all three assets of the largest pool, with up to three
-  collaterals and two debts. Borrowers who have not moved for days are not in the sample: a server
-  only remembers recent events.
+- **Every borrower on Blend.** A server only remembers recent events, so borrowers who have not moved
+  for days are not in the sample.
+- **Blend v2.** Safer does not read it. [Why](decisions.md#9-only-blend-v21).
 - **A liquidation.** Nobody in the sample was under 1.
 - **Prices that the contract refuses.** None came up. Safer then gives no health factor, as the
   contract does, and only the unit tests cover it.

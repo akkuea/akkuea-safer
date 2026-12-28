@@ -4,7 +4,7 @@ import { html, trusted, type Child, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
 import { levelOf, triggers } from '../risk.ts';
 import { EXAMPLE, hrefOf, subjectOf, type Route } from '../route.ts';
-import { messagesOf, shownOf, titleOf, type Shown, type State } from '../state.ts';
+import { BLEND, messagesOf, shownOf, titleOf, type Shown, type State } from '../state.ts';
 import { home, lookUpForm, reasons } from './home.ts';
 import { loanPage, unpricedPage } from './loan.ts';
 import { method } from './method.ts';
@@ -228,8 +228,7 @@ function failed(state: State, failure: Failure): Html {
             <button type="button" class="button main" data-action="read-again">
               ${icon('again')} ${t.again}
             </button>
-            ${outLink('https://xoxno.com/', 'XOXNO')}
-            ${outLink('https://mainnet.blend.capital/dashboard/', 'Blend')}
+            ${outLink('https://xoxno.com/', 'XOXNO')} ${outLink(BLEND, 'Blend')}
           </div>`
     }
   </div>`;
@@ -241,6 +240,8 @@ function nothing(state: State): Html {
   return html`<div class="wrap page-title">
     <h1 tabindex="-1">${m.nothing.title}</h1>
     <p class="lead">${m.nothing.lead}</p>
-    ${list} ${lookUpForm(m, state.search)}
+    ${list}
+    <div class="buttons">${outLink(BLEND, m.nothing.openBlend)}</div>
+    ${lookUpForm(m, state.search)}
   </div>`;
 }

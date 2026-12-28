@@ -14,8 +14,8 @@ import {
   type Trigger,
 } from '../risk.ts';
 import { hrefOf } from '../route.ts';
-import { nameOf, protocolOf, titleOf, type Shown } from '../state.ts';
-import { drawing, figures, levelTag, panel } from './parts.ts';
+import { BLEND, nameOf, protocolOf, titleOf, type Shown } from '../state.ts';
+import { drawing, figures, levelTag, notice, panel } from './parts.ts';
 
 const isValued = (loan: Loan): loan is ValuedLoan => loan.status === 'valued';
 
@@ -35,44 +35,47 @@ export function overview(shown: Shown): Html {
   const unpriced = lookup.loans.filter((loan) => !isValued(loan));
   const drawn = valued.filter((loan) => levelOf(loan) !== 'none');
   return html`${headline(shown, valued)} ${valued.length > 0 && sums(shown, valued)}
-    ${unpriced.length > 0 && html`<p class="small soft">${t.unpricedToo}</p>`}
-    ${
-      drawn.length > 0 &&
-      html`<div class="two">
-        ${panel(
-          t.drawing,
-          t.drawingText,
-          html`<div>
-              ${drawing(
-                {
-                  kind: 'loans',
-                  alt: m.drawing.allLoans,
-                  stacks: drawn.map((loan) => ({
-                    now: roomHeight(loan),
-                    dim: levelOf(loan) === 'unsure',
-                  })),
-                },
-                'loans',
+  ${unpriced.length > 0 && html`<p class="small soft">${t.unpricedToo}</p>`}
+  ${
+    drawn.length > 0 &&
+    html`<div class="two">
+      ${panel(
+        t.drawing,
+        t.drawingText,
+        html`<div>
+            ${drawing(
+              {
+                kind: 'loans',
+                alt: m.drawing.allLoans,
+                stacks: drawn.map((loan) => ({
+                  now: roomHeight(loan),
+                  dim: levelOf(loan) === 'unsure',
+                })),
+              },
+              'loans',
+            )}
+            <div class="captions">
+              ${drawn.map(
+                (loan) =>
+                  html`<a href="${hrefTo(shown, loan)}"
+                    ><b class="number">${roomText(shown, loan)}</b
+                    ><span class="tiny soft">${titleOf(shown, loan)}</span></a
+                  >`,
               )}
-              <div class="captions">
-                ${drawn.map(
-                  (loan) =>
-                    html`<a href="${hrefTo(shown, loan)}"
-                      ><b class="number">${roomText(shown, loan)}</b
-                      ><span class="tiny soft">${titleOf(shown, loan)}</span></a
-                    >`,
-                )}
-              </div>
             </div>
-            <p class="tiny soft">${t.separate}</p>`,
-        )}
-        ${triggerPanel(shown, drawn)}
-      </div>`
-    }
-    ${table(shown, valued, unpriced)}
-    <p class="small soft">
-      ${lookup.leftOut > 0 && html`${t.leftOut(lookup.leftOut)} `}${t.pools}
-    </p>`;
+          </div>
+          <p class="tiny soft">${t.separate}</p>`,
+      )}
+      ${triggerPanel(shown, drawn)}
+    </div>`
+  }
+  ${table(shown, valued, unpriced)}
+  ${lookup.leftOut > 0 && html`<p class="small soft">${t.leftOut(lookup.leftOut)}</p>`}
+  ${notice(
+    t.onlyTitle,
+    html`${t.onlyText}
+      <a href="${BLEND}" rel="noopener noreferrer" target="_blank">${m.nothing.openBlend}</a>`,
+  )}`;
 }
 
 const hrefTo = ({ of }: Shown, { id }: Loan) => hrefOf({ page: 'loan', of, loan: id });

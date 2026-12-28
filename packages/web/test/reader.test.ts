@@ -12,12 +12,12 @@ test('finds the loans of an address in both protocols, as they were on mainnet',
   expect(loans.map(({ id, source }) => [id, source])).toEqual([
     ['xoxno-0', { protocol: 'xoxno', account: '0' }],
     [
-      'blend-CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD',
+      'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO',
       {
         protocol: 'blend',
-        pool: 'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD',
-        name: 'FixedV2',
-        borrowing: false,
+        pool: 'CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO',
+        name: 'Fixed v2.1',
+        borrowing: true,
         supplying: true,
       },
     ],

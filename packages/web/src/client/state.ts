@@ -83,12 +83,15 @@ export function titleOf({ m, lookup, isExample }: Shown, loan: Loan): string {
 export const protocolOf = ({ source }: Loan): string =>
   source.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
 
+/** Blend's own page. It also shows the loans that Safer does not read, such as those of v2. */
+export const BLEND = 'https://mainnet.blend.capital/dashboard/';
+
 /** Where to act on a loan, for the networks whose pages we know. */
 export function siteOf({ lookup }: Shown, { source }: Loan): string | null {
   if (lookup.network !== 'mainnet') return null;
   return source.protocol === 'xoxno'
     ? 'https://xoxno.com/'
-    : `https://mainnet.blend.capital/dashboard/${source.pool === '' ? '' : `?poolId=${source.pool}`}`;
+    : `${BLEND}${source.pool === '' ? '' : `?poolId=${source.pool}`}`;
 }
 
 export const nameOf = ({ names }: Loan, asset: string): string => names[asset] ?? asset;

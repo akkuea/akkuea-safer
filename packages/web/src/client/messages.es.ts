@@ -52,7 +52,7 @@ export const es: Messages = {
     demo: 'Un préstamo inventado. Cada capa es una caída de 5% en el precio. Muévelo y las capas de arriba se desprenden.',
     demoAlt: (room) => `Un préstamo inventado con ${room} de margen sobre la liquidación`,
     steps: 'De una dirección a una decisión',
-    lookUp: 'Pega una dirección. Buscamos sus préstamos en XOXNO y Blend.',
+    lookUp: 'Pega una dirección. Buscamos sus préstamos en XOXNO y Blend v2.1.',
     test: 'Prueba',
     testText: 'Mueve un precio o varios, y mira qué préstamo cae primero.',
     plan: 'Planea',
@@ -63,7 +63,7 @@ export const es: Messages = {
     compared: 'Comparado con los propios contratos',
     comparedMainnet: 'Préstamos en mainnet que coinciden',
     comparedTestnet: 'Préstamos de prueba que coinciden',
-    comparedOn: '25 de diciembre de 2026',
+    comparedOn: '25 y 28 de diciembre de 2026',
     comparedText:
       'Coincidir un día es evidencia, no una garantía. Los protocolos cambian sus reglas.',
     seeMethod: 'Ver el método',
@@ -98,7 +98,7 @@ export const es: Messages = {
       prices:
         'Rechaza precios de más de 24 horas, así que uno puede tener horas y seguir contando.',
       newLoans:
-        'Pausados en sus pools principales el 25 de diciembre de 2026. Pagar y agregar garantía seguía funcionando.',
+        'Abiertos el 28 de diciembre de 2026. Si algún día se pausan, la página de tu préstamo lo dice.',
     },
   },
 
@@ -164,10 +164,11 @@ export const es: Messages = {
       ['Un error al escribir', 'Revisa la dirección o el número.'],
       ['Un préstamo cerrado', 'XOXNO elimina una cuenta cuando queda vacía.'],
       [
-        'Un pool de Blend que todavía no leemos',
-        'Leemos dos pools, FixedV2 y YieldBloxV2. El préstamo puede existir y estar en riesgo, así que mira también en Blend.',
+        'Un préstamo en Blend v2',
+        'Solo leemos Blend v2.1, en su pool Fixed v2.1. Si tu préstamo es de la v2 o está en otro pool, revísalo en Blend: puede estar en riesgo.',
       ],
     ],
+    openBlend: 'Abrir Blend',
   },
 
   overview: {
@@ -200,8 +201,9 @@ export const es: Messages = {
       health: 'Salud',
       debt: 'Deuda',
     },
-    pools:
-      'En Blend leemos dos pools, FixedV2 y YieldBloxV2. Un préstamo en otro pool no aparece aquí.',
+    onlyTitle: 'Solo leemos Blend v2.1',
+    onlyText:
+      'Un préstamo en Blend v2, o en un pool que no sea Fixed v2.1, no aparece aquí. Si tienes uno, revísalo en Blend.',
     leftOut: (count) =>
       `Esta dirección tiene ${count} cuentas más de XOXNO que no leímos. Consúltalas por su número.`,
     unpricedToo:

@@ -64,7 +64,7 @@ const en = {
     demo: 'An invented loan. Each layer is a 5% fall in price. Move it and the layers above slip away.',
     demoAlt: (room: string) => `An invented loan with ${room} of room above liquidation`,
     steps: 'From an address to a decision',
-    lookUp: 'Paste an address. We find its loans on XOXNO and Blend.',
+    lookUp: 'Paste an address. We find its loans on XOXNO and Blend v2.1.',
     test: 'Test',
     testText: 'Move one price or several, and see which loan falls first.',
     plan: 'Plan',
@@ -75,7 +75,7 @@ const en = {
     compared: 'Compared with the contracts themselves',
     comparedMainnet: 'Mainnet loans that matched',
     comparedTestnet: 'Test network loans that matched',
-    comparedOn: '25 December 2026',
+    comparedOn: '25 and 28 December 2026',
     comparedText: 'A match on one day is evidence, not a guarantee. Protocols change their rules.',
     seeMethod: 'See the method',
     limits: 'What Safer will not do',
@@ -111,8 +111,7 @@ const en = {
       health: 'Not published. We calculate it with the same steps as its contract.',
       prices:
         'It refuses any price older than 24 hours, so a price can be hours old and still count.',
-      newLoans:
-        'Paused in its main pools on 25 December 2026. Repaying and adding collateral still worked.',
+      newLoans: 'Open on 28 December 2026. If they are ever paused, the page of your loan says so.',
     },
   },
 
@@ -178,10 +177,11 @@ const en = {
       ['A typing mistake', 'Check the address or the number.'],
       ['A closed loan', 'XOXNO removes an account once it is empty.'],
       [
-        'A Blend pool we do not read yet',
-        'We read two pools, FixedV2 and YieldBloxV2. The loan may exist and be at risk, so look in Blend too.',
+        'A loan on Blend v2',
+        'We only read Blend v2.1, in its Fixed v2.1 pool. If your loan is on v2 or in another pool, check it on Blend: it may be at risk.',
       ],
     ],
+    openBlend: 'Open Blend',
   },
 
   overview: {
@@ -215,8 +215,9 @@ const en = {
       health: 'Health',
       debt: 'Debt',
     },
-    pools:
-      'On Blend we read two pools, FixedV2 and YieldBloxV2. A loan in any other pool does not appear here.',
+    onlyTitle: 'We only read Blend v2.1',
+    onlyText:
+      'A loan on Blend v2, or in any pool other than Fixed v2.1, does not appear here. If you have one, check it on Blend.',
     leftOut: (count: number) =>
       `This address has ${count} more XOXNO accounts that we did not read. Look them up by number.`,
     unpricedToo:

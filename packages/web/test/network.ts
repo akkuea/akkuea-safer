@@ -7,7 +7,6 @@ import xoxno from '../../xoxno/test/fixtures/xoxno-mainnet.json';
 /** Whoever really holds the recorded positions, the recordings call them this. */
 export const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
-const FIXED_POOL = 'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD';
 const ORACLE = 'CCVTVW2CVA7JLH4ROQGP3CU4T3EXVCK66AZGSM4MUQPXAI4QHCZPOATS';
 const XLM = 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA';
 const USDC = 'CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75';
@@ -22,7 +21,6 @@ const SYMBOLS: Readonly<Record<string, string>> = {
 };
 
 const { address, struct, u32, vec } = encode;
-const empty = xdr.ScVal.scvMap([]);
 
 /**
  * Two positions as they were on mainnet, under one address. The recordings hold what the protocols
@@ -38,11 +36,8 @@ export function recordedNetwork(): Transport & { calls: string[] } {
     if (contract === positionTokens.mainnet) return u32(method === 'balance' ? 1 : 0);
     if (method === 'symbol') return encode.string(SYMBOLS[contract] ?? '');
     if (method === 'decimals' && contract === ORACLE) return u32(7);
-    if (method === 'get_config') return struct({ oracle: address(ORACLE), status: u32(3) });
+    if (method === 'get_config') return struct({ oracle: address(ORACLE), status: u32(0) });
     if (method === 'get_reserve_list') return vec([address(XLM), address(USDC), address(EURC)]);
-    if (method === 'get_positions' && contract !== FIXED_POOL) {
-      return struct({ collateral: empty, liabilities: empty });
-    }
     return null;
   };
 

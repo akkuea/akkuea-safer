@@ -57,7 +57,7 @@ export function inventedLoan(
 
 /** Three loans that nobody has, to show what the pages do. */
 export function exampleLookup(closedAt: number): Lookup {
-  const blend = { protocol: 'blend', pool: '', borrowing: false, supplying: true } as const;
+  const blend = { protocol: 'blend', pool: '', borrowing: true, supplying: true } as const;
   return {
     network: 'mainnet',
     leftOut: 0,
@@ -78,7 +78,7 @@ export function exampleLookup(closedAt: number): Lookup {
       ),
       inventedLoan(
         'three',
-        { ...blend, name: 'FixedV2' },
+        { ...blend, name: 'Fixed v2.1' },
         closedAt,
         [
           { asset: 'XLM', amount: '42000', weight: '0.75', age: 3 },

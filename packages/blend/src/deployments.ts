@@ -1,15 +1,21 @@
-/** Pools listed in blend-capital/blend-utils. The first of each network is the main one. */
+/**
+ * Pools of Blend v2.1. It runs the contracts of v2 with a new backstop, and nobody can borrow from
+ * the main pools of v2 any more, so those are left out. The backstop of each network lists its pools
+ * as `reward_zone`.
+ */
 export const pools = {
-  testnet: ['CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF'],
-  mainnet: [
-    'CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD',
-    'CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS',
-  ],
+  testnet: ['CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q'],
+  mainnet: ['CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO'],
 } as const;
 
-/** What that list calls them. */
+/** What Blend calls them. */
 export const poolNames: Readonly<Record<string, string>> = {
-  CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF: 'TestnetV2',
-  CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD: 'FixedV2',
-  CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS: 'YieldBloxV2',
+  CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q: 'Testnet v2.1',
+  CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO: 'Fixed v2.1',
 };
+
+/** The insurance of v2.1, from docs.blend.capital and from the settings of Blend's own app. */
+export const backstops = {
+  testnet: 'CBGSFY6NR5TSCQJH5EGVMCFTHLZBCAO7YPIW426WSD46V3TESPA3U6DI',
+  mainnet: 'CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ',
+} as const;

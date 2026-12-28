@@ -4,7 +4,7 @@ import { frozenNetwork } from '@akkuea/safer-soroban/testing';
 import { anonymize, NO_ACCOUNT, NOBODY } from '../src/anonymize.ts';
 
 const CONTRACT = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
-const HOLDER = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+const HOLDER = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 
 test.each([
   ['an address', HOLDER, encode.address(HOLDER), encode.address(NOBODY)],

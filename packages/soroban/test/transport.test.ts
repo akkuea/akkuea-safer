@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { Networks, SorobanDataBuilder, xdr } from '@stellar/stellar-sdk';
 import { ContractError, rpcTransport, type Transport } from '../src/index.ts';
 
-const CONTRACT = 'CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF';
+const CONTRACT = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 
 /** A local stand-in for a Stellar RPC server, so the request and the parsing are the real ones. */
 let server: ReturnType<typeof Bun.serve>;
@@ -53,7 +53,7 @@ test("carries the contract's error number", async () => {
     .catch((reason: unknown) => reason);
   expect(error).toBeInstanceOf(ContractError);
   expect(error).toMatchObject({ code: 1205, ledger: 42 });
-  expect(String(error)).toContain('submit on CCEBVDYM');
+  expect(String(error)).toContain('submit on CB3447A4');
 });
 
 test('has no error number for a failure of the host', async () => {

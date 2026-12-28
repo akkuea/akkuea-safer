@@ -84,7 +84,7 @@ export function home(state: State): Html {
         <h2>${t.compared}</h2>
         <div class="column">
           ${figures([
-            [t.comparedMainnet, '22 / 22', t.comparedOn],
+            [t.comparedMainnet, '32 / 32', t.comparedOn],
             [t.comparedTestnet, '40 / 40', t.comparedOn],
           ])}
           <p class="soft">
@@ -145,7 +145,7 @@ export function protocols({ protocols: t }: Messages): Html {
       ])}
     </section>
     <section class="panel">
-      <h3>Blend</h3>
+      <h3>Blend v2.1</h3>
       ${facts([
         [t.health, t.blend.health],
         [t.prices, t.blend.prices],

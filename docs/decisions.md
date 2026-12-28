@@ -78,3 +78,15 @@ Bun builds the function and Node.js runs it, because Bun on Vercel is a beta.
 It costs us one queue for the RPC server. Each instance of the function has its own, so when many people
 come at once they can ask for more than we planned. The RPC server then says no, and we wait and ask
 again.
+
+## 9. Only Blend v2.1
+
+Blend v2.1 runs the same pool contract as v2, down to the hash of its code, with a new backstop. On 28
+December 2026 its Fixed v2.1 pool was lending and held nearly all of Blend's debt. The main pools of v2
+took no new loans.
+
+Reading v2 as well would cost requests on every lookup, for pools that only shrink. So Safer reads the
+one pool that the backstop of v2.1 lists.
+
+It costs whoever still owes on v2: Safer does not see that loan. The pages say so where it could
+mislead, on a search that finds nothing and under a list of loans, and send people to Blend.

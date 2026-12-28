@@ -35,7 +35,7 @@ const server = Bun.serve({
   fetch: createApp({ read, assets: await buildAssets() }),
 });
 
-const blend = 'blend-CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD';
+const blend = 'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
 const screens: readonly (readonly [name: string, hash: string])[] = [
   ['start', '#/'],
   ['method', '#/method'],
@@ -55,6 +55,7 @@ const screens: readonly (readonly [name: string, hash: string])[] = [
   ['dollars-overview', '#/at/7'],
   ['long-name', '#/at/8/xoxno-8'],
   ['long-name-overview', '#/at/8'],
+  ['paused', '#/at/9/blend-paused'],
   ['nothing', '#/at/20'],
   ['unreachable', '#/at/21'],
   ['reading', '#/at/22'],
