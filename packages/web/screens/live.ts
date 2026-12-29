@@ -27,6 +27,8 @@ const links = () =>
     `[...document.querySelectorAll('a[href*="/testnet/tx/"]')].map((a) => a.href).join('\\n')`,
   );
 const picture = async (name: string) => {
+  // The bar of a safety net takes a moment to reach its place.
+  await Bun.sleep(700);
   await Bun.write(`${OUT}/live-${name}.jpg`, await page.picture());
 };
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
