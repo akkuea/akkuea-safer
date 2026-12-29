@@ -37,25 +37,25 @@ browser](../../docs/decisions.md#6-our-server-reads-the-network-not-the-browser)
 
 All of them are optional.
 
-| Variable               | What it does                              | Without it                 |
-| ---------------------- | ----------------------------------------- | -------------------------- |
-| `SAFER_NETWORK`        | `mainnet` or `testnet`                    | `mainnet`                  |
-| `SAFER_RPC_URL`        | The Stellar RPC server to ask             | A public one               |
-| `SAFER_RPC_PER_SECOND` | The most requests to send it every second | What the public one allows |
-| `PORT`, `HOST`         | Where to listen                           | 3000, only this computer   |
+| Variable               | What it does                                                           | Without it                          |
+| ---------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
+| `SAFER_NETWORK`        | `mainnet` or `testnet`                                                 | `mainnet`                           |
+| `SAFER_RPC_URL`        | A Stellar RPC server to ask first                                      | [Public ones](../../docs/rpc.md)    |
+| `SAFER_RPC_PER_SECOND` | The most requests to send the first server every second                | 10 for yours, 20 for the public one |
+| `SAFER_RPC_BACKUPS`    | `public` asks the public servers when yours fails, and `none` does not | `public`                            |
+| `PORT`, `HOST`         | Where to listen                                                        | 3000, only this computer            |
 
-The address of an RPC server can hold a key. Only our server sees it.
+The address of an RPC server can hold a key. Only our server sees it, and it never writes it to a log.
 
 ## How long it takes
 
-Every value of a loan has to come from one ledger, which lasts about five seconds, so the public server
-sets the pace. On mainnet, on December 25, 2026:
+Every value of a loan has to come from one ledger, which lasts about five seconds, so the public servers
+set the pace. On mainnet, on December 29, 2026:
 
-| Looked up                              | Took                                                        |
-| -------------------------------------- | ----------------------------------------------------------- |
-| One loan                               | 3 to 6 s                                                    |
-| An address with ten accounts on XOXNO  | 27 s                                                        |
-| The same address, on a slower occasion | Over 45 s, so the page said that it could not reach Stellar |
+| Looked up                             | Took     |
+| ------------------------------------- | -------- |
+| One loan                              | 1 to 2 s |
+| An address with ten accounts on XOXNO | 7 s      |
 
 It reads the first ten accounts of an address and says how many it left out.
 
@@ -90,8 +90,9 @@ The first time, in this order:
    first deployment is open to anyone who has its address. Later, one switch in the project opens it.
 2. Import the repository. The Vercel app for GitHub needs access to it, and whoever writes the commits
    has to be in the team, with GitHub connected to their account.
-3. Set `SAFER_RPC_URL`, marked as sensitive, and `SAFER_RPC_PER_SECOND`, below what the server allows. The
-   limit is for one instance, and Vercel starts more when many people come at once.
+3. Nothing else is needed to read the network. With an RPC server of our own, set `SAFER_RPC_URL`, marked
+   as sensitive, and `SAFER_RPC_PER_SECOND`, below what the server allows. The limit is for one instance,
+   and Vercel starts more when many people come at once.
 4. In the project's firewall, limit how often one IP address can ask `/api/loans`.
 
 After that, every push to `main` goes out by itself.
@@ -102,10 +103,10 @@ A lookup takes 10 to 25 requests to the RPC server, and up to 110 for an address
 
 It only runs on your own computer today. These come first:
 
-- [ ] An RPC server of our own or a paid one. The public one allows a few requests a second, shared by
-      every visitor, and it fails now and then.
+- [x] RPC servers that take the visitors of a launch. [Four public ones](../../docs/rpc.md), one behind
+      the other. A server with a key can go in front of them if many people come.
 - [ ] A domain.
 - [ ] Terms and a privacy notice, reviewed by a lawyer. The notice has to name whoever hosts the app and
-      whoever runs the RPC server, because both take part in a lookup.
+      whoever runs the RPC servers, because all of them take part in a lookup.
 - [ ] A way to know that it is failing, without keeping the addresses that people look up.
 - [ ] Permission to use the names of XOXNO and Blend the way the pages do.

@@ -76,8 +76,7 @@ another host would need only a small entry like `packages/web/vercel/function.ts
 Bun builds the function and Node.js runs it, because Bun on Vercel is a beta.
 
 It costs us one queue for the RPC server. Each instance of the function has its own, so when many people
-come at once they can ask for more than we planned. The RPC server then says no, and we wait and ask
-again.
+come at once they can ask for more than we planned. The RPC server then says no, and we ask the next one.
 
 ## 9. Only Blend v2.1
 
@@ -103,3 +102,16 @@ soon as it pays 1%, and what it costs when nobody does.
 
 It costs us a longer explanation than the rest of the page has. And the 1% comes from three auctions, so
 it needs another look once there are more.
+
+## 11. Several public servers, in order
+
+Safer asks one public RPC server, and the next one when that is out of reach, busy, slow or behind. The
+one that failed rests for ten seconds, and twice as long each time that it fails again. None of them needs
+an account. [What each one takes](rpc.md) decided the order.
+
+A loan can start on one server and finish on another. No numbers from different moments mix, because every
+answer says which ledger it is about, and `snapshot` starts over unless all of them agree.
+
+It costs privacy and promises. Up to four operators, instead of one, can see which addresses Safer asks
+about, though not who asked. And nobody owes us an answer. If many people come, a server with a key goes in
+front, in `SAFER_RPC_URL`, and the public ones stay behind it.

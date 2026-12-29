@@ -230,7 +230,7 @@ async function compareAnswers(): Promise<void> {
 /** Reads real loans while the first server dies partway. XOXNO's own health factor is the judge. */
 async function breakOff(): Promise<void> {
   const [first, ...others] = networks.mainnet.servers;
-  for (const after of [0, 3, 9, 14]) {
+  for (const after of [0, 2, 4, 6]) {
     let asked = 0;
     const real = rpcTransport({ ...first, networkPassphrase: networks.mainnet.passphrase });
     const cut = <T>(answer: () => Promise<T>) =>

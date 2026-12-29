@@ -29,12 +29,12 @@ export const publicServers = {
   sorobanRpc: {
     name: 'SorobanRPC',
     url: 'https://mainnet.sorobanrpc.com',
-    limits: { perSecond: 5, atOnce: 8 },
+    limits: { perSecond: 4, atOnce: 8 },
   },
   lightsail: {
     name: 'Lightsail',
     url: 'https://rpc.lightsail.network/',
-    limits: { perSecond: 5, atOnce: 8 },
+    limits: { perSecond: 4, atOnce: 8 },
   },
 } as const satisfies Record<string, Server>;
 

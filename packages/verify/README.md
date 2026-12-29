@@ -7,6 +7,7 @@ Compares Safer's numbers with the contracts' own, on positions that somebody rea
 bun run verify                                  # testnet
 bun run verify --network mainnet --only blend   # one protocol
 bun run verify:web --network mainnet            # does the web app find them?
+bun run verify:rpc                              # how much do the public servers take?
 ```
 
 - **It picks the hard ones.** It looks at many positions, then compares those closest to liquidation

@@ -67,6 +67,7 @@ Neither asks for a key, and neither can sign anything.
 
 - [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Risks](docs/risks.md): what can go wrong for a user
+- [Servers](docs/rpc.md): which ones we ask, how much they take, and what happens when one fails
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 Licensed under [Apache-2.0](LICENSE).
