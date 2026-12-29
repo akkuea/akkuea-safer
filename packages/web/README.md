@@ -88,7 +88,7 @@ bun run screens:live
 ```
 
 Does the whole path in a real browser on the real testnet: it opens a loan on XOXNO and another on Blend,
-signs a safety net for each above its health, and prints the transactions that repaid them.
+signs a safety net for each, makes health fall, and prints the transactions that repaid them.
 
 `bun run verify:web --network mainnet` asks it about addresses that really hold loans, and says how
 many it found and how long that took.
