@@ -515,6 +515,7 @@ const en = {
       },
       taken: 'Stellar would take it. This is the only thing that the signature allows.',
       refused: 'Refused. The signature is not for this.',
+      otherwise: 'Refused for another reason. This is what Stellar said:',
     },
     happened: 'What just happened',
     story: (health: string, limit: string, place: string, fell: boolean) => [

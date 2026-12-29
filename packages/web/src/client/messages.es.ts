@@ -506,6 +506,7 @@ export const es: Messages = {
       },
       taken: 'Stellar la aceptaría. Es lo único que la firma permite.',
       refused: 'Rechazada. La firma no es para esto.',
+      otherwise: 'Rechazada por otra razón. Esto dijo Stellar:',
     },
     happened: 'Qué acaba de pasar',
     story: (health, limit, place, fell) => [

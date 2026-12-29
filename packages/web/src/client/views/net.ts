@@ -222,7 +222,9 @@ function misusePanel(m: Messages, misuse: Watched['misuse']): Html {
           ({ what, said }) =>
             html`<li>
               <strong>${t.tries[what]}</strong>
-              <span class="soft">${said === null ? t.taken : t.refused}</span>
+              <span class="soft"
+                >${said === null ? t.taken : said.includes('Error(Auth, InvalidAction)') ? t.refused : t.otherwise}</span
+              >
               ${said !== null && html`<code>${said}</code>`}
             </li>`,
         )}

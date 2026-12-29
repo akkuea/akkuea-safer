@@ -188,6 +188,7 @@ const everyPage: [string, State][] = [
         answers: [
           { what: 'as signed', said: null },
           { what: 'steal', said: 'HostError: Error(Auth, InvalidAction)' },
+          { what: 'pay more', said: 'HostError: Error(Contract, #10)' },
         ],
       },
     }),
