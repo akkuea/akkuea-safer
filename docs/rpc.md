@@ -3,12 +3,12 @@
 Safer reads Stellar through public RPC servers that need no account. It asks the first one, and the next
 one when that fails. [Why](decisions.md#11-several-public-servers-in-order).
 
-| Order | Server     | Run by                                         | We send it, at most |
-| ----- | ---------- | ---------------------------------------------- | ------------------- |
-| 1     | Gateway    | Gateway.fm                                     | 20 requests/s       |
-| 2     | Ankr       | Ankr                                           | 15 requests/s       |
-| 3     | SorobanRPC | sorobanrpc.com, which does not say who that is | 4                   | Lightsail | Lightsail Network | 4 requests/s |
-| 4     | Lightsail  | Quasar                                         | 4 requests/s        |
+| Order | Server     | Run by                | We send it, at most |
+| ----- | ---------- | --------------------- | ------------------- |
+| 1     | Gateway    | Gateway.fm            | 20 requests/s       |
+| 2     | Ankr       | Ankr                  | 15 requests/s       |
+| 3     | SorobanRPC | Its site does not say | 4 requests/s        |
+| 4     | Lightsail  | Lightsail Network     | 4 requests/s        |
 
 ## What each one takes
 
