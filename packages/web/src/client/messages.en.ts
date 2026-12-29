@@ -501,6 +501,21 @@ const en = {
       'Also in a liquidation',
       'You signed twice, with one number. The second one repays and calls it off, and only one of the two can ever be used.',
     ],
+    misuse: {
+      title: 'Try to steal with it',
+      text: 'Whoever has this page has the signature. So put it on other calls, and see what Stellar says. Nothing is sent.',
+      button: 'Try to steal',
+      busy: 'Asking Stellar',
+      again: 'Try again',
+      tries: {
+        'as signed': 'Send it as it was signed',
+        steal: 'Send the money to another wallet',
+        'take out': 'Take the collateral out',
+        'pay more': 'Pay twice as much',
+      },
+      taken: 'Stellar would take it. This is the only thing that the signature allows.',
+      refused: 'Refused. The signature is not for this.',
+    },
     happened: 'What just happened',
     story: (health: string, limit: string, place: string, fell: boolean) => [
       ['The borrower signed', 'One repayment, and nothing else. The key stayed with them.'],

@@ -3,7 +3,7 @@ import type { NetLook } from '../../shared/testnet.ts';
 import { amount, health } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
 import { hrefOf, onTestnet } from '../route.ts';
-import { messagesOf, type State } from '../state.ts';
+import { messagesOf, type State, type Watched } from '../state.ts';
 import type { Messages } from '../messages.en.ts';
 import { isOver, type Work } from '../testnet.ts';
 import { reasons } from './home.ts';
@@ -134,6 +134,7 @@ export function netPage(state: State): Html {
         }
       </div>`
     }
+    ${look.state === 'waiting' && misusePanel(m, watched.misuse)}
     ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
     ${kept?.settled !== undefined && html`<p class="small soft">${t.settled} ${outLink(transaction(kept.settled), t.seeTransaction, 'quiet')}</p>`}
   </div>`;
@@ -194,3 +195,38 @@ const copyButton = (text: string, what: 'address' | 'command'): Html =>
   html`<button type="button" class="button" data-action="copy-net" data-value="${what}">
     ${text}
   </button>`;
+
+/** A button that tries to steal with the signature, and what Stellar answers to each try. */
+function misusePanel(m: Messages, misuse: Watched['misuse']): Html {
+  const t = m.net.misuse;
+  return html`<section class="panel" aria-live="polite">
+    <header>
+      <h2>${t.title}</h2>
+      <p class="small soft">${t.text}</p>
+    </header>
+    <div class="buttons">
+      <button
+        type="button"
+        class="button"
+        data-action="misuse"
+        ${misuse?.status === 'busy' && trusted('disabled')}
+      >
+        ${misuse?.status === 'busy' ? t.busy : misuse?.status === 'done' ? t.again : t.button}
+      </button>
+    </div>
+    ${misuse?.status === 'failed' && problemNotice(m, misuse.problem)}
+    ${
+      misuse?.status === 'done' &&
+      html`<ul class="reasons answers">
+        ${misuse.answers.map(
+          ({ what, said }) =>
+            html`<li>
+              <strong>${t.tries[what]}</strong>
+              <span class="soft">${said === null ? t.taken : t.refused}</span>
+              ${said !== null && html`<code>${said}</code>`}
+            </li>`,
+        )}
+      </ul>`
+    }
+  </section>`;
+}

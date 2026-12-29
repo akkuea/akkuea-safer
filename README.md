@@ -104,6 +104,9 @@ week and pay the fee.
 | If you change your mind         | You cancel it, and every copy is worthless                               |
 | Who watches                     | Its page, a command, or [a schedule of your own](docs/watching.md)       |
 
+Do not take our word for it: on the page of a safety net, press **Try to steal**. It puts the signature on a payment
+to another wallet, on a withdrawal of the collateral and on twice the amount, and shows how Stellar refuses each one.
+
 **Why it also works late.** Blend sells the collateral of a loan in an auction that takes minutes, and while it is
 open refuses any plain repayment. But it takes a repayment that calls the auction off in the same call, if health
 ends above 1. So on Blend you sign both, with one number. Stellar takes each number once, so only one of the two

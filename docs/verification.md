@@ -78,7 +78,8 @@ up to two collaterals and two debts. The lowest health was 1.18.
 net for one of them. Then it checks what we say:
 
 - it waits while the loan is healthy, and expires;
-- Stellar refuses a copy with another amount, another loan or another borrower;
+- Stellar refuses a copy with another amount, another loan or another borrower, and the same signature on a payment
+  to a thief or on a withdrawal of the collateral;
 - when both loans fall, two watchers, each with an account of its own, send it at the same time and it pays once, and the other loan stays down;
 - nobody can use it again, and its owner can cancel one.
 

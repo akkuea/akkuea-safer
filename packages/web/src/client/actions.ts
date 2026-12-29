@@ -82,7 +82,15 @@ export function visit(state: State, route: Route): State {
     rehearsal: null,
     watched:
       route.page === 'net'
-        ? { net: route.net, look: null, lookedAt: 0, busy: true, problem: null, copied: null }
+        ? {
+            net: route.net,
+            look: null,
+            lookedAt: 0,
+            busy: true,
+            problem: null,
+            misuse: null,
+            copied: null,
+          }
         : null,
     search: { ...state.search, invalid: false },
     scenario: isSameAddress ? state.scenario : {},

@@ -63,6 +63,8 @@ try {
     await page.click('[data-action="net-limit"][data-value="1200000000000000000"]');
     await page.click('[data-action="sign-net"]');
     await page.until("document.querySelector('[data-action=fall]')", 90_000);
+    await page.click('[data-action="misuse"]');
+    await page.until("document.querySelectorAll('.answers code').length === 3", 60_000);
     await picture(`${protocol}-waiting`);
     await page.click('[data-action="fall"]');
     await page.until(says('It repaid the loan'), 90_000);

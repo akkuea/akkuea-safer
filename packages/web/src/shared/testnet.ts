@@ -1,4 +1,4 @@
-import type { LoanId, NetToSign, UnsignedNet } from '@akkuea/safer-actions';
+import type { LoanId, Misuse, NetToSign, UnsignedNet } from '@akkuea/safer-actions';
 import type { Failure } from './loans.ts';
 
 /** Why nothing was done. */
@@ -37,6 +37,8 @@ export type Ask =
   | { readonly do: 'cancel'; readonly net: string }
   /** Sends that, signed. */
   | { readonly do: 'drop'; readonly unsigned: UnsignedNet; readonly signature: string }
+  /** Tries to use the signature of a safety net for something else, without sending anything. */
+  | { readonly do: 'misuse'; readonly net: string }
   /** Looks at the loan of a safety net, and sends the net if it is time. */
   | { readonly do: 'look'; readonly net: string };
 
@@ -105,7 +107,15 @@ export interface Answers {
   readonly settle: ToSign;
   readonly cancel: UnsignedNet;
   readonly drop: { readonly hash: string };
+  readonly misuse: readonly MisuseAnswer[];
   readonly look: NetLook;
+}
+
+/** What Stellar said to one use of a signature. */
+export interface MisuseAnswer {
+  readonly what: Misuse;
+  /** Why it refused, in its own words, or null if it would take it. */
+  readonly said: string | null;
 }
 
 export type AnswerTo<A extends Ask> = Answers[A['do']];

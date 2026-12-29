@@ -22,6 +22,7 @@ import {
   xdr,
   type Transaction,
 } from '@stellar/stellar-sdk';
+import { attemptsWith, type Misuse } from './misuse.ts';
 import { isCancel, NetError, nothingFor, termsOf, type NetTerms } from './net.ts';
 import { BLEND_REQUEST, blendCall } from './payment.ts';
 
@@ -328,6 +329,22 @@ export function createTestnet({
       if (said.includes('Error(Contract, #1212)')) return 'auction';
       return said.includes('Error(Auth, InvalidAction)') ? 'forged' : 'refused';
     },
+
+    /**
+     * Asks the network to take the signature of a safety net for what its owner never signed. Nothing is
+     * sent, and `said` is what the network answered, or null if it would take it.
+     */
+    misuse: async (
+      entry: string,
+    ): Promise<readonly { readonly what: Misuse; readonly said: string | null }[]> =>
+      Promise.all(
+        attemptsWith(entry).map(async ({ what, entry: changed }) => {
+          const asked = build(new Account(NOBODY, '0'), netOperation(changed));
+          const simulated = await simulate(asked);
+          const refused = rpc.Api.isSimulationError(simulated);
+          return { what, said: refused ? firstLine(simulated.error) : null };
+        }),
+      ),
 
     /** Sends a safety net, and pays the fee. */
     sendNet: async (entry: string): Promise<Receipt & { readonly terms: NetTerms }> => {

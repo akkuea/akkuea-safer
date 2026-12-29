@@ -102,6 +102,8 @@ export function createDesk(testnet: Testnet): Desk {
         const { hash } = await testnet.submit(signed);
         return { hash };
       }
+      case 'misuse':
+        return testnet.misuse(netFromText(ask.net).entry);
       case 'look': {
         const net = netFromText(ask.net);
         const terms = checkNet(net);
@@ -214,6 +216,8 @@ function readAsk(asked: unknown): Ask {
         owner: owner(),
         signature: said['signature'] === null ? null : text('signature', BASE64),
       };
+    case 'misuse':
+      return { do: 'misuse', net: text('net', NET) };
     case 'look':
       return { do: 'look', net: text('net', NET) };
     default:

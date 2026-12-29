@@ -264,7 +264,16 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
       const answer = await testnet.rehearse(copy);
       insist(answer === 'forged', `a copy with ${what} is ${answer}`);
     }
-    return [`Stellar refuses the signature on ${copies.map(([what]) => what).join(', on ')}`];
+    // The same signature again, on calls that a thief would rather make.
+    const tries = await testnet.misuse(signed.entry);
+    for (const { what, said } of tries) {
+      const isRefused = said?.includes('Error(Auth, InvalidAction)') === true;
+      insist(isRefused === (what !== 'as signed'), `${what}: ${said ?? 'Stellar would take it'}`);
+    }
+    return [
+      `Stellar refuses the signature on ${copies.map(([what]) => what).join(', on ')}`,
+      'and on a payment to a thief, on a withdrawal of the collateral, and on twice the amount',
+    ];
   });
 
   await claim('One that expired is worth nothing', async () => {

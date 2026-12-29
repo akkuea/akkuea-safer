@@ -9,7 +9,7 @@ import type { Language } from './messages.en.ts';
 import { morph } from './morph.ts';
 import { firstPlan } from './risk.ts';
 import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from './route.ts';
-import { calm, nameOf, noTrial, type State } from './state.ts';
+import { calm, nameOf, noTrial, type State, type Watched } from './state.ts';
 import {
   cancelNet,
   change,
@@ -227,17 +227,19 @@ async function look(): Promise<void> {
     const { hash } = seen;
     if (hash !== undefined)
       keep(state.nets.map((kept) => (kept.net === net ? { ...kept, hash } : kept)));
-    if (!isHere()) return;
+    const { watched: open } = state;
+    if (!open || !isHere()) return;
     const now = seconds();
     update({
       ...state,
       now,
       ...(seen.state === 'sent' && { reading: null }),
-      watched: { ...watched, look: seen, lookedAt: now, busy: false, problem: null },
+      watched: { ...open, look: seen, lookedAt: now, busy: false, problem: null },
     });
   } catch (error) {
-    if (isHere())
-      update({ ...state, watched: { ...watched, busy: false, problem: problemOf(error) } });
+    const { watched: open } = state;
+    if (open && isHere())
+      update({ ...state, watched: { ...open, busy: false, problem: problemOf(error) } });
   }
 }
 
@@ -276,6 +278,24 @@ async function cancel(): Promise<void> {
   } catch (error) {
     update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
   }
+}
+
+/** Tries to use the signature on screen for something else, and shows what Stellar says. */
+async function misuse(): Promise<void> {
+  const { watched } = state;
+  if (!watched) return;
+  const { net } = watched;
+  const show = (found: Watched['misuse']) => {
+    const { watched: open } = state;
+    if (open?.net === net) update({ ...state, watched: { ...open, misuse: found } });
+  };
+  show({ status: 'busy' });
+  show(
+    await ask({ do: 'misuse', net }).then(
+      (answers) => ({ status: 'done', answers }) as const,
+      (error: unknown) => ({ status: 'failed', problem: problemOf(error) }) as const,
+    ),
+  );
 }
 
 /** Brings the health of the loan on screen down and looks at what its safety net does, or repays it all. */
@@ -351,6 +371,7 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   look,
   check,
   cancel,
+  misuse,
   fall: () => changeLoan('fall'),
   settle: () => changeLoan('settle'),
   rehearse: rehearsePlan,

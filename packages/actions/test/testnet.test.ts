@@ -80,6 +80,21 @@ test('sends a net once, from an account that is not the borrower', async () => {
   expect(await testnet.sendNet(entry).catch(String)).toContain('ExistingValue');
 });
 
+test.each(['XOXNO', 'Blend'])(
+  'the signature of a net on %s is good for nothing else',
+  async (name) => {
+    const entry = name === 'Blend' ? (await netOnBlend()).entry : await signedNet();
+    const refused = 'HostError: Error(Auth, InvalidAction)';
+    expect(await testnet.misuse(entry)).toEqual([
+      { what: 'as signed', said: null },
+      { what: 'steal', said: refused },
+      { what: 'take out', said: refused },
+      { what: 'pay more', said: refused },
+    ]);
+    expect(fake.sent).toHaveLength(0);
+  },
+);
+
 test('cancels a net with the number in its signature', async () => {
   const entry = await signedNet();
   const cancel = testnet.prepareCancel(entry);

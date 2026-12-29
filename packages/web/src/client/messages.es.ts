@@ -492,6 +492,21 @@ export const es: Messages = {
       'También en una liquidación',
       'Firmaste dos veces, con un solo número. La segunda paga y la cancela, y solo una de las dos se puede usar.',
     ],
+    misuse: {
+      title: 'Intenta robar con ella',
+      text: 'Quien tiene esta página tiene la firma. Así que ponla en otras llamadas y mira qué dice Stellar. No se envía nada.',
+      button: 'Intentar robar',
+      busy: 'Preguntando a Stellar',
+      again: 'Intentar otra vez',
+      tries: {
+        'as signed': 'Enviarla como se firmó',
+        steal: 'Mandar el dinero a otra billetera',
+        'take out': 'Sacar la garantía',
+        'pay more': 'Pagar el doble',
+      },
+      taken: 'Stellar la aceptaría. Es lo único que la firma permite.',
+      refused: 'Rechazada. La firma no es para esto.',
+    },
     happened: 'Qué acaba de pasar',
     story: (health, limit, place, fell) => [
       ['Quien debe firmó', 'Un solo pago, y nada más. La llave se quedó en sus manos.'],

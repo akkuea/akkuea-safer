@@ -2,6 +2,8 @@ import { encode, networks } from '@akkuea/safer-soroban';
 import { vaults } from '@akkuea/safer-xoxno';
 import {
   Address,
+  buildAuthorizationEntryPreimage,
+  hash,
   inspectAuthEntry,
   Keypair,
   Operation,
@@ -74,6 +76,19 @@ const EMPTY = new TransactionBuilder(new Account(Keypair.random().publicKey(), '
   .toXdr();
 
 const nonceOf = (entry: xdr.SorobanAuthorizationEntry) => String(inspectAuthEntry(entry).nonce);
+
+/** Whether the signature is of whoever it names, and for this call. */
+function isSigned(entry: xdr.SorobanAuthorizationEntry): boolean {
+  const { credentials } = entry;
+  if (credentials.type !== 'sorobanCredentialsAddressV2') return false;
+  const { address, signature, signatureExpirationLedger } = credentials.addressV2;
+  const [half] = (scValToNative(signature) ?? []) as { signature: Uint8Array }[];
+  const signed = hash(
+    buildAuthorizationEntryPreimage(entry, signatureExpirationLedger, passphrase).toXdr(),
+  );
+  const owner = Keypair.fromPublicKey(Address.fromScAddress(address).toString());
+  return half !== undefined && owner.verify(signed, half.signature);
+}
 
 /** What a protocol asks somebody to sign for a call: the call, and the payment that it makes. */
 export function unsigned(
@@ -197,6 +212,9 @@ export function fakeTestnet() {
           if (state.refusal !== null) return { ...base, error: state.refusal };
           if (state.used.has(nonce)) {
             return { ...base, error: 'HostError: Error(Auth, ExistingValue)\nmore' };
+          }
+          if (!isSigned(given)) {
+            return { ...base, error: 'HostError: Error(Auth, InvalidAction)\nmore' };
           }
         }
         const [person] = call.args;

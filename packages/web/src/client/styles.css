@@ -909,6 +909,15 @@ safer-drawing .unsure .starts {
 .reasons strong {
   font-weight: 600;
 }
+.answers {
+  max-width: none;
+  margin-top: 20px;
+}
+.answers code {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--soft);
+}
 .foot {
   padding-top: 24px;
   padding-bottom: 32px;

@@ -164,6 +164,8 @@ async function walk(page: Page) {
   await check('a payment shows its transaction', says('See the transaction'));
   await page.click('[data-action="sign-net"]');
   await check('a safety net waits', says('Waiting, and watching'));
+  await page.click('[data-action="misuse"]');
+  await check('stealing with it is refused', says('The signature is not for this'));
   await Bun.write(`${OUT}/walk-net-waiting.jpg`, await page.picture());
   await page.click('[data-action="fall"]');
   await check('a safety net repays the loan once health falls', says('It repaid the loan'));

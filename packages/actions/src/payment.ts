@@ -66,6 +66,19 @@ export function blendCall(
   };
 }
 
+/** A repayment to a loan on XOXNO. */
+export const repayXoxno = (
+  account: string,
+  owner: string,
+  market: string,
+  units: bigint,
+  controller: string = controllers.testnet,
+): ContractCall => ({
+  contract: controller,
+  method: 'repay',
+  args: [encode.address(owner), encode.u64(BigInt(account)), xoxnoAmounts(market, units)],
+});
+
 /**
  * The protocol's own call for a payment. On mainnet it is only good to ask what the contract would say,
  * because nothing in this package signs or sends there.
@@ -82,12 +95,17 @@ export async function callFor(
   }
   const controller = controllers[network];
   const account = BigInt(loan.account);
-  const [person, id] = [encode.address(owner), encode.u64(account)];
-  const amounts = xoxnoAmounts(market, units);
-  if (kind === 'repay') {
-    return { contract: controller, method: 'repay', args: [person, id, amounts] };
-  }
+  if (kind === 'repay') return repayXoxno(loan.account, owner, market, units, controller);
   const spoke = await readSpokeOf(view, { controller, account });
   if (spoke === null) throw new Error(`there is no account ${loan.account}`);
-  return { contract: controller, method: 'supply', args: [person, id, encode.u32(spoke), amounts] };
+  return {
+    contract: controller,
+    method: 'supply',
+    args: [
+      encode.address(owner),
+      encode.u64(account),
+      encode.u32(spoke),
+      xoxnoAmounts(market, units),
+    ],
+  };
 }

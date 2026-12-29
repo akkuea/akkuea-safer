@@ -96,6 +96,15 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         return { hash: HASH };
       case 'send':
         return { hash: HASH };
+      case 'misuse': {
+        const said = 'HostError: Error(Auth, InvalidAction)';
+        return [
+          { what: 'as signed', said: null },
+          { what: 'steal', said },
+          { what: 'take out', said },
+          { what: 'pay more', said },
+        ] as const;
+      }
       case 'look':
         return {
           ...(ask.net !== 'waiting' || !(cancelled || fell)

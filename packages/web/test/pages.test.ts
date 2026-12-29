@@ -100,6 +100,7 @@ const watching = (watched: Partial<Watched>): State =>
         lookedAt: NOW,
         busy: false,
         problem: null,
+        misuse: null,
         copied: null,
         ...watched,
       },
@@ -177,6 +178,24 @@ const everyPage: [string, State][] = [
     `net ${name}`,
     watching({ look }),
   ]),
+  ['net, stealing', watching({ look: nets.waiting, misuse: { status: 'busy' } })],
+  [
+    'net, not stolen',
+    watching({
+      look: nets.waiting,
+      misuse: {
+        status: 'done',
+        answers: [
+          { what: 'as signed', said: null },
+          { what: 'steal', said: 'HostError: Error(Auth, InvalidAction)' },
+        ],
+      },
+    }),
+  ],
+  [
+    'net, no answer about stealing',
+    watching({ look: nets.waiting, misuse: { status: 'failed', problem: no } }),
+  ],
   [
     'net, cancelling',
     { ...watching({ look: nets.waiting }), wallet, work: { what: 'cancel', signing: true } },

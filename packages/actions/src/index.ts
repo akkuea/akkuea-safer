@@ -1,4 +1,5 @@
 export { readHealth, readLoan } from './loan.ts';
+export type { Misuse } from './misuse.ts';
 export {
   checkNet,
   NetError,

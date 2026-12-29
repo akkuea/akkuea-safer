@@ -1,7 +1,7 @@
 import { parseWad } from '@akkuea/safer-core';
 import type { Check, Rehearsed } from '../shared/check.ts';
 import type { Failure, Loan, Lookup } from '../shared/loans.ts';
-import type { NetLook } from '../shared/testnet.ts';
+import type { MisuseAnswer, NetLook } from '../shared/testnet.ts';
 import { en, type Language, type Messages } from './messages.en.ts';
 import { es } from './messages.es.ts';
 import type { Plan } from './risk.ts';
@@ -86,6 +86,12 @@ export interface Watched {
   readonly lookedAt: number;
   readonly busy: boolean;
   readonly problem: Problem | null;
+  /** What Stellar said when somebody tried to misuse the signature. */
+  readonly misuse:
+    | null
+    | { readonly status: 'busy' }
+    | { readonly status: 'done'; readonly answers: readonly MisuseAnswer[] }
+    | { readonly status: 'failed'; readonly problem: Problem };
   /** What somebody just copied. */
   readonly copied: 'address' | 'command' | null;
 }

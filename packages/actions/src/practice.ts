@@ -141,6 +141,24 @@ async function spokeWithRoom(view: View, market: string): Promise<number> {
   return SPOKES[0];
 }
 
+/** Takes collateral out of a practice loan, to its owner. */
+export function takeOut(loan: LoanId, owner: string, units: bigint): ContractCall {
+  const market = PLACES[loan.protocol].collateral;
+  if (loan.protocol === 'blend') {
+    return blendCall(loan.pool, owner, [{ type: BLEND_REQUEST.take, asset: market, units }]);
+  }
+  return {
+    contract: controllers.testnet,
+    method: 'withdraw',
+    args: [
+      encode.address(owner),
+      encode.u64(BigInt(loan.account)),
+      xoxnoAmounts(market, units),
+      encode.nothing,
+    ],
+  };
+}
+
 /**
  * Takes out the collateral that brings a practice loan down to {@link FALLEN}. Nobody can move a price
  * on testnet, so this is how a loan falls there: for real, and by its owner's hand.
@@ -159,20 +177,7 @@ export async function fallOf(
   const away = mulDiv(total(position.collateral, 'weighted'), health - target, health, 'down');
   if (away >= leg.weighted) return null;
   const units = rescale(mulDiv(leg.amount, away, leg.weighted, 'down'), 18, 7, 'down');
-  const call =
-    loan.protocol === 'blend'
-      ? blendCall(loan.pool, owner, [{ type: BLEND_REQUEST.take, asset: market, units }])
-      : {
-          contract: controllers.testnet,
-          method: 'withdraw',
-          args: [
-            encode.address(owner),
-            encode.u64(BigInt(loan.account)),
-            xoxnoAmounts(market, units),
-            encode.nothing,
-          ],
-        };
-  return { call, units };
+  return { call: takeOut(loan, owner, units), units };
 }
 
 /**
