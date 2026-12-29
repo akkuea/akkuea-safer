@@ -50,15 +50,19 @@ test('says what it watches, and goes on until there is nothing left', async () =
     "Health 1.1203, but the borrower's wallet does not hold enough to pay it",
     'Could not look: it is down',
   ]);
-  expect(end).toBe('This safety net has expired. The borrower can sign another.\n');
+  expect(end).toEqual({
+    ok: false,
+    text: 'This safety net has expired. The borrower can sign another.\n',
+  });
 });
 
 test('repays when health falls below the limit', async () => {
   const { said, end } = await watching('1.13', 'works');
   expect(said).toHaveLength(1);
-  expect(end).toBe(
-    'Repaid. Health went from 1.1203 to 1.1203.\nhttps://stellar.expert/explorer/testnet/tx/abc\n',
-  );
+  expect(end).toEqual({
+    ok: true,
+    text: 'Repaid. Health went from 1.1203 to 1.1203.\nhttps://stellar.expert/explorer/testnet/tx/abc\n',
+  });
 });
 
 test('does not take something else for a safety net', async () => {
@@ -73,6 +77,11 @@ test('looks a single time when something else repeats it', async () => {
   const text = netToText({ limit: parseWad('1.1'), entry });
   const look = (rehearse: Testnet['rehearse']) =>
     watch({ reads, rehearse } as Testnet, text, { every: 1, once: true, say: () => undefined });
-  expect(await look(() => Promise.resolve('works'))).toBe('Health 1.1203\n');
+  expect(await look(() => Promise.resolve('works'))).toEqual({ ok: true, text: 'Health 1.1203\n' });
+  // Whatever repeats it has to hear that nothing protects the loan.
+  expect((await look(() => Promise.resolve('short'))).ok).toBe(false);
+  expect((await look(() => Promise.resolve('auction'))).text).toContain('liquidation has begun');
+  expect((await look(() => Promise.resolve('expired'))).ok).toBe(false);
+  expect((await look(() => Promise.resolve('used'))).ok).toBe(true);
   expect(await look(() => Promise.reject(new Error('down'))).catch(String)).toContain('down');
 });

@@ -41,8 +41,10 @@ const PLACES = {
 const SPOKE = 1;
 /** Of the 10,000 XLM that a new account gets on testnet, so that it can have a loan in each protocol. */
 const SUPPLY = 4_000n * 10n ** 7n;
-/** Close enough to be interesting, and far enough for both protocols to lend. */
-const HEALTH = parseWad('1.15');
+/** Healthy, and near enough for a fall to matter. */
+const HEALTH = parseWad('1.30');
+/** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
+export const FALLEN = { xoxno: parseWad('1.10'), blend: parseWad('1.04') } as const;
 
 const [POOL] = pools.testnet;
 
@@ -112,4 +114,38 @@ export async function nextPracticeStep(
           ],
         };
   return { step: 'borrow', call };
+}
+
+/**
+ * Takes out the collateral that brings a practice loan down to {@link FALLEN}. Nobody can move a price
+ * on testnet, so this is how a loan falls there: for real, and by its owner's hand.
+ */
+export async function fallOf(
+  reads: Transport,
+  loan: LoanId,
+  owner: string,
+): Promise<{ readonly call: ContractCall; readonly units: bigint } | null> {
+  const { position } = (await readLoan(reads, loan, owner)).account;
+  const health = healthFactor(position);
+  const target = FALLEN[loan.protocol];
+  const market = PLACES[loan.protocol].collateral;
+  const leg = position.collateral.find((candidate) => candidate.market === market);
+  if (health === null || health <= target || !leg) return null;
+  const away = mulDiv(total(position.collateral, 'weighted'), health - target, health, 'down');
+  if (away >= leg.weighted) return null;
+  const units = rescale(mulDiv(leg.amount, away, leg.weighted, 'down'), 18, 7, 'down');
+  const call =
+    loan.protocol === 'blend'
+      ? blendCall(loan.pool, owner, [{ type: BLEND_REQUEST.take, asset: market, units }])
+      : {
+          contract: controllers.testnet,
+          method: 'withdraw',
+          args: [
+            encode.address(owner),
+            encode.u64(BigInt(loan.account)),
+            xoxnoAmounts(market, units),
+            encode.nothing,
+          ],
+        };
+  return { call, units };
 }

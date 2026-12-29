@@ -66,7 +66,7 @@ export interface Wish {
   readonly limit: bigint;
   readonly days: number;
 }
-export const firstWish: Wish = { limit: parseWad('1.10'), days: 7 };
+export const firstWish: Wish = { limit: parseWad('1.20'), days: 7 };
 
 /** How everything that asks for more than a lookup starts. */
 export const calm = {

@@ -27,7 +27,7 @@ export type Work =
       readonly problem?: Problem;
     }
   | {
-      readonly what: 'pay' | 'net' | 'cancel';
+      readonly what: 'pay' | 'net' | 'cancel' | 'fall';
       readonly signing: boolean;
       readonly problem?: Problem;
       /** The transaction that paid. */
@@ -49,6 +49,8 @@ export interface KeptNet {
   readonly limit: bigint;
   readonly amount: bigint;
   readonly asset: string;
+  /** The transaction in which its owner made health fall. */
+  readonly fell?: string;
   /** The transaction that used it, if this browser saw it. */
   readonly hash?: string;
   /** The transaction that cancelled it. */
@@ -131,8 +133,22 @@ export async function signAhead(
   const unsigned = await ask({ do: 'net', loan: loanOf(loan), owner, market, amount, days });
   tell();
   const signature = await signer.authorization(unsigned);
-  const { net } = await ask({ do: 'seal', unsigned, signature, limit });
+  const { auction } = unsigned;
+  const auctionSignature = auction ? await signer.authorization(auction) : null;
+  const { net } = await ask({ do: 'seal', unsigned, signature, auctionSignature, limit });
   return net;
+}
+
+/** Takes collateral out of a practice loan until its health is low. Returns the transaction. */
+export async function makeFall(
+  signer: Signer,
+  loan: LoanId,
+  tell: () => void,
+  ask: Asker = askServer,
+): Promise<string> {
+  const toSign = await ask({ do: 'fall', loan, owner: signer.address });
+  tell();
+  return signAndSend(signer, toSign, ask);
 }
 
 /** Makes a safety net worthless, for whoever has it. Returns the transaction. */

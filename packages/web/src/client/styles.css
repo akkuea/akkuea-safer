@@ -427,6 +427,9 @@ input[type='range']::-moz-range-thumb {
   border-radius: var(--radius);
   background: var(--panel);
 }
+.panel.try {
+  border-color: var(--edge);
+}
 .panel safer-drawing {
   --behind: var(--panel);
 }

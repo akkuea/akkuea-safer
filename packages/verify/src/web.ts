@@ -91,7 +91,7 @@ const ownerOf = async (account: bigint): Promise<string> => {
 
 const accounts = choose(await findXoxnoAccounts(finder, target.controller), SAMPLE);
 const borrowers = choose(
-  (await findBlendBorrowers(finder, target.rpcUrl, target)).filter(({ pool }) =>
+  (await findBlendBorrowers(finder, target.rpcUrl, target)).candidates.filter(({ pool }) =>
     target.pools.includes(pool.pool),
   ),
   SAMPLE,

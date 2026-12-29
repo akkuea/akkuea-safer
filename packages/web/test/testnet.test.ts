@@ -7,6 +7,7 @@ import {
   cancelNet,
   isOver,
   loanOf,
+  makeFall,
   openPractice,
   payNow,
   problemOf,
@@ -18,7 +19,7 @@ import {
 import { WalletError, type Signer } from '../src/client/wallet.ts';
 import { stringify } from '../src/shared/json.ts';
 import type { ValuedLoan } from '../src/shared/loans.ts';
-import type { Ask } from '../src/shared/testnet.ts';
+import { loanIdFrom, loanIdOf, type Ask } from '../src/shared/testnet.ts';
 import { nets, practiceNetwork } from './practice.ts';
 
 const signer: Signer = {
@@ -79,9 +80,10 @@ test('pays a plan now, and signs one for later', async () => {
   const tell = () => told++;
   expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
   const wish = { limit: parseWad('1.25'), days: 14 };
-  expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('sent');
+  expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('waiting');
   expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
-  expect(told).toBe(3);
+  expect(await makeFall(signer, loanOf(onBlend), tell, asker)).toBe(HASH);
+  expect(told).toBe(4);
   const { market, amount } = plan;
   expect(asked).toMatchObject([
     { do: 'pay', kind: 'repay', loan: { protocol: 'xoxno', account: '127' }, market, amount },
@@ -90,7 +92,29 @@ test('pays a plan now, and signs one for later', async () => {
     { do: 'seal', signature: 'signed', limit: wish.limit },
     { do: 'cancel', net: 'waiting' },
     { do: 'drop', signature: 'signed' },
+    { do: 'fall', loan: { protocol: 'blend', pool: 'C' }, owner: 'GABC' },
+    { do: 'send', signature: 'signed' },
   ]);
+});
+
+test('signs twice when a liquidation may have begun by then', async () => {
+  const half = { entry: 'AAAA', expires: 1, xdr: 'AAAA', payload: 'AAAA' };
+  const asked: Ask[] = [];
+  const asker = ((what: Ask) => {
+    asked.push(what);
+    return Promise.resolve(what.do === 'net' ? { ...half, auction: half } : { net: 'both' });
+  }) as unknown as Asker;
+  const plan = firstPlan(onBlend.position);
+  if (!plan) throw new Error('the example has a debt');
+  const wish = { limit: parseWad('1.2'), days: 7 };
+  expect(await signAhead(signer, onBlend, plan, wish, () => undefined, asker)).toBe('both');
+  expect(asked.at(-1)).toMatchObject({ do: 'seal', auctionSignature: 'signed' });
+});
+
+test('names a loan and finds it again', () => {
+  for (const known of [onXoxno, onBlend].map(loanOf)) {
+    expect(loanIdFrom(loanIdOf(known))).toEqual(known);
+  }
 });
 
 test('stops looking once a net has nothing left to do', () => {

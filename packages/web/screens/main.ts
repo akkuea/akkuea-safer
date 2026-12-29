@@ -162,9 +162,13 @@ async function walk(page: Page) {
   await Bun.write(`${OUT}/walk-practice-loan.jpg`, await page.picture());
   await page.click('[data-action="pay"]');
   await check('a payment shows its transaction', says('See the transaction'));
-  await page.click('[data-action="net-limit"][data-value="1250000000000000000"]');
   await page.click('[data-action="sign-net"]');
-  await check('a safety net repays the loan', says('It repaid the loan'));
+  await check('a safety net waits', says('Waiting, and watching'));
+  await Bun.write(`${OUT}/walk-net-waiting.jpg`, await page.picture());
+  await page.click('[data-action="fall"]');
+  await check('a safety net repays the loan once health falls', says('It repaid the loan'));
+  await check('the fall is there to see', says('See the fall'));
+  await Bun.write(`${OUT}/walk-net-sent.jpg`, await page.picture());
   await page.evaluate('history.back()');
   await check('the loan remembers its safety net', says('Already used'));
   report('walk', await page.faults());

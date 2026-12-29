@@ -4,7 +4,8 @@ import { amount, health } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
 import { hrefOf, onTestnet } from '../route.ts';
 import { messagesOf, type State } from '../state.ts';
-import { isOver } from '../testnet.ts';
+import type { Messages } from '../messages.en.ts';
+import { isOver, type Work } from '../testnet.ts';
 import { reasons } from './home.ts';
 import { figures, icon, outLink, panel } from './parts.ts';
 import { problemNotice, transaction } from './practice.ts';
@@ -15,6 +16,7 @@ export function netPage(state: State): Html {
   const t = m.net;
   const { watched, nets, now, wallet, work } = state;
   const cancelling = work?.what === 'cancel' ? work : null;
+  const falling = work?.what === 'fall' ? work : null;
   const look = watched?.look ?? null;
   const problem = watched?.problem ?? null;
   if (!watched || !look) {
@@ -27,15 +29,21 @@ export function netPage(state: State): Html {
   const kept = nets.find(({ net }) => net === watched.net);
   const cancelled = look.state === 'used' ? kept?.cancelled : undefined;
   const hash = look.hash ?? cancelled ?? kept?.hash;
+  const isOwner = wallet?.address === look.owner;
   const paid = `${amount(look.amount, 2)} ${look.asset}`;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
   const [title, text] = {
     waiting: [t.waiting, t.waitingText(health(look.limit), paid, place)],
-    sent: [t.sent, t.sentText(paid, place)],
+    sent:
+      look.calledOff === true
+        ? [t.calledOff, t.calledOffText(paid, place)]
+        : [t.sent, t.sentText(paid, place)],
     used: cancelled === undefined ? [t.used, t.usedText] : [t.cancelled, t.cancelledText],
     expired: [t.expired, t.expiredText],
     short: [t.short, t.shortText(paid)],
+    auction: [t.auction, t.auctionText],
+    forged: [t.forged, t.forgedText],
     refused: [t.refused, t.refusedText],
   }[look.state];
 
@@ -66,6 +74,7 @@ export function netPage(state: State): Html {
     ])}
     <div class="buttons">
       ${hash !== undefined && outLink(transaction(hash), t.seeTransaction, 'button main')}
+      ${kept?.fell !== undefined && outLink(transaction(kept.fell), t.seeFall, 'button')}
       <a
         class="button"
         href="${hrefOf({ page: 'loan', of: onTestnet(look.owner), loan: look.loan })}"
@@ -79,7 +88,7 @@ export function netPage(state: State): Html {
       }
       ${
         !isOver(look) &&
-        wallet?.address === look.owner &&
+        isOwner &&
         html`<button
           type="button"
           class="button"
@@ -101,9 +110,10 @@ export function netPage(state: State): Html {
     </p>
     ${problem && problemNotice(m, problem)}
     ${cancelling?.problem && problemNotice(m, cancelling.problem)}
+    ${look.state === 'waiting' && isOwner && look.canFall && fallPanel(m, falling)}
     <div class="protocols">
-      ${panel(t.can, null, reasons(t.promises))}
-      ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place)))}
+      ${panel(t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
+      ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
       ${
         !isOver(look) &&
         panel(
@@ -121,6 +131,22 @@ export function netPage(state: State): Html {
       }
     </div>
   </div>`;
+}
+
+/** Lets whoever owes bring their own practice loan down, to see what the net does. */
+function fallPanel(m: Messages, falling: Exclude<Work, { what: 'practice' }> | null): Html {
+  const t = m.net;
+  const isBusy = falling !== null && !falling.problem && falling.hash === undefined;
+  return html`<section class="panel try" aria-live="polite">
+    <h2>${t.fallTitle}</h2>
+    <p class="soft">${t.fallText}</p>
+    <div class="buttons">
+      <button type="button" class="button main" data-action="fall" ${isBusy && trusted('disabled')}>
+        ${isBusy ? (falling.signing ? m.practice.signing : t.falling) : t.fall}
+      </button>
+    </div>
+    ${falling?.problem && problemNotice(m, falling.problem)}
+  </section>`;
 }
 
 /** Health on a line that starts where liquidation does and ends at 2. */

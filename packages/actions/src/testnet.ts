@@ -8,6 +8,7 @@ import {
 } from '@akkuea/safer-soroban';
 import {
   Account,
+  Address,
   Asset,
   authorizeEntry,
   buildAuthorizationEntryPreimage,
@@ -22,6 +23,7 @@ import {
   type Transaction,
 } from '@stellar/stellar-sdk';
 import { isCancel, NetError, nothingFor, termsOf, type NetTerms } from './net.ts';
+import { BLEND_REQUEST, blendCall } from './payment.ts';
 
 /** Something to sign: in full, for a wallet that shows it, and the 32 bytes that a key signs. */
 export interface ToSign {
@@ -36,6 +38,11 @@ export interface UnsignedNet extends ToSign {
   /** The authorization that `xdr` is about, in base64. */
   readonly entry: string;
   readonly expires: number;
+}
+
+/** What there is to sign for a safety net. On Blend, it has a second half for a liquidation that began. */
+export interface NetToSign extends UnsignedNet {
+  readonly auction?: UnsignedNet;
 }
 
 /** A transaction that is in a ledger. */
@@ -54,6 +61,10 @@ export type Rehearsal =
   | 'expired'
   /** The owner's wallet does not hold what it promised to pay. */
   | 'short'
+  /** A liquidation has begun on Blend, which now refuses every repayment that does not call it off. */
+  | 'auction'
+  /** The signature is not for this. Somebody changed it, or it was never signed. */
+  | 'forged'
   | 'refused';
 
 export class SendError extends Error {
@@ -208,11 +219,7 @@ export function createTestnet({
     submit: (signed: string): Promise<Receipt> => send(read(signed)),
 
     /** Asks the protocol what it would need for a call, and leaves that ready to be signed in advance. */
-    prepareNet: async (
-      owner: string,
-      call: ContractCall,
-      ledgers: number,
-    ): Promise<UnsignedNet> => {
+    prepareNet: async (owner: string, call: ContractCall, ledgers: number): Promise<NetToSign> => {
       if (!Number.isInteger(ledgers) || ledgers < 1 || ledgers > LONGEST) {
         throw new RangeError(`a safety net lasts 1 to ${LONGEST} ledgers`);
       }
@@ -223,9 +230,15 @@ export function createTestnet({
       if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
       const [entry, ...others] = simulated.result?.auth ?? [];
       if (!entry || others.length > 0) throw new NetError('it needs more than one signature');
-      const text = entry.toXdr('base64');
-      if (termsOf(text).owner !== owner) throw new NetError('it would be signed by somebody else');
-      return toBeSigned(entry, simulated.latestLedger + ledgers);
+      const terms = termsOf(entry.toXdr('base64'));
+      if (terms.owner !== owner) throw new NetError('it would be signed by somebody else');
+      const expires = simulated.latestLedger + ledgers;
+      return {
+        ...toBeSigned(entry, expires),
+        ...(terms.loan.protocol === 'blend' && {
+          auction: toBeSigned(duringAuction(entry, terms, terms.loan.pool), expires),
+        }),
+      };
     },
 
     /**
@@ -254,11 +267,15 @@ export function createTestnet({
       const simulated = await server.simulateTransaction(
         build(new Account(NOBODY, '0'), netOperation(entry)),
       );
-      if (!signed) return 'refused';
+      if (!signed) return 'forged';
       if (!rpc.Api.isSimulationError(simulated)) return 'works';
       if (simulated.latestLedger >= expires) return 'expired';
       if (simulated.error.includes('Error(Auth, ExistingValue)')) return 'used';
-      return isShort(simulated.error) ? 'short' : 'refused';
+      const said = firstLine(simulated.error);
+      // Tokens of Stellar assets say 10 when a balance is too small, and 13 when there is none at all.
+      if (/Error\(Contract, #1[03]\)/.test(said)) return 'short';
+      if (said.includes('Error(Contract, #1212)')) return 'auction';
+      return said.includes('Error(Auth, InvalidAction)') ? 'forged' : 'refused';
     },
 
     /** Sends a safety net, and pays the fee. */
@@ -274,6 +291,34 @@ export function createTestnet({
     },
   };
 }
+
+/**
+ * The same repayment, that also calls off a liquidation. Blend cannot be asked about it before one
+ * begins, so it is written here, with the number and the payment of the other.
+ */
+const duringAuction = (
+  { credentials, rootInvocation }: xdr.SorobanAuthorizationEntry,
+  { owner, asset, units }: NetTerms,
+  pool: string,
+): xdr.SorobanAuthorizationEntry => {
+  const { contract, method, args } = blendCall(pool, owner, [
+    { type: BLEND_REQUEST.repay, asset, units },
+    { type: BLEND_REQUEST.stopAuction, asset, units: 0n },
+  ]);
+  return new xdr.SorobanAuthorizationEntry({
+    credentials,
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({
+          contractAddress: new Address(contract).toScAddress(),
+          functionName: method,
+          args: [...(args ?? [])],
+        }),
+      ),
+      subInvocations: rootInvocation.subInvocations,
+    }),
+  });
+};
 
 const toBeSigned = (entry: xdr.SorobanAuthorizationEntry, expires: number): UnsignedNet => {
   const preimage = buildAuthorizationEntryPreimage(entry, expires, passphrase);
@@ -319,8 +364,6 @@ export async function signNet(
   return signed.toXdr('base64');
 }
 
-/** Tokens of Stellar assets say 10 when a balance is too small, and 13 when there is none at all. */
-const isShort = (error: string) => /Error\(Contract, #1[03]\)/.test(error.split('\n')[0] ?? '');
 const firstLine = (error: string) => error.split('\n')[0] ?? error;
 
 const toBase64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');

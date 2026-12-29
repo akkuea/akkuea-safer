@@ -84,6 +84,37 @@ describe('the whole run', () => {
   });
 });
 
+test('says how much of each pool was found, and who could use a safety net', () => {
+  const value = parseWad('25');
+  const position = createPosition({
+    collateral: [],
+    debt: [{ market: 'A', asset: 'A', amount: value, value, weighted: value }],
+  });
+  const one = blend('healthy', 'unhealthy');
+  const { text } = renderComparison({
+    network: 'mainnet',
+    xoxno: null,
+    blend: [
+      {
+        ...one,
+        group: 'pool 1',
+        account: { ...one.account, position },
+        readiness: { share: parseWad('0.2'), worth: parseWad('5'), accepted: true },
+      },
+    ],
+    skipped: [],
+    updates: [],
+    symbols: new Map(),
+    pools: [
+      { group: 'pool 1', owed: parseWad('100') },
+      { group: 'pool 2', owed: 0n },
+    ],
+  });
+  expect(text).toContain('| pool 1 | $100 | $25 | 25.0% |');
+  expect(text).toContain('| pool 2 | $0 | $0 | 0% |');
+  expect(text).toContain('| Blend | 1 | 1 | 1 | 0 | 1 | $5 |');
+});
+
 test('sums debts without saying whose they are', () => {
   const owing = (amount: string) => {
     const value = parseWad(amount);
@@ -93,5 +124,5 @@ test('sums debts without saying whose they are', () => {
     return { ...rest, account: { ...account, position } };
   };
   expect(debts([owing('10'), owing('970'), owing('20')])).toEqual(['$1000', '97.0%', '$20']);
-  expect(debts([])).toEqual(['$0', '0.0%', '$0']);
+  expect(debts([])).toEqual(['$0', '0%', '$0']);
 });

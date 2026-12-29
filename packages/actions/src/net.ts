@@ -15,6 +15,12 @@ export interface SafetyNet {
   readonly limit: bigint;
   /** The signed authorization, as Stellar encodes it, in base64. */
   readonly entry: string;
+  /**
+   * The same repayment for when a liquidation on Blend has already begun, which it also calls off. Blend
+   * takes only this one then, and only the other one before. Both carry one number, and Stellar takes
+   * each number once, so at most one of them ever pays.
+   */
+  readonly auction?: string;
 }
 
 /** What a safety net can do, read from what was signed and not from what somebody says about it. */
@@ -27,6 +33,10 @@ export interface NetTerms {
   /** The first ledger in which it is no longer valid. */
   readonly expires: number;
   readonly signed: boolean;
+  /** Whether it also calls off a liquidation that has begun, and works only then. */
+  readonly stopsAuction: boolean;
+  /** What Stellar takes once. */
+  readonly number: string;
   /** The call that it authorizes. */
   readonly call: ContractCall;
 }
@@ -42,22 +52,44 @@ const refuse = (reason: string): never => {
 const MARK = 'safer-net-1';
 
 /** One line of text, to keep or to hand to whoever will watch the loan. */
-export const netToText = ({ limit, entry }: SafetyNet): string =>
-  [MARK, formatWad(limit, 4).replace('.', '_'), entry.replace(/\+/g, '-').replace(/\//g, '_')].join(
-    '.',
-  );
+export const netToText = ({ limit, entry, auction }: SafetyNet): string =>
+  [
+    MARK,
+    formatWad(limit, 4).replace('.', '_'),
+    ...[entry, ...(auction === undefined ? [] : [auction])].map((part) =>
+      part.replace(/\+/g, '-').replace(/\//g, '_'),
+    ),
+  ].join('.');
 
 export function netFromText(text: string): SafetyNet {
-  const [mark, limit = '', entry = '', ...rest] = text.trim().split('.');
+  const [mark, limit = '', ...parts] = text.trim().split('.');
+  const [entry = '', auction, ...rest] = parts.map((part) =>
+    part.replace(/-/g, '+').replace(/_/g, '/'),
+  );
   if (mark !== MARK || rest.length > 0 || !/^\d{1,3}_\d{1,4}$/.test(limit)) {
     refuse('its text is damaged or incomplete');
   }
-  const net = {
+  checkNet({ entry, ...(auction !== undefined && { auction }) });
+  return {
     limit: parseWad(limit.replace('_', '.')),
-    entry: entry.replace(/-/g, '+').replace(/_/g, '/'),
+    entry,
+    ...(auction !== undefined && { auction }),
   };
-  termsOf(net.entry);
-  return net;
+}
+
+/** Refuses two authorizations that are not the same repayment, or that could both be used. */
+export function checkNet({ entry, auction }: Pick<SafetyNet, 'entry' | 'auction'>): NetTerms {
+  const terms = termsOf(entry);
+  if (terms.stopsAuction) refuse('it only works during a liquidation');
+  if (auction === undefined) return terms;
+  const other = termsOf(auction);
+  const isSame =
+    other.stopsAuction &&
+    (['number', 'owner', 'market', 'units', 'expires'] as const).every(
+      (part) => terms[part] === other[part],
+    ) &&
+    terms.call.contract === other.call.contract;
+  return isSame ? terms : refuse('its two halves are not the same repayment');
 }
 
 /**
@@ -65,7 +97,7 @@ export function netFromText(text: string): SafetyNet {
  * we know. So neither who watches nor who signs has to trust whoever wrote it.
  */
 export function termsOf(entry: string): NetTerms {
-  const { address, invocation, signatureExpirationLedger, signed } = inspect(entry);
+  const { address, invocation, signatureExpirationLedger, signed, nonce } = inspect(entry);
   if (address === null || !StrKey.isValidEd25519PublicKey(address)) refuse('it is nobody’s');
   const owner = address ?? '';
 
@@ -73,7 +105,7 @@ export function termsOf(entry: string): NetTerms {
   const { contract, method, args } = call;
   const said = args.map((value): unknown => scValToNative(value));
 
-  const paid = ((): Pick<NetTerms, 'loan' | 'market' | 'asset' | 'units'> => {
+  const paid = ((): Pick<NetTerms, 'loan' | 'market' | 'asset' | 'units' | 'stopsAuction'> => {
     if (contract === controllers.testnet && method === 'repay') return readXoxno(said, owner);
     if ((pools.testnet as readonly string[]).includes(contract) && method === 'submit') {
       return readBlend(contract, said, owner);
@@ -95,7 +127,8 @@ export function termsOf(entry: string): NetTerms {
   ) {
     return refuse('it moves something other than the repayment');
   }
-  return { ...paid, owner, expires: signatureExpirationLedger ?? 0, signed, call };
+  const expires = signatureExpirationLedger ?? 0;
+  return { ...paid, owner, expires, signed, number: String(nonce), call };
 }
 
 /** The contract of XLM on testnet. */
@@ -161,11 +194,12 @@ function readXoxno([caller, account, payments, ...rest]: unknown[], owner: strin
     market: marketId({ hub_id: hub, asset }),
     asset,
     units,
+    stopsAuction: false,
   } as const;
 }
 
 function readBlend(pool: string, [from, spender, to, requests, ...rest]: unknown[], owner: string) {
-  const [request, ...others] = Array.isArray(requests) ? (requests as unknown[]) : [];
+  const [request, second, ...others] = Array.isArray(requests) ? (requests as unknown[]) : [];
   const { address, amount, request_type } = (request ?? {}) as Record<string, unknown>;
   if (
     from !== owner ||
@@ -178,10 +212,22 @@ function readBlend(pool: string, [from, spender, to, requests, ...rest]: unknown
   ) {
     return refuse('it is not one repayment on Blend');
   }
+  if (second !== undefined) {
+    const more = second as Record<string, unknown>;
+    // Blend reads only what kind of request this is. The rest is always the same, to leave no doubt.
+    if (
+      more['request_type'] !== BLEND_REQUEST.stopAuction ||
+      more['address'] !== address ||
+      more['amount'] !== 0n
+    ) {
+      return refuse('it does something after the repayment');
+    }
+  }
   return {
     loan: { protocol: 'blend', pool },
     market: address,
     asset: address,
     units: amount,
+    stopsAuction: second !== undefined,
   } as const;
 }

@@ -500,7 +500,7 @@ function netPanel(
 }
 
 /** When a safety net can act, and for how many days. */
-const LIMITS = ['1.05', '1.10', '1.25', '1.50'].map(parseWad);
+const LIMITS = ['1.05', '1.10', '1.20', '1.50'].map(parseWad);
 const LASTS = [7, 14, 28];
 
 const thousandths = (part: bigint, whole: bigint) =>

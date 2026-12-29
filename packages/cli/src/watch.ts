@@ -9,19 +9,28 @@ const OVER: Partial<Record<Look['state'], string>> = {
 };
 const NOT_NOW: Partial<Record<Look['state'], string>> = {
   short: "the borrower's wallet does not hold enough to pay it",
+  auction: 'its liquidation has begun, and this safety net was not signed for that',
+  forged: 'the signature is not for this. Somebody changed it',
   refused: 'the protocol would refuse it now',
 };
+
+/** How watching ended. */
+export interface End {
+  readonly text: string;
+  /** Whether the loan was looked after, or is still. Whoever repeats this wants to hear when it is not. */
+  readonly ok: boolean;
+}
 
 /**
  * Looks at a loan again and again, and sends its safety net when health falls below the limit. Returns
  * what happened in the end. A look that fails is not the end: the next one may work. With `once` it looks
- * a single time, for whoever has something else that repeats it.
+ * a single time, for whoever has something else that repeats it, and says whether the net would work.
  */
 export async function watch(
   testnet: Pick<Testnet, 'reads' | 'rehearse' | 'sendNet'>,
   text: string,
   { every, say, once = false }: { every: number; say: (line: string) => void; once?: boolean },
-): Promise<string> {
+): Promise<End> {
   const net = netFromText(text);
   const { loan, units, expires } = termsOf(net.entry);
   const name = loan.protocol === 'xoxno' ? `XOXNO account ${loan.account}` : 'a loan on Blend';
@@ -36,13 +45,17 @@ export async function watch(
       const health = look.health === null ? 'none, nothing is owed' : formatWad(look.health, 4);
       if (look.state === 'sent') {
         const after = look.after === null ? 'nothing is owed any more' : formatWad(look.after, 4);
-        return `Repaid. Health went from ${health} to ${after}.\nhttps://stellar.expert/explorer/testnet/tx/${look.receipt.hash}\n`;
+        const also = look.calledOff ? ' It called off a liquidation that had begun.' : '';
+        return {
+          ok: true,
+          text: `Repaid. Health went from ${health} to ${after}.${also}\nhttps://stellar.expert/explorer/testnet/tx/${look.receipt.hash}\n`,
+        };
       }
       const end = OVER[look.state];
-      if (end !== undefined) return `${end}\n`;
+      if (end !== undefined) return { ok: look.state === 'used', text: `${end}\n` };
       const problem = NOT_NOW[look.state];
       const line = `Health ${health}${problem === undefined ? '' : `, but ${problem}`}`;
-      if (once) return `${line}\n`;
+      if (once) return { ok: problem === undefined, text: `${line}\n` };
       say(line);
     } catch (error) {
       if (once) throw error;

@@ -65,6 +65,23 @@ describe('is nothing but one repayment, so it refuses', () => {
       entryFor(blendCall(POOL, owner, [repay, { type: 3, asset: XLM, units: 1n }])),
     ],
     [
+      'a liquidation called off with something else in it',
+      entryFor(blendCall(POOL, owner, [repay, { type: 9, asset: XLM, units: 0n }]), [
+        transfer(USDC, owner, 100n),
+      ]),
+    ],
+    [
+      'something after calling off a liquidation',
+      entryFor(
+        blendCall(POOL, owner, [
+          repay,
+          { type: 9, asset: USDC, units: 0n },
+          { type: 4, asset: USDC, units: 1n },
+        ]),
+        [transfer(USDC, owner, 100n)],
+      ),
+    ],
+    [
       'a second payment',
       entryFor(onBlend, [transfer(USDC, owner, 100n), transfer(XLM, owner, 1n)]),
     ],

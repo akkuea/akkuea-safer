@@ -392,7 +392,7 @@ export const es: Messages = {
       fund: 'Recibir dinero de prueba',
       trust: 'Permitir que la cuenta tenga dólares',
       supply: 'Dejar 4,000 XLM como garantía',
-      borrow: 'Pedir dólares, hasta una salud de 1.15',
+      borrow: 'Pedir dólares, hasta una salud de 1.30',
     },
     see: 'Verlo en Stellar',
   },
@@ -424,6 +424,9 @@ export const es: Messages = {
     sent: 'Pagó el préstamo',
     sentText: (paid, place) =>
       `La salud estaba debajo del límite, así que ${paid} pasaron de la billetera de quien debe a ${place}. Safer lo envió sin tener ninguna llave.`,
+    calledOff: 'Canceló la liquidación',
+    calledOffText: (paid, place) =>
+      `Ya había empezado una liquidación en ${place}. La firma pagó ${paid} y la canceló, todo a la vez.`,
     used: 'Ya se usó, o se canceló',
     usedText: 'Stellar acepta cada firma una sola vez, así que nadie puede enviarla de nuevo.',
     cancel: 'Cancelarla',
@@ -435,8 +438,19 @@ export const es: Messages = {
     short: 'La billetera no tiene suficiente',
     shortText: (paid) =>
       `Pagaría ${paid}, y la billetera de quien debe tiene menos. Vuelve a servir cuando el dinero esté ahí.`,
+    auction: 'Su liquidación ya empezó',
+    auctionText:
+      'Blend rechaza un pago simple mientras hay una liquidación abierta. Quien debe puede pagar y cancelarla con una sola firma, o firmar una red de seguridad que haga las dos cosas.',
+    forged: 'La firma no es para esto',
+    forgedText: 'Alguien cambió algo en ella, así que Stellar la rechaza. Pide la original.',
     refused: 'El protocolo no la aceptaría ahora',
     refusedText: 'El préstamo pudo cambiar desde que se firmó. Quien debe puede firmar otra.',
+    fall: 'Hazla bajar',
+    fallTitle: 'Mírala funcionar',
+    fallText:
+      'Nadie puede mover un precio en la red de pruebas. Así que saca garantía de tu préstamo hasta que la salud baje de tu límite, y mira qué pasa aquí.',
+    falling: 'Sacando garantía',
+    seeFall: 'Ver la caída',
     healthNow: 'Salud ahora',
     before: (health) => `era ${health}`,
     limit: 'Tu límite',
@@ -463,9 +477,14 @@ export const es: Messages = {
         'Stellar revisa el pago y no tu salud, así que el límite es una promesa de quien vigila.',
       ],
     ],
+    bothTimes: [
+      'También en una liquidación',
+      'Si ya empezó una, la cancela y paga con la misma firma.',
+    ],
     happened: 'Qué acaba de pasar',
-    story: (health, limit, place) => [
+    story: (health, limit, place, fell) => [
       ['Quien debe firmó', 'Un solo pago, y nada más. La llave se quedó en sus manos.'],
+      ...(fell ? [['La salud bajó', 'Quien debe sacó garantía, y no firmó nada más.']] : []),
       [
         'Safer miró',
         `La salud era ${health}, menor que ${limit}, así que envió la firma y pagó la comisión.`,

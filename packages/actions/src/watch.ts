@@ -1,5 +1,5 @@
 import { readHealth } from './loan.ts';
-import { termsOf, type NetTerms, type SafetyNet } from './net.ts';
+import { checkNet, type NetTerms, type SafetyNet } from './net.ts';
 import type { Receipt, Rehearsal, Testnet } from './testnet.ts';
 
 /** What came out of looking after a loan once. */
@@ -12,6 +12,8 @@ export type Look =
       readonly health: bigint;
       readonly after: bigint | null;
       readonly receipt: Receipt;
+      /** Whether a liquidation had begun, and this called it off. */
+      readonly calledOff: boolean;
     }
   /** The safety net would not work any more, or not now. */
   | { readonly state: Exclude<Rehearsal, 'works'>; readonly health: bigint | null };
@@ -28,13 +30,22 @@ export const isDue = (health: bigint | null, limit: bigint): boolean =>
 export async function lookAfter(
   testnet: Pick<Testnet, 'reads' | 'rehearse' | 'sendNet'>,
   net: SafetyNet,
-  terms: NetTerms = termsOf(net.entry),
+  terms: NetTerms = checkNet(net),
 ): Promise<Look> {
   const read = () => readHealth(testnet.reads, terms.loan, terms.owner);
   const health = await read();
-  const rehearsal = await testnet.rehearse(net.entry);
+  let { entry } = net;
+  let rehearsal = await testnet.rehearse(entry);
+  const calledOff = rehearsal === 'auction' && net.auction !== undefined;
+  if (calledOff) {
+    entry = net.auction;
+    rehearsal = await testnet.rehearse(entry);
+  }
   if (rehearsal !== 'works') return { state: rehearsal, health };
-  if (health === null || !isDue(health, net.limit)) return { state: 'waiting', health };
-  const receipt = await testnet.sendNet(net.entry);
-  return { state: 'sent', health, after: await read(), receipt };
+  // Once a liquidation has begun it is late, whatever the limit was.
+  if (health === null || !(calledOff || isDue(health, net.limit))) {
+    return { state: 'waiting', health };
+  }
+  const receipt = await testnet.sendNet(entry);
+  return { state: 'sent', health, after: await read(), receipt, calledOff };
 }

@@ -1,0 +1,85 @@
+import {
+  callFor,
+  fallOf,
+  netFromText,
+  netToText,
+  nextPracticeStep,
+  readLoan,
+  signNet,
+  signTransaction,
+  type LoanId,
+  type Receipt,
+  type SafetyNet,
+  type Testnet,
+  type UnsignedNet,
+} from '@akkuea/safer-actions';
+import { anyLedger, type ContractCall } from '@akkuea/safer-soroban';
+import { Keypair } from '@stellar/stellar-sdk';
+
+/** Somebody on testnet with a key made here, who does what a person does in the web app. */
+export function createBorrower(testnet: Testnet) {
+  const key = Keypair.random();
+  const owner = key.publicKey();
+  const sign = (payload: string) =>
+    Buffer.from(key.sign(Buffer.from(payload, 'base64'))).toString('base64');
+  const signHalf = (unsigned: UnsignedNet) => signNet(unsigned, sign(unsigned.payload));
+
+  const act = async (wanted: ContractCall | { readonly trust: string }): Promise<Receipt> => {
+    const { xdr, payload } = await testnet.prepare(owner, wanted);
+    return testnet.submit(signTransaction(xdr, owner, sign(payload)));
+  };
+
+  return {
+    owner,
+    act,
+
+    /** Opens a practice loan. Returns it, and the transaction in which it borrowed. */
+    open: async (protocol: LoanId['protocol']): Promise<{ loan: LoanId; hash: string }> => {
+      let hash = '';
+      for (let step = 0; step < 8; step++) {
+        const next = await nextPracticeStep(testnet.reads, protocol, owner);
+        if (next.step === 'done') return { loan: next.loan, hash };
+        if (next.step === 'fund') await testnet.fund(owner);
+        else ({ hash } = await act('call' in next ? next.call : next));
+      }
+      throw new Error('the loan did not open');
+    },
+
+    /** Takes collateral out until health is low. */
+    fall: async (loan: LoanId): Promise<Receipt> => {
+      const fall = await fallOf(testnet.reads, loan, owner);
+      if (!fall) throw new Error('the loan has no room to fall');
+      return act(fall.call);
+    },
+
+    /** Signs a repayment of `units` in advance. It goes through its text, as when somebody else watches. */
+    signAhead: async (
+      loan: LoanId,
+      units: bigint,
+      { limit, ledgers }: { limit: bigint; ledgers: number },
+    ): Promise<SafetyNet> => {
+      const { account } = await readLoan(testnet.reads, loan, owner);
+      const [debt] = account.position.debt;
+      if (!debt) throw new Error('nothing is owed');
+      const call = await callFor(anyLedger(testnet.reads), {
+        kind: 'repay',
+        loan,
+        owner,
+        market: debt.market,
+        units,
+      });
+      const { auction, ...unsigned } = await testnet.prepareNet(owner, call, ledgers);
+      const net = {
+        limit,
+        entry: await signHalf(unsigned),
+        ...(auction && { auction: await signHalf(auction) }),
+      };
+      return netFromText(netToText(net));
+    },
+
+    cancel: async ({ entry }: SafetyNet): Promise<Receipt> =>
+      testnet.sendCancel(await signHalf(testnet.prepareCancel(entry))),
+  };
+}
+
+export type Borrower = ReturnType<typeof createBorrower>;

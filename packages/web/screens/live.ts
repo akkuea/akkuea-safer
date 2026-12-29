@@ -6,7 +6,7 @@ import { openPage } from './browser.ts';
 
 /**
  * Does in a real browser, on the real testnet, what the page of a practice loan promises: opens a loan in
- * each protocol, signs a safety net above its health, and sees it repay. It prints every transaction.
+ * each protocol, signs a safety net, makes health fall, and sees it repay. It prints every transaction.
  */
 
 const OUT = 'screens';
@@ -46,8 +46,10 @@ try {
     await page.until("document.querySelector('.verdict')", 60_000);
     console.log(await page.evaluate("document.querySelector('.verdict').textContent"));
     await picture(`${protocol}-loan`);
-    await page.click('[data-action="net-limit"][data-value="1250000000000000000"]');
     await page.click('[data-action="sign-net"]');
+    await page.until("document.querySelector('[data-action=fall]')", 90_000);
+    await picture(`${protocol}-waiting`);
+    await page.click('[data-action="fall"]');
     await page.until(says('It repaid the loan'), 90_000);
     await picture(`${protocol}-net`);
     console.log(`${protocol}: ${Math.round((performance.now() - begin) / 1000)} s`, await links());

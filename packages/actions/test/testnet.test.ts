@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { pools } from '@akkuea/safer-blend';
 import { parseWad } from '@akkuea/safer-core';
 import { Keypair } from '@stellar/stellar-sdk';
 import {
   callFor,
+  checkNet,
   createTestnet,
   DAY,
   LONGEST,
@@ -97,10 +99,45 @@ test('says why a net would not work', async () => {
   expect(await testnet.rehearse(entry)).toBe('short');
   fake.refusal = 'HostError: Error(Contract, #37)';
   expect(await testnet.rehearse(entry)).toBe('refused');
+  fake.refusal = 'HostError: Error(Auth, InvalidAction)';
+  expect(await testnet.rehearse(entry)).toBe('forged');
+  fake.refusal = 'HostError: Error(Contract, #1212)';
+  expect(await testnet.rehearse(entry)).toBe('auction');
   fake.ledger += DAY;
   expect(await testnet.rehearse(entry)).toBe('expired');
   const { entry: unsigned } = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
-  expect(await testnet.rehearse(unsigned)).toBe('refused');
+  expect(await testnet.rehearse(unsigned)).toBe('forged');
+});
+
+/** A net on Blend, with its two halves. */
+const netOnBlend = async (units = 100_0000000n) => {
+  const [pool] = pools.testnet;
+  const market = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
+  const payment = { ...repay, loan: { protocol: 'blend', pool }, market, units } as const;
+  const both = await testnet.prepareNet(owner, await callFor(noView, payment), DAY);
+  if (!both.auction) throw new Error('there is no second half');
+  return {
+    limit: parseWad('1.2'),
+    entry: await signNet(both, sign(both.payload)),
+    auction: await signNet(both.auction, sign(both.auction.payload)),
+  };
+};
+
+test('has a second half on Blend, and only one of them ever works', async () => {
+  const net = await netOnBlend();
+  expect(netFromText(netToText(net))).toEqual(net);
+  expect(termsOf(net.auction)).toMatchObject({ stopsAuction: true, units: 100_0000000n });
+  await testnet.sendNet(net.auction);
+  expect(await testnet.rehearse(net.entry)).toBe('used');
+  expect(await testnet.rehearse(net.auction)).toBe('used');
+});
+
+test('refuses two halves that are not the same repayment', async () => {
+  const [net, other] = await Promise.all([netOnBlend(), netOnBlend(200_0000000n)]);
+  // The number of each net is its own, so both could be paid.
+  expect(() => checkNet({ ...net, auction: other.auction })).toThrow('not the same repayment');
+  expect(() => checkNet({ ...net, auction: net.entry })).toThrow('not the same repayment');
+  expect(() => checkNet({ entry: net.auction })).toThrow('only works during a liquidation');
 });
 
 test('keeps a net as one line of text', async () => {

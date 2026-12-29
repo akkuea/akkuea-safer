@@ -28,7 +28,7 @@ Options
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
   --every <seconds>  how often to look at a loan, 15 by default
-  --once             look a single time, for something else to repeat
+  --once             look a single time, for something else to repeat. Fails if the net would not work
 `;
 
 class UsageError extends Error {}
@@ -87,11 +87,14 @@ async function run(argv: string[]): Promise<string> {
   if (positionals[0] === 'watch') {
     const every = Number(values.every);
     if (!(every >= 1)) throw new UsageError(`not a number of seconds: ${values.every}`);
-    return watch(createTestnet(), positionals[1] ?? '', {
+    const { text, ok } = await watch(createTestnet(), positionals[1] ?? '', {
       every: every * 1000,
       once: values.once,
       say: (line) => process.stdout.write(`${line}\n`),
     });
+    // So that cron, or GitHub, tells whoever owes that nothing protects them now.
+    if (!ok) process.exitCode = 1;
+    return text;
   }
 
   const { title, read } = chooseReader(positionals[0], positionals[1], network, values.pool);

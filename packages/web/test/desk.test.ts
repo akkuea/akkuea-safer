@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createTestnet, netFromText, termsOf } from '@akkuea/safer-actions';
+import { pools } from '@akkuea/safer-blend';
 import { parseWad } from '@akkuea/safer-core';
 import { ContractError, encode, type Transport } from '@akkuea/safer-soroban';
 import { Keypair } from '@stellar/stellar-sdk';
@@ -50,7 +51,8 @@ const amount = {
 const signedNet = async (limit: string) => {
   const unsigned = await ask({ do: 'net', days: 7, ...amount });
   const signature = sign(unsigned.payload);
-  return (await ask({ do: 'seal', unsigned, signature, limit: parseWad(limit) })).net;
+  const seal = { do: 'seal', unsigned, signature, auctionSignature: null } as const;
+  return (await ask({ ...seal, limit: parseWad(limit) })).net;
 };
 
 test('walks somebody to a practice loan', async () => {
@@ -93,6 +95,32 @@ test('leaves a net waiting, and sends it once health is below its limit', async 
   expect((await ask({ do: 'look', net: due })).state).toBe('used');
 });
 
+test('takes both signatures of a net on Blend, for the same repayment', async () => {
+  const [pool] = pools.testnet;
+  const market = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
+  const loan = { protocol: 'blend', pool } as const;
+  const unsigned = await ask({ do: 'net', days: 7, ...amount, loan, market });
+  const { auction } = unsigned;
+  if (!auction) throw new Error('there is no second half');
+  const seal = { do: 'seal', unsigned, limit: parseWad('1.2') } as const;
+  const signature = sign(unsigned.payload);
+  const { net } = await ask({ ...seal, signature, auctionSignature: sign(auction.payload) });
+  expect(termsOf(netFromText(net).auction ?? '').stopsAuction).toBe(true);
+  const plain = await ask({ ...seal, signature, auctionSignature: null });
+  expect(netFromText(plain.net).auction).toBeUndefined();
+});
+
+test('makes the health of a practice loan fall, and says when there is no more room', async () => {
+  const { loan } = amount;
+  const { xdr, payload } = await ask({ do: 'fall', loan, owner });
+  await ask({ do: 'send', xdr, owner, signature: sign(payload) });
+  expect(fake.sent.at(-1)).toEqual({ source: owner, method: 'withdraw' });
+  progress = {};
+  const none = await desk({ do: 'fall', loan, owner }).catch((error: unknown) => error);
+  expect(none).toBeInstanceOf(RefusedAsk);
+  progress = { xlm: 1n, trusts: true, supplied: true, owes: true };
+});
+
 test('makes a net worthless when its owner asks', async () => {
   const net = await signedNet('1.10');
   const unsigned = await ask({ do: 'cancel', net });
@@ -127,7 +155,13 @@ describe('does only what the pages ask for', () => {
     ['a net for years', { do: 'net', days: 1000, ...amount }],
     [
       'a net without its terms',
-      { do: 'seal', signature: 'AAAA', limit: 1n, unsigned: { ...unsigned, xdr: 7 } },
+      {
+        do: 'seal',
+        signature: 'AAAA',
+        auctionSignature: null,
+        limit: 1n,
+        unsigned: { ...unsigned, xdr: 7 },
+      },
     ],
     ['a signature that is not one', { do: 'seal', signature: '<', limit: 1n, unsigned }],
     ['a net that is not text', { do: 'look', net: 7 }],

@@ -6,7 +6,7 @@ import {
   type BlendPool,
   type Reserve,
 } from '@akkuea/safer-blend';
-import { PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
+import { PriceUnavailableError, WAD, type LendingAccount } from '@akkuea/safer-core';
 import {
   decode,
   encode,
@@ -106,8 +106,9 @@ export async function findBlendBorrowers(
   transport: Transport,
   rpcUrl: string,
   target: Target,
-): Promise<BlendCandidate[]> {
+): Promise<{ candidates: BlendCandidate[]; pools: { group: string; owed: bigint }[] }> {
   const candidates: BlendCandidate[] = [];
+  const owed: { group: string; owed: bigint }[] = [];
   const rewarded = await snapshot(transport, (view) =>
     view({ contract: target.backstop, method: 'reward_zone' }, decode.vec(decode.address)),
   );
@@ -122,6 +123,8 @@ export async function findBlendBorrowers(
         ignoreMissingPrice,
       );
     }
+    const group = `pool ${number + 1}`;
+    owed.push({ group, owed: await owedTo(transport, pool, reserves) });
     for (let first = 0; first < users.length; first += BATCH) {
       const batch = users.slice(first, first + BATCH);
       const { value } = await snapshot(transport, (view) =>
@@ -137,11 +140,31 @@ export async function findBlendBorrowers(
         const used = [...balances.debt.keys(), ...balances.collateral.keys()];
         if (!used.every((index) => reserves.has(index))) continue;
         const account = valueBlend({ ...balances, reserves, priceDecimals: pool.priceDecimals });
-        candidates.push({ user, pool, account, group: `pool ${number + 1}` });
+        candidates.push({ user, pool, account, group });
       }
     }
   }
-  return candidates;
+  return { candidates, pools: owed };
+}
+
+/** All that a pool is owed, in dollars, from the shares of debt that it counts. */
+async function owedTo(
+  transport: Transport,
+  { pool, priceDecimals }: BlendPool,
+  reserves: ReadonlyMap<number, Reserve>,
+): Promise<bigint> {
+  let all = 0n;
+  for (const { asset, decimals, debtRate, price } of reserves.values()) {
+    const { value } = await snapshot(transport, (view) =>
+      view(
+        { contract: pool, method: 'get_reserve', args: [encode.address(asset)] },
+        decode.struct({ data: decode.struct({ d_supply: decode.i128 }) }),
+      ),
+    );
+    const units = (value.data.d_supply * debtRate) / 10n ** 12n;
+    all += (units * price * WAD) / 10n ** BigInt(decimals + priceDecimals);
+  }
+  return all;
 }
 
 /**

@@ -189,6 +189,17 @@ const everyPage: [string, State][] = [
       work: { what: 'cancel', signing: false, problem: no },
     },
   ],
+  ...(
+    [
+      ['falling', { what: 'fall', signing: false }],
+      ['falling, signing', { what: 'fall', signing: true }],
+      ['fell', { what: 'fall', signing: false, hash: 'abc' }],
+      ['did not fall', { what: 'fall', signing: false, problem: no }],
+    ] as const
+  ).map(([name, work]): [string, State] => [
+    `net, ${name}`,
+    { ...watching({ look: nets.waiting }), wallet, work },
+  ]),
   ['net, first look', watching({ busy: true })],
   ['net, looking again', watching({ look: nets.waiting, busy: true, copied: 'address' })],
   ['net, out of reach', watching({ look: nets.waiting, problem: { why: 'unreachable' } })],
@@ -435,12 +446,12 @@ describe('on testnet', () => {
 
   test('a net says what it will do before anybody signs it', () => {
     const chosen = act(
-      act(practised(), 'net-limit', String(1_250000000000000000n)),
+      act(practised(), 'net-limit', String(1_500000000000000000n)),
       'net-days',
       '14',
     );
-    expect(chosen.wish).toEqual({ limit: 1_250000000000000000n, days: 14 });
-    expect(words(chosen)).toContain('If health falls below 1.25, repay');
+    expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14 });
+    expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
     expect(page(input(chosen, 'amount', '0')).text).toMatch(/data-action="sign-net"\s+disabled/);
   });
@@ -455,7 +466,11 @@ describe('on testnet', () => {
   test('a net that was sent shows the transaction', () => {
     const { text } = page(watching({ look: nets.sent }));
     expect(text).toContain(`https://stellar.expert/explorer/testnet/tx/${'a'.repeat(64)}`);
-    expect(words(watching({ look: nets.sent }))).toContain('it was 1.1502');
+    expect(words(watching({ look: nets.sent }))).toContain('it was 1.1001');
+    const { sent } = nets;
+    expect(words(watching({ look: { ...sent, calledOff: true } }))).toContain(
+      'It called off the liquidation',
+    );
     const later = { ...watching({ look: nets.used }), nets: [{ ...kept, hash: 'abc' }] };
     expect(page(later).text).toContain('/testnet/tx/abc');
   });
@@ -474,6 +489,22 @@ test('what the contract said about a plan goes away with the plan', () => {
   const asked = hard('open', { rehearsal: { status: 'done', rehearsed } });
   expect(words(asked)).toContain('The contract would take it');
   expect(input(asked, 'amount', '5').rehearsal).toBeNull();
+});
+
+test('only its owner can make health fall, and then the page shows it', () => {
+  const waiting = watching({ look: nets.waiting });
+  expect(page(waiting).text).not.toContain('data-action="fall"');
+  expect(words({ ...waiting, wallet })).toContain('Make it fall');
+  const low = watching({ look: { ...nets.waiting, canFall: false } });
+  expect(page({ ...low, wallet }).text).not.toContain('data-action="fall"');
+  const after = { ...watching({ look: nets.sent }), nets: [{ ...kept, fell: 'fff' }] };
+  expect(page(after).text).toContain('/testnet/tx/fff');
+  expect(words(after)).toContain('The borrower took collateral out');
+});
+
+test('a net on Blend says that it works in a liquidation too', () => {
+  const look = { ...nets.waiting, stopsAuction: true };
+  expect(words(watching({ look }))).toContain('Also in a liquidation');
 });
 
 test('only its owner can cancel a net, and then the page says so', () => {

@@ -1,4 +1,4 @@
-import type { LoanId, UnsignedNet } from '@akkuea/safer-actions';
+import type { LoanId, NetToSign, UnsignedNet } from '@akkuea/safer-actions';
 import type { Failure } from './loans.ts';
 
 /** Why nothing was done. */
@@ -14,11 +14,12 @@ export type Ask =
   | ({ readonly do: 'pay'; readonly kind: 'repay' | 'add' } & Amount)
   /** A repayment to sign in advance. */
   | ({ readonly do: 'net'; readonly days: number } & Amount)
-  /** Puts a signature in a safety net. */
+  /** Puts the signatures in a safety net. On Blend there is one more, for during a liquidation. */
   | {
       readonly do: 'seal';
-      readonly unsigned: UnsignedNet;
+      readonly unsigned: NetToSign;
       readonly signature: string;
+      readonly auctionSignature: string | null;
       readonly limit: bigint;
     }
   /** Sends a transaction. One that its wallet already signed needs no `signature`. */
@@ -28,6 +29,8 @@ export type Ask =
       readonly owner: string;
       readonly signature: string | null;
     }
+  /** What to sign to take collateral out of a practice loan, so that its health falls. */
+  | { readonly do: 'fall'; readonly loan: LoanId; readonly owner: string }
   /** What to sign to make a safety net worthless. */
   | { readonly do: 'cancel'; readonly net: string }
   /** Sends that, signed. */
@@ -58,12 +61,28 @@ export type PracticeAnswer =
 
 /** What a safety net can do, read from what was signed, and how its loan is now. */
 export interface NetLook {
-  readonly state: 'waiting' | 'sent' | 'used' | 'expired' | 'short' | 'refused';
+  readonly state:
+    | 'waiting'
+    | 'sent'
+    | 'used'
+    | 'expired'
+    | 'short'
+    /** A liquidation has begun, and this net has no half for that. */
+    | 'auction'
+    /** The signature is not for this. */
+    | 'forged'
+    | 'refused';
   readonly health: bigint | null;
   /** Health once it was sent. */
   readonly after?: bigint | null;
   /** The transaction that sent it. */
   readonly hash?: string;
+  /** Whether a liquidation had begun and sending it called that off. */
+  readonly calledOff?: boolean;
+  /** Whether it would also work once a liquidation has begun. */
+  readonly stopsAuction: boolean;
+  /** Whether its owner can bring health below the limit by taking collateral out. */
+  readonly canFall: boolean;
   readonly limit: bigint;
   readonly owner: string;
   readonly protocol: Protocol;
@@ -77,9 +96,10 @@ export interface NetLook {
 export interface Answers {
   readonly practice: PracticeAnswer;
   readonly pay: ToSign;
-  readonly net: UnsignedNet;
+  readonly net: NetToSign;
   readonly seal: { readonly net: string };
   readonly send: { readonly hash: string };
+  readonly fall: ToSign;
   readonly cancel: UnsignedNet;
   readonly drop: { readonly hash: string };
   readonly look: NetLook;
@@ -89,3 +109,12 @@ export type AnswerTo<A extends Ask> = Answers[A['do']];
 
 export const loanIdOf = (loan: LoanId): string =>
   loan.protocol === 'xoxno' ? `xoxno-${loan.account}` : `blend-${loan.pool}`;
+
+/** The way back from {@link loanIdOf}. */
+export function loanIdFrom(id: string): LoanId {
+  const at = id.indexOf('-');
+  const name = id.slice(at + 1);
+  return id.slice(0, at) === 'blend'
+    ? { protocol: 'blend', pool: name }
+    : { protocol: 'xoxno', account: name };
+}

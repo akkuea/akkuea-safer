@@ -1,6 +1,9 @@
 import {
   callFor,
+  checkNet,
   DAY,
+  FALLEN,
+  fallOf,
   lookAfter,
   NetError,
   netFromText,
@@ -9,7 +12,7 @@ import {
   SendError,
   signNet,
   signTransaction,
-  termsOf,
+  type NetToSign,
   type Payment,
   type Testnet,
   type UnsignedNet,
@@ -64,8 +67,22 @@ export function createDesk(testnet: Testnet): Desk {
         return testnet.prepareNet(ask.owner, call, ask.days * DAY);
       }
       case 'seal': {
-        const entry = await signNet(ask.unsigned, ask.signature);
-        return { net: netToText({ limit: ask.limit, entry }) };
+        const { unsigned, signature, auctionSignature, limit } = ask;
+        const net = {
+          limit,
+          entry: await signNet(unsigned, signature),
+          ...(unsigned.auction &&
+            auctionSignature !== null && {
+              auction: await signNet(unsigned.auction, auctionSignature),
+            }),
+        };
+        checkNet(net);
+        return { net: netToText(net) };
+      }
+      case 'fall': {
+        const fall = await fallOf(testnet.reads, ask.loan, ask.owner);
+        if (!fall) throw new RefusedAsk('this loan has no more room to fall');
+        return testnet.prepare(ask.owner, fall.call);
       }
       case 'cancel':
         return testnet.prepareCancel(netFromText(ask.net).entry);
@@ -81,7 +98,7 @@ export function createDesk(testnet: Testnet): Desk {
       }
       case 'look': {
         const net = netFromText(ask.net);
-        const terms = termsOf(net.entry);
+        const terms = checkNet(net);
         const [look, { sequence }, decimals, names] = await Promise.all([
           lookAfter(testnet, net, terms),
           testnet.reads.latestLedger(),
@@ -91,7 +108,16 @@ export function createDesk(testnet: Testnet): Desk {
         return {
           state: look.state,
           health: look.health,
-          ...(look.state === 'sent' && { after: look.after, hash: look.receipt.hash }),
+          ...(look.state === 'sent' && {
+            after: look.after,
+            hash: look.receipt.hash,
+            calledOff: look.calledOff,
+          }),
+          stopsAuction: net.auction !== undefined,
+          canFall:
+            look.health !== null &&
+            look.health > FALLEN[terms.loan.protocol] &&
+            net.limit > FALLEN[terms.loan.protocol],
           limit: net.limit,
           owner: terms.owner,
           protocol: terms.loan.protocol,
@@ -157,10 +183,14 @@ function readAsk(asked: unknown): Ask {
     case 'seal':
       return {
         do: 'seal',
-        unsigned: readUnsigned(said['unsigned']),
+        unsigned: readNetToSign(said['unsigned']),
         signature: text('signature', BASE64),
+        auctionSignature:
+          said['auctionSignature'] === null ? null : text('auctionSignature', BASE64),
         limit: readAmount(said['limit']),
       };
+    case 'fall':
+      return { do: 'fall', loan: readLoanId(said['loan']), owner: owner() };
     case 'cancel':
       return { do: 'cancel', net: text('net', NET) };
     case 'drop':
@@ -188,6 +218,14 @@ function readUnsigned(value: unknown): UnsignedNet {
   return isBase64(entry) && isBase64(xdr) && isBase64(payload) && Number.isInteger(expires)
     ? { entry, expires: Number(expires), xdr, payload }
     : invalid('unsigned');
+}
+
+function readNetToSign(value: unknown): NetToSign {
+  const { auction } = object(value);
+  return {
+    ...readUnsigned(value),
+    ...(auction !== undefined && { auction: readUnsigned(auction) }),
+  };
 }
 
 const NET = /^[\w.=-]+$/;

@@ -1,6 +1,7 @@
 import { backstops, pools } from '@akkuea/safer-blend';
 import { networks, publicServers, type RequestLimits } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
+import { Asset } from '@stellar/stellar-sdk';
 
 export interface Target {
   readonly passphrase: string;
@@ -8,6 +9,8 @@ export interface Target {
   readonly rpcUrl: string;
   readonly limits: RequestLimits;
   readonly controller: string;
+  /** The contract of XLM. */
+  readonly lumens: string;
   readonly pools: readonly string[];
   /** Blend's insurance contract, which lists the pools that it rewards. */
   readonly backstop: string;
@@ -21,6 +24,7 @@ export const targets: Record<keyof typeof networks, Target> = {
     rpcUrl: networks.testnet.servers[0].url,
     limits: networks.testnet.servers[0].limits,
     controller: controllers.testnet,
+    lumens: Asset.native().contractId(networks.testnet.passphrase),
     pools: pools.testnet,
     backstop: backstops.testnet,
   },
@@ -30,6 +34,7 @@ export const targets: Record<keyof typeof networks, Target> = {
     rpcUrl: publicServers.lightsail.url,
     limits: publicServers.lightsail.limits,
     controller: controllers.mainnet,
+    lumens: Asset.native().contractId(networks.mainnet.passphrase),
     pools: pools.mainnet,
     backstop: backstops.mainnet,
     // From configs/networks.json in XOXNO/rs-lending-xlm.

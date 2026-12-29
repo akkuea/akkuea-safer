@@ -8,7 +8,7 @@ to send it wins, and it pays once.
 | ---------------------- | -------------------------- | -------------------------------------------------- |
 | Its page, left open    | Every 15 seconds           | Trying it, or an evening at your computer          |
 | The command            | Every 15 seconds, or yours | A computer that stays on, yours or of a friend     |
-| A schedule of your own | Every 5 minutes at best    | Nights and weekends, with nothing of yours running |
+| A schedule of your own | Every 5 to 30 minutes      | Nights and weekends, with nothing of yours running |
 
 Whoever watches needs no key and gets no power. All that they hold is one repayment of your own debt, and
 you can [cancel it](risks.md#the-safety-net-layer-3-testnet-only) at any time.
@@ -25,14 +25,17 @@ bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to re
 ## A schedule on GitHub
 
 This workflow belongs in a repository **of yours**, private, with the text of the safety net in a secret
-called `SAFETY_NET`. It looks every five minutes. GitHub runs schedules late when it is busy, sometimes by
-many minutes, so leave more room between your limit and liquidation than you would with the command.
+called `SAFETY_NET`. It looks every half hour, because a free account has 2,000 minutes a month for private
+repositories and each look takes one of them. In a public repository minutes are free, so it can look every
+five: the secret stays secret, and anybody can read the health of the loan in the log. GitHub also runs
+schedules late when it is busy. So leave more room between your limit and liquidation than you would with
+the command.
 
 ```yaml
 name: watch my loan
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '*/30 * * * *'
 permissions: {}
 jobs:
   look:
@@ -49,5 +52,6 @@ jobs:
           SAFETY_NET: ${{ secrets.SAFETY_NET }}
 ```
 
-It writes the health of the loan in its log, which only you can see in a private repository. Once the net
-is sent, it says so on every run, and you can turn it off.
+A look fails when the net would not work: it expired, the wallet does not hold the money, or the protocol
+would refuse it. GitHub then sends you an email, unless you turned those off. Once the net is sent, every
+look says so, and you can turn the schedule off.

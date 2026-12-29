@@ -10,8 +10,10 @@ const HASH = 'a'.repeat(64);
 export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
   const look: NetLook = {
     state: 'waiting',
-    health: 1_150200000000000000n,
-    limit: 1_100000000000000000n,
+    health: 1_300200000000000000n,
+    limit: 1_200000000000000000n,
+    stopsAuction: false,
+    canFall: true,
     owner: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
     protocol: 'xoxno',
     loan: 'xoxno-127',
@@ -25,13 +27,16 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
     sent: {
       ...look,
       state: 'sent',
-      limit: 1_250000000000000000n,
-      after: 1_597300000000000000n,
+      health: 1_100100000000000000n,
+      after: 1_269300000000000000n,
+      calledOff: false,
       hash: HASH,
     },
     used: { ...look, state: 'used', health: null },
     expired: { ...over, state: 'expired' },
     short: { ...look, state: 'short' },
+    auction: { ...look, state: 'auction', protocol: 'blend' },
+    forged: { ...look, state: 'forged' },
     refused: { ...look, state: 'refused' },
   };
 })();
@@ -43,6 +48,7 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
 export function practiceNetwork(): { readonly read: Reader; readonly act: Desk } {
   const steps = new Map<string, number>();
   let cancelled = false;
+  let fell = false;
   /** Whoever signed a net here. */
   let owner = '';
   const toSign = { xdr: 'AAAA', payload: 'AAAA' };
@@ -75,7 +81,12 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         owner = ask.owner;
         return { ...toSign, entry: 'AAAA', expires: 1 };
       case 'seal':
-        return { net: ask.limit > 1_200000000000000000n ? 'sent' : 'waiting' };
+        fell = false;
+        cancelled = false;
+        return { net: ask.limit > 1_300000000000000000n ? 'sent' : 'waiting' };
+      case 'fall':
+        fell = true;
+        return toSign;
       case 'cancel':
         return { ...toSign, entry: 'AAAA', expires: 1 };
       case 'drop':
@@ -84,9 +95,12 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
       case 'send':
         return { hash: HASH };
       case 'look':
-        return cancelled && ask.net === 'waiting'
-          ? nets.used
-          : { ...nets[ask.net as NetLook['state']], ...(owner && { owner }) };
+        return {
+          ...(ask.net !== 'waiting' || !(cancelled || fell)
+            ? nets[ask.net as NetLook['state']]
+            : nets[cancelled ? 'used' : 'sent']),
+          ...(owner && { owner }),
+        };
     }
   };
   return { read, act };

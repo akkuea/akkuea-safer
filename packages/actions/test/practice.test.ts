@@ -2,7 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { parseWad } from '@akkuea/safer-core';
 import { encode, replay, type Transport } from '@akkuea/safer-soroban';
 import { scValToNative, xdr } from '@stellar/stellar-sdk';
-import { lookAfter, nextPracticeStep, readHealth, type NetTerms } from '../src/index.ts';
+import {
+  fallOf,
+  lookAfter,
+  nextPracticeStep,
+  readHealth,
+  type NetTerms,
+  type Rehearsal,
+} from '../src/index.ts';
 import blend from '../../verify/test/fixtures/blend-testnet.json';
 import { network } from './network.ts';
 
@@ -25,9 +32,9 @@ describe('the way to a practice loan', () => {
     const step = await next({ xlm: 1n, trusts: true, supplied: true });
     if (step.step !== 'borrow') throw new Error(step.step);
     const amounts = scValToNative(step.call.args?.[2] ?? encode.nothing) as [unknown, bigint][];
-    // What counts of the collateral is worth 1,125.61 dollars, and health is to be 1.15.
-    expect(amounts[0]?.[1]).toBeGreaterThan(978_0000000n);
-    expect(amounts[0]?.[1]).toBeLessThan(979_0000000n);
+    // What counts of the collateral is worth 1,125.61 dollars, and health is to be 1.30.
+    expect(amounts[0]?.[1]).toBeGreaterThan(865_0000000n);
+    expect(amounts[0]?.[1]).toBeLessThan(866_0000000n);
   });
 
   /** The next step on Blend, for the recorded loan or for somebody without one. */
@@ -80,21 +87,34 @@ describe('the way to a practice loan', () => {
   });
 });
 
+test('falls by taking out the collateral that is between two healths', async () => {
+  const fall = await fallOf(network({ owes: true }), loan, NOBODY);
+  // Its health was 1.1203, so this is 1.8% of its 12,700 XLM or so.
+  expect(fall?.call.method).toBe('withdraw');
+  expect(Number(fall?.units) / 1e7).toBeGreaterThan(225);
+  expect(Number(fall?.units) / 1e7).toBeLessThan(235);
+  expect(await fallOf(network({}), loan, NOBODY)).toBeNull();
+});
+
 describe('looking after a loan', () => {
   const terms = { loan, owner: NOBODY } as NetTerms;
   const receipt = { hash: 'abc', ledger: 1, value: null };
-  const look = async (limit: string, rehearsal: 'works' | 'short' = 'works') => {
+  const look = async (
+    limit: string,
+    rehearsal: Rehearsal = 'works',
+    during: Rehearsal | null = null,
+  ) => {
     let sent = 0;
     const seen = await lookAfter(
       {
         reads: network({ owes: true }),
-        rehearse: () => Promise.resolve(rehearsal),
+        rehearse: (entry) => Promise.resolve(entry === '' ? rehearsal : (during ?? 'refused')),
         sendNet: () => {
           sent++;
           return Promise.resolve({ ...receipt, terms });
         },
       },
-      { limit: parseWad(limit), entry: '' },
+      { limit: parseWad(limit), entry: '', ...(during && { auction: 'during' }) },
       terms,
     );
     return { ...seen, sent };
@@ -108,6 +128,14 @@ describe('looking after a loan', () => {
 
   test('sends nothing that would not work', async () => {
     expect(await look('1.13', 'short')).toMatchObject({ state: 'short', sent: 0 });
+  });
+
+  test('calls off a liquidation that has begun, whatever the limit was', async () => {
+    const begun = await look('1.05', 'auction', 'works');
+    expect(begun).toMatchObject({ state: 'sent', sent: 1, calledOff: true });
+    expect(await look('1.05', 'auction', 'short')).toMatchObject({ state: 'short', sent: 0 });
+    // One without the second half can only say so.
+    expect(await look('1.05', 'auction')).toMatchObject({ state: 'auction', sent: 0 });
   });
 
   test('has nothing to do once nothing is owed', async () => {

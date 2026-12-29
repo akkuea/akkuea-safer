@@ -2,6 +2,7 @@ import type { Answer, LimitCheck } from '@akkuea/safer-blend';
 import { formatWad, total, WAD, type LendingAccount } from '@akkuea/safer-core';
 import type { LedgerInfo } from '@akkuea/safer-soroban';
 import type { PriceUpdates } from './price-updates.ts';
+import { summarize, type Readiness } from './readiness.ts';
 
 /** A position that was compared. The report numbers them and does not say whose they are. */
 export interface Row {
@@ -9,6 +10,8 @@ export interface Row {
   readonly ledger: LedgerInfo;
   readonly account: LendingAccount;
   readonly health: bigint;
+  /** Whether its owner could use a safety net today. Only asked on mainnet. */
+  readonly readiness?: Readiness;
 }
 export interface BlendRow extends Row {
   /** `null` when the position leaves nothing to take out, so there was no limit to ask about. */
@@ -23,6 +26,8 @@ export interface Results {
   /** Positions that could not be valued, and why. */
   readonly skipped: readonly string[];
   readonly updates: readonly PriceUpdates[];
+  /** All that each pool of Blend is owed, in dollars, to know how much of it was found. */
+  readonly pools?: readonly { readonly group: string; readonly owed: bigint }[];
   /** Token symbols by contract address. */
   readonly symbols: ReadonlyMap<string, string>;
 }
@@ -119,6 +124,8 @@ export function renderComparison(results: Results): { text: string; passed: bool
         rows && rows.length > 0 ? [[name, String(rows.length), ...debts(rows)]] : [],
       ),
     ),
+    ...found(results),
+    ...ready(results),
     ...(skipped.length > 0
       ? [`## Skipped: ${skipped.length}`, skipped.map((reason) => `- ${reason}`).join('\n')]
       : []),
@@ -158,9 +165,61 @@ export function debts(rows: readonly Row[]): string[] {
   const all = owed.reduce((sum, debt) => sum + debt, 0n);
   const largest = owed.at(-1) ?? 0n;
   const middle = owed[Math.floor(owed.length / 2)] ?? 0n;
-  const share = all === 0n ? 0n : (largest * 100n * WAD) / all;
-  const usd = (value: bigint) => `$${formatWad(value, 0)}`;
-  return [usd(all), `${formatWad(share, 1)}%`, usd(middle)];
+  return [usd(all), percent(largest, all), usd(middle)];
+}
+
+const usd = (value: bigint) => `$${formatWad(value, 0)}`;
+const percent = (part: bigint, all: bigint) =>
+  all === 0n ? '0%' : `${formatWad((part * 100n * WAD) / all, 1)}%`;
+
+/** How much of the debt of each pool of Blend belongs to the borrowers that were found. */
+function found({ blend, pools = [] }: Results): string[] {
+  if (!blend || pools.length === 0) return [];
+  return [
+    '## How much of Blend this is',
+    'Blend keeps no list of borrowers. These are the ones who used a pool in the last seven days.',
+    table(
+      ['Pool', 'Owed to it', 'Owed by those found', 'Share'],
+      pools.map(({ group, owed }) => {
+        const mine = blend
+          .filter((row) => row.group === group)
+          .reduce((sum, { account }) => sum + total(account.position.debt, 'value'), 0n);
+        return [group, usd(owed), usd(mine), percent(mine, owed)];
+      }),
+    ),
+  ];
+}
+
+/** Who could sign a safety net today and have it work. */
+function ready({ xoxno, blend }: Results): string[] {
+  const rows = (
+    [
+      ['XOXNO', xoxno],
+      ['Blend', blend],
+    ] as const
+  ).flatMap(([name, all]) => {
+    const asked = (all ?? []).flatMap(({ readiness }) => (readiness ? [readiness] : []));
+    if (asked.length === 0) return [];
+    const { some, tenth, whole, accepted, worth } = summarize(asked);
+    return [[name, ...[asked.length, some, tenth, whole, accepted].map(String), usd(worth)]];
+  });
+  if (rows.length === 0) return [];
+  return [
+    '## Who could use a safety net today',
+    'It pays from the wallet of the borrower, with the token of the debt. So we looked for that token in each wallet, and asked the contract whether it would take it. Simulations: nothing was signed or sent.',
+    table(
+      [
+        'Protocol',
+        'Loans',
+        'Could repay 1% or more',
+        '10% or more',
+        'All of it',
+        'The contract would take it',
+        'Worth',
+      ],
+      rows,
+    ),
+  ];
 }
 
 const priceAges = ({ ledger, account }: Row) =>

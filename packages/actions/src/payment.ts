@@ -20,7 +20,7 @@ export interface Payment {
 }
 
 /** What a pool of Blend calls each request. */
-export const BLEND_REQUEST = { add: 2, borrow: 4, repay: 5 } as const;
+export const BLEND_REQUEST = { add: 2, take: 3, borrow: 4, repay: 5, stopAuction: 9 } as const;
 
 /** The hub and the asset in a market of XOXNO, which is written `hub1:C…`. */
 export function hubOf(market: string): { hub: number; asset: string } {

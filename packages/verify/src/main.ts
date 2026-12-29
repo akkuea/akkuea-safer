@@ -12,10 +12,12 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import type { LoanId } from '@akkuea/safer-actions';
 import { checkLimit, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
 import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import {
   decode,
+  encode,
   recorder,
   rpcTransport,
   snapshot,
@@ -24,7 +26,7 @@ import {
   type Recording,
   type View,
 } from '@akkuea/safer-soroban';
-import { readXoxnoAccount } from '@akkuea/safer-xoxno';
+import { positionTokens, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { anonymize } from './anonymize.ts';
 import { choose } from './choose.ts';
 import {
@@ -32,10 +34,12 @@ import {
   judgeXoxno,
   renderComparison,
   type BlendRow,
+  type Results,
   type Row,
   type Verdict,
 } from './comparison.ts';
 import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
+import { readinessOf } from './readiness.ts';
 import { targets } from './targets.ts';
 import { readPriceUpdates } from './price-updates.ts';
 
@@ -58,7 +62,8 @@ if (only !== undefined && only !== 'xoxno' && only !== 'blend') {
 }
 const sample = values.sample === 'all' ? Infinity : Number(values.sample);
 if (!(sample >= 1)) throw new Error(`not a number of positions: ${values.sample}`);
-const target = targets[values.network];
+const { network } = values;
+const target = targets[network];
 const url = values.rpc ?? target.rpcUrl;
 const tries: number[] = [];
 let refusals = 0;
@@ -118,6 +123,12 @@ async function save<T extends Row>(
   return results.map(({ row }) => row);
 }
 
+/** Whether the owner of a loan could use a safety net today. It only says something about real money. */
+const readiness = async (loan: LoanId, owner: string, { account: { position } }: Row) =>
+  values.network === 'mainnet'
+    ? { readiness: await readinessOf(rpc, { loan, owner, position }, target.lumens) }
+    : {};
+
 async function compareXoxno(): Promise<Row[]> {
   const { controller } = target;
   const results = [];
@@ -127,14 +138,30 @@ async function compareXoxno(): Promise<Row[]> {
       const health = healthFactor(account.position);
       return health === null ? null : { group, account, health };
     });
-    if (result) results.push(result);
+    if (!result) continue;
+    const { value: owner } = await snapshot(rpc, (view) =>
+      view(
+        {
+          contract: positionTokens[network],
+          method: 'owner_of',
+          args: [encode.u32(Number(id))],
+        },
+        decode.address,
+      ),
+    );
+    const loan = { protocol: 'xoxno', account: id.toString() } as const;
+    results.push({
+      ...result,
+      row: { ...result.row, ...(await readiness(loan, owner, result.row)) },
+    });
   }
   return save('xoxno', results, judgeXoxno);
 }
 
-async function compareBlend(): Promise<BlendRow[]> {
+async function compareBlend(): Promise<{ rows: BlendRow[]; pools: Results['pools'] }> {
   const results = [];
-  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, target), sample)) {
+  const { candidates, pools } = await findBlendBorrowers(rpc, url, target);
+  for (const { user, pool, group } of choose(candidates, sample)) {
     const result = await record(user, async (view, ledger) => {
       const state = await readBlendState(view, ledger, pool, user);
       const account = toLendingAccount(state);
@@ -142,9 +169,14 @@ async function compareBlend(): Promise<BlendRow[]> {
       if (health === null) return null;
       return { group, account, health, limit: await checkLimit(view, pool.pool, user, state) };
     });
-    if (result) results.push(result);
+    if (!result) continue;
+    const loan = { protocol: 'blend', pool: pool.pool } as const;
+    results.push({
+      ...result,
+      row: { ...result.row, ...(await readiness(loan, user, result.row)) },
+    });
   }
-  return save('blend', results, judgeBlend);
+  return { rows: await save('blend', results, judgeBlend), pools };
 }
 
 async function readSymbols(rows: readonly Row[]): Promise<Map<string, string>> {
@@ -164,11 +196,12 @@ const updates =
   target.oracles && only !== 'blend' ? await readPriceUpdates(rpc, target.oracles) : [];
 const xoxno = only === 'blend' ? null : await compareXoxno();
 const blend = only === 'xoxno' ? null : await compareBlend();
-const symbols = await readSymbols([...(xoxno ?? []), ...(blend ?? [])]);
+const symbols = await readSymbols([...(xoxno ?? []), ...(blend?.rows ?? [])]);
 const { text, passed } = renderComparison({
   network: values.network,
   xoxno,
-  blend,
+  blend: blend?.rows ?? null,
+  ...(blend?.pools && { pools: blend.pools }),
   skipped,
   updates,
   symbols,

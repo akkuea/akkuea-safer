@@ -1,5 +1,6 @@
 import { stringify, parse } from '../shared/json.ts';
 import type { Lookup, ValuedLoan } from '../shared/loans.ts';
+import { loanIdFrom } from '../shared/testnet.ts';
 import { act, input, openLoan, search, visit } from './actions.ts';
 import { ask, checkLoan, fetchLoans, LookupError, rehearse } from './api.ts';
 import { DrawingElement } from './drawing-element.ts';
@@ -13,6 +14,7 @@ import {
   cancelNet,
   isOver,
   loanOf,
+  makeFall,
   openPractice,
   payNow,
   problemOf,
@@ -275,6 +277,26 @@ async function cancel(): Promise<void> {
   }
 }
 
+/** Brings the health of the loan on screen down, and looks at once at what its safety net does. */
+async function fall(): Promise<void> {
+  const { watched } = state;
+  if (!watched?.look || !signer) return;
+  const loan = loanIdFrom(watched.look.loan);
+  const { net } = watched;
+  const what = 'fall';
+  update({ ...state, work: { what, signing: false } });
+  try {
+    const fell = await makeFall(signer, loan, () => {
+      update({ ...state, work: { what, signing: true } });
+    });
+    keep(state.nets.map((kept) => (kept.net === net ? { ...kept, fell } : kept)));
+    update({ ...state, work: { what, signing: false, hash: fell } });
+    await look();
+  } catch (error) {
+    update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
+  }
+}
+
 /** Asks the contract what it would say to the plan on screen. */
 async function rehearsePlan(): Promise<void> {
   const loan = openLoan(state);
@@ -327,6 +349,7 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   look,
   check,
   cancel,
+  fall,
   rehearse: rehearsePlan,
   'copy-net': copyNet,
 };

@@ -1,7 +1,15 @@
 export { readHealth, readLoan } from './loan.ts';
-export { NetError, netFromText, netToText, termsOf, type NetTerms, type SafetyNet } from './net.ts';
-export { callFor, type LoanId, type Payment } from './payment.ts';
-export { nextPracticeStep, type PracticeStep } from './practice.ts';
+export {
+  checkNet,
+  NetError,
+  netFromText,
+  netToText,
+  termsOf,
+  type NetTerms,
+  type SafetyNet,
+} from './net.ts';
+export { BLEND_REQUEST, blendCall, callFor, type LoanId, type Payment } from './payment.ts';
+export { FALLEN, fallOf, nextPracticeStep, type PracticeStep } from './practice.ts';
 export {
   createTestnet,
   DAY,
@@ -9,6 +17,7 @@ export {
   SendError,
   signNet,
   signTransaction,
+  type NetToSign,
   type Receipt,
   type Rehearsal,
   type Testnet,

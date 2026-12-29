@@ -403,7 +403,7 @@ const en = {
       fund: 'Get free test money',
       trust: 'Let the account hold dollars',
       supply: 'Leave 4,000 XLM as collateral',
-      borrow: 'Borrow dollars, to a health of 1.15',
+      borrow: 'Borrow dollars, to a health of 1.30',
     },
     see: 'See it on Stellar',
   },
@@ -435,6 +435,9 @@ const en = {
     sent: 'It repaid the loan',
     sentText: (paid: string, place: string) =>
       `Health was below the limit, so ${paid} went from the wallet of the borrower to ${place}. Safer sent it without having any key.`,
+    calledOff: 'It called off the liquidation',
+    calledOffText: (paid: string, place: string) =>
+      `A liquidation had begun on ${place}. The signature repaid ${paid} and called it off, all at once.`,
     used: 'Already used, or cancelled',
     usedText: 'Stellar takes each signature once, so nobody can send it again.',
     cancel: 'Cancel it',
@@ -446,9 +449,20 @@ const en = {
     short: 'The wallet does not have enough',
     shortText: (paid: string) =>
       `It would pay ${paid}, and the wallet of the borrower holds less. It works again once the money is there.`,
+    auction: 'Its liquidation has begun',
+    auctionText:
+      'Blend refuses a plain repayment while a liquidation is open. Whoever owes can repay and call it off in one signature, or sign a safety net that does both.',
+    forged: 'The signature is not for this',
+    forgedText: 'Somebody changed something in it, so Stellar refuses it. Ask for the original.',
     refused: 'The protocol would refuse it now',
     refusedText:
       'The loan may have changed since it was signed. Whoever owes can sign another one.',
+    fall: 'Make it fall',
+    fallTitle: 'See it work',
+    fallText:
+      'Nobody can move a price on the test network. So take collateral out of your loan until its health is below your limit, and watch what happens here.',
+    falling: 'Taking collateral out',
+    seeFall: 'See the fall',
     healthNow: 'Health now',
     before: (health: string) => `it was ${health}`,
     limit: 'Your limit',
@@ -472,9 +486,16 @@ const en = {
         'Stellar checks the payment and not your health, so the limit is a promise of whoever watches.',
       ],
     ],
+    bothTimes: [
+      'Also in a liquidation',
+      'If one has begun, it calls it off and repays in the same signature.',
+    ],
     happened: 'What just happened',
-    story: (health: string, limit: string, place: string) => [
+    story: (health: string, limit: string, place: string, fell: boolean) => [
       ['The borrower signed', 'One repayment, and nothing else. The key stayed with them.'],
+      ...(fell
+        ? [['Health fell', 'The borrower took collateral out, and signed nothing more.']]
+        : []),
       [
         'Safer looked',
         `Health was ${health}, below ${limit}, so it sent the signature and paid the fee.`,
