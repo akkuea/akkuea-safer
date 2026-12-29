@@ -162,6 +162,8 @@ export function fakeTestnet() {
     ledger: 1_000,
     /** The most instructions that a transaction may take. */
     most: 1_000_000,
+    /** Whether the server fails when asked for that. */
+    hidesTheMost: false,
     accounts: new Set<string>(),
     used: new Set<string>(),
     sent: [] as { source: string; method: string }[],
@@ -185,6 +187,7 @@ export function fakeTestnet() {
         entries: keys.flatMap((key) => {
           const wanted = xdr.LedgerKey.fromXdr(key, 'base64');
           if (wanted.type === 'configSetting') {
+            if (state.hidesTheMost) return [];
             return [
               {
                 key,

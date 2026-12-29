@@ -36,7 +36,7 @@ You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and 
 git clone https://github.com/akkuea/akkuea-safer
 cd akkuea-safer
 bun install
-bun run judge --quick   # 22 claims, in a bit over two minutes
+bun run judge --quick   # 22 claims, in three to four minutes
 bun run judge           # one more: a liquidation called off. Interest has to do its work, so about five
 ```
 
@@ -78,7 +78,8 @@ Nobody can move a price on testnet. So these loans fell because collateral was t
 
 Testnet is erased from time to time. So the six transactions of these rescues are also
 [in this repository](packages/verify/src/evidence.json), and `bun run evidence` checks them without a network: that
-they are the ones above, that the borrower signed the repayment, and that somebody else sent it.
+they are the ones above, that the borrower signed the repayment, and that somebody else sent it. That Stellar took them, and when, is what its
+server said that day, and Stellar does not sign that.
 
 ## The safety net
 

@@ -216,6 +216,13 @@ test('asks for more than a call needs now, because others use the same market', 
   expect(capped.ext.type === 'sorobanData' && capped.ext.value.resources.instructions).toBe(1_100);
 });
 
+test('sends a net even when the server does not say how much the network takes', async () => {
+  fake.hidesTheMost = true;
+  const entry = await signedNet();
+  await testnet.sendNet(entry);
+  expect(await testnet.rehearse(entry)).toBe('used');
+});
+
 test('asks a server again when it does not answer, and then says what it said', async () => {
   const entry = await signedNet();
   fake.hiccups = 3;

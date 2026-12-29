@@ -188,7 +188,8 @@ Stellar simulates a call and says how much computing it takes, to the instructio
 exactly that, and one in several failed on XOXNO: other people had moved the same market in between, and the call
 took 92 instructions more. A safety net is sent when many people act at once, so that is where it would fail.
 
-So every transaction asks for 30% more than the simulation says, or for the most that the network takes. And a net that still fails in a ledger goes
+So every transaction asks for 30% more than the simulation says, or for the most that the network takes. When a
+server does not say how much that is, the net goes anyway. And a net that still fails in a ledger goes
 again, up to four times. A transaction that fails uses up nothing, so the signature is still good. If somebody
 else sent it first, the network says so.
 

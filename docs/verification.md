@@ -153,6 +153,6 @@ bun run evidence                                  # the rescues in the README, w
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```
 
-The second also runs on GitHub, on a sample: Actions, verify, Run workflow. It never runs by itself. The reports and recordings that it
+The last one also runs on GitHub, on a sample: Actions, verify, Run workflow. It never runs by itself. The reports and recordings that it
 makes do not say who holds a position. Five recordings, two of them from mainnet, are fixtures of the unit
 tests, so every change is checked against them offline.

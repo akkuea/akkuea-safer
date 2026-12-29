@@ -4,7 +4,7 @@
  * look. It needs no account and no key: on testnet it opens its own with free test money.
  *
  *   bun run judge            all of it, in about five minutes
- *   bun run judge --quick    without the liquidation, in about two
+ *   bun run judge --quick    without the liquidation, in three or four
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import {

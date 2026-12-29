@@ -150,21 +150,24 @@ export function createTestnet({
       .setTimeout(PATIENCE)
       .build();
 
-  /** The most that the network takes in one transaction. It only changes when validators vote. */
-  let limits: Promise<Resources> | undefined;
+  /**
+   * The most that the network takes in one transaction, which only changes when validators vote. It is
+   * null when the server does not say, because a safety net must not wait for this.
+   */
+  let limits: Promise<Resources | null> | undefined;
   const most = () => {
-    limits ??= patiently(() => readMost(server)).catch((error: unknown) => {
+    limits ??= readMost(server).catch(() => {
       limits = undefined;
-      throw error;
+      return null;
     });
     return limits;
   };
 
   /** Asks the network what a call needs, and puts it in the transaction. */
   const complete = async (transaction: Transaction): Promise<Transaction> => {
-    const simulated = await simulate(transaction);
+    const [simulated, limit] = await Promise.all([simulate(transaction), most()]);
     if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
-    return rpc.assembleTransaction(transaction, withMargin(simulated, await most())).build();
+    return rpc.assembleTransaction(transaction, withMargin(simulated, limit)).build();
   };
 
   const send = async (transaction: Transaction): Promise<Receipt> => {
@@ -423,11 +426,11 @@ async function readMost(server: rpc.Server): Promise<Resources> {
 /** Leaves room for what changes between asking the network and being in a ledger. */
 function withMargin(
   simulated: rpc.Api.SimulateTransactionSuccessResponse,
-  most: Resources,
+  most: Resources | null,
 ): rpc.Api.SimulateTransactionSuccessResponse {
   const { resources, resourceFee } = simulated.transactionData.build();
   const more = (what: keyof Resources) =>
-    Math.min(Number((BigInt(resources[what]) * MARGIN) / 100n), most[what]);
+    Math.min(Number((BigInt(resources[what]) * MARGIN) / 100n), most?.[what] ?? Infinity);
   simulated.transactionData
     .setResources(more('instructions'), more('diskReadBytes'), more('writeBytes'))
     .setResourceFee(((resourceFee * MARGIN) / 100n).toString());
