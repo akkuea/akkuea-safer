@@ -415,7 +415,7 @@ export const diagrams = {
   },
   rescue: {
     title:
-      'Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. Its safety net repays, calls that off, and health goes up to 1.15.',
+      'Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. A second signature in its safety net repays, calls that off, and health goes up to 1.15.',
     size: [960, 430],
     draw: (pen) => {
       const area = (x: number, title: string) => {
@@ -488,9 +488,9 @@ export const diagrams = {
         3,
       );
       pen.text(840, right(1.154) + 5, '1.15', { weight: 600, mono: true });
-      pen.text(512, right(1.154) - 2, 'One signature, made', { size: 13, color: 'soft' });
-      pen.text(512, right(1.154) + 16, 'before, repays and', { size: 13, color: 'soft' });
-      pen.text(512, right(1.154) + 34, 'calls it off', { size: 13, color: 'soft' });
+      pen.text(512, right(1.154) - 2, 'A second signature,', { size: 13, color: 'soft' });
+      pen.text(512, right(1.154) + 16, 'made before, repays', { size: 13, color: 'soft' });
+      pen.text(512, right(1.154) + 34, 'and calls it off', { size: 13, color: 'soft' });
       pen.arrow(
         [
           [650, right(1.154) + 8],

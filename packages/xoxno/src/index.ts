@@ -16,4 +16,4 @@ export {
   type XoxnoMarkets,
   type XoxnoReading,
 } from './account.ts';
-export { controllers, positionTokens } from './deployments.ts';
+export { controllers, positionTokens, vaults } from './deployments.ts';

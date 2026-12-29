@@ -10,6 +10,7 @@ import {
   netToText,
   nextPracticeStep,
   SendError,
+  settlementOf,
   signNet,
   signTransaction,
   type NetToSign,
@@ -83,6 +84,11 @@ export function createDesk(testnet: Testnet): Desk {
         const fall = await fallOf(testnet.reads, ask.loan, ask.owner);
         if (!fall) throw new RefusedAsk('this loan has no more room to fall');
         return testnet.prepare(ask.owner, fall.call);
+      }
+      case 'settle': {
+        const call = await settlementOf(testnet.reads, ask.loan, ask.owner);
+        if (!call) throw new RefusedAsk('there is nothing left to give back');
+        return testnet.prepare(ask.owner, call);
       }
       case 'cancel':
         return testnet.prepareCancel(netFromText(ask.net).entry);
@@ -191,6 +197,8 @@ function readAsk(asked: unknown): Ask {
       };
     case 'fall':
       return { do: 'fall', loan: readLoanId(said['loan']), owner: owner() };
+    case 'settle':
+      return { do: 'settle', loan: readLoanId(said['loan']), owner: owner() };
     case 'cancel':
       return { do: 'cancel', net: text('net', NET) };
     case 'drop':

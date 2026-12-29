@@ -84,6 +84,8 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         fell = false;
         cancelled = false;
         return { net: ask.limit > 1_300000000000000000n ? 'sent' : 'waiting' };
+      case 'settle':
+        return toSign;
       case 'fall':
         fell = true;
         return toSign;

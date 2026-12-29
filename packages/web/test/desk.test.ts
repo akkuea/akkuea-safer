@@ -115,7 +115,12 @@ test('makes the health of a practice loan fall, and says when there is no more r
   const { xdr, payload } = await ask({ do: 'fall', loan, owner });
   await ask({ do: 'send', xdr, owner, signature: sign(payload) });
   expect(fake.sent.at(-1)).toEqual({ source: owner, method: 'withdraw' });
+  const back = await ask({ do: 'settle', loan, owner });
+  await ask({ do: 'send', xdr: back.xdr, owner, signature: sign(back.payload) });
+  expect(fake.sent.at(-1)).toEqual({ source: owner, method: 'repay' });
   progress = {};
+  const nothing = await desk({ do: 'settle', loan, owner }).catch((error: unknown) => error);
+  expect(nothing).toBeInstanceOf(RefusedAsk);
   const none = await desk({ do: 'fall', loan, owner }).catch((error: unknown) => error);
   expect(none).toBeInstanceOf(RefusedAsk);
   progress = { xlm: 1n, trusts: true, supplied: true, owes: true };

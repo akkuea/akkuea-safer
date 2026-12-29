@@ -191,6 +191,14 @@ test('asks for more than a call needs now, because others use the same market', 
     1_300, 130, 13,
   ]);
   expect(resourceFee).toBe(130n);
+
+  // Never more than the network takes, or it would refuse the transaction every time.
+  fake.most = 1_100;
+  const tight = createTestnet({ url: fake.url, allowHttp: true, pause: 1 });
+  const { xdr: other } = await tight.prepare(owner, await callFor(noView, repay));
+  const { tx: capped } = xdr.TransactionEnvelope.fromXdr(other, 'base64')
+    .value as xdr.TransactionV1Envelope;
+  expect(capped.ext.type === 'sorobanData' && capped.ext.value.resources.instructions).toBe(1_100);
 });
 
 test('asks a server again when it does not answer, and then says what it said', async () => {

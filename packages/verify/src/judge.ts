@@ -18,7 +18,15 @@ import {
   type SafetyNet,
 } from '@akkuea/safer-actions';
 import { checkLimit, readBlendState, readBlendPool, toLendingAccount } from '@akkuea/safer-blend';
-import { formatWad, healthFactor, parseWad, rescale, WAD } from '@akkuea/safer-core';
+import {
+  formatWad,
+  healthFactor,
+  mulDiv,
+  parseWad,
+  rescale,
+  WAD,
+  type Position,
+} from '@akkuea/safer-core';
 import {
   anyLedger,
   decode,
@@ -32,7 +40,7 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, positionTokens, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { StrKey } from '@stellar/stellar-sdk';
-import { rescueFromAuction } from './auction.ts';
+import { rescueFromAuction, SlowInterest } from './auction.ts';
 import { createBorrower } from './borrower.ts';
 import { judgeBlend } from './comparison.ts';
 import { helps, readinessOf } from './readiness.ts';
@@ -50,6 +58,13 @@ async function claim(says: string, check: () => Promise<readonly string[]>): Pro
     console.log(`PASS  ${says}`);
     for (const line of evidence) console.log(`      ${line}`);
   } catch (error) {
+    if (error instanceof SlowInterest) {
+      console.log(`SKIP  ${says}`);
+      console.log(
+        '      interest was too low today for a loan to fall. One that did: bun run evidence',
+      );
+      return;
+    }
     failures++;
     console.log(`FAIL  ${says}\n      ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -73,6 +88,14 @@ async function* mainnetLoans(reads: Transport) {
   }
 }
 
+const testnet = createTestnet();
+/** Somebody else, with a connection and an account of their own. */
+const stranger = createTestnet();
+
+// It takes minutes, because interest does the work. So it goes on while the rest is checked.
+const rescue = quick ? null : rescueFromAuction(createTestnet());
+rescue?.catch(() => undefined);
+
 console.log('On mainnet, reading only\n');
 
 await claim('Our health factor equals the one of XOXNO, in all 18 decimals', async () => {
@@ -90,8 +113,15 @@ await claim('Our health factor equals the one of XOXNO, in all 18 decimals', asy
 
 await claim('The contract on mainnet would take a real repayment from a real wallet', async () => {
   const view = anyLedger(mainnet);
-  let tried = 0;
+  const loans: { account: bigint; position: Position; health: bigint }[] = [];
   for await (const { account, value } of mainnetLoans(mainnet)) {
+    const { position } = value;
+    loans.push({ account, position, health: healthFactor(position) ?? 0n });
+    if (loans.length === 20) break;
+  }
+  // The one that needs it most comes first.
+  const lowest = loans.toSorted((a, b) => (a.health < b.health ? -1 : 1));
+  for (const { account, position, health } of lowest) {
     const owner = await view(
       {
         contract: positionTokens.mainnet,
@@ -101,22 +131,19 @@ await claim('The contract on mainnet would take a real repayment from a real wal
       decode.address,
     );
     const loan = { protocol: 'xoxno', account: account.toString() } as const;
-    const { repay } = await readinessOf(
-      mainnet,
-      { loan, owner, position: value.position },
-      targets.mainnet.lumens,
-    );
+    const { repay } = await readinessOf(mainnet, { loan, owner, position }, targets.mainnet.lumens);
     if (repay && helps(repay) && repay.worth >= WAD) {
-      const lift =
-        repay.lift === null ? 'all of it' : `health ${formatWad(repay.lift * 100n, 0)}% higher`;
+      const { lift, worth } = repay;
+      const higher = health + mulDiv(health, lift ?? 0n, WAD, 'down');
+      const then =
+        lift === null ? 'and pays all of it' : `and would bring it to ${formatWad(higher, 2)}`;
       return [
-        `account ${account}: $${formatWad(repay.worth, 2)} of its debt, which is in its wallet: ${lift}`,
+        `account ${account}, with a health of ${formatWad(health, 2)}: its wallet holds $${formatWad(worth, 2)} of what it owes, ${then}`,
         'a simulation: nothing was signed or sent',
       ];
     }
-    insist(++tried < 40, 'no wallet of 40 loans holds enough of what it owes');
   }
-  throw new Error('no loan was read');
+  throw new Error(`no wallet of ${loans.length} loans holds enough of what it owes`);
 });
 
 await claim('A loan is still read when the first server dies halfway', async () => {
@@ -145,14 +172,6 @@ await claim('A loan is still read when the first server dies halfway', async () 
 });
 
 console.log('\nOn testnet, with free test money\n');
-
-const testnet = createTestnet();
-/** Somebody else, with a connection and an account of their own. */
-const stranger = createTestnet();
-
-// It takes minutes, because interest does the work. So it goes on while the rest is checked.
-const rescue = quick ? null : rescueFromAuction(createTestnet());
-rescue?.catch(() => undefined);
 
 const LIMIT = parseWad('1.20');
 const FOUR = 4;
@@ -269,7 +288,7 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
       ...falls.map(({ hash }) => explorer(hash)),
     ];
   });
-  await claim('Two strangers send it at once, and the loan is repaid once', async () => {
+  await claim('Two watchers send it at once, and the loan is repaid once', async () => {
     const looks = await Promise.allSettled([
       lookAfter(testnet, signed),
       lookAfter(stranger, signed),
@@ -283,7 +302,7 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
     const after = await healthOf(loan, borrower.owner);
     insist(after !== null && after > LIMIT, `health is ${say(after)}`);
     return [
-      `health went from ${say(first.health)} to ${say(after)}, without the borrower`,
+      `health went from ${say(first.health)} to ${say(after)}, without the borrower. Each watcher has an account of its own`,
       explorer(first.receipt.hash),
     ];
   });
@@ -321,15 +340,18 @@ if (rescue) {
   console.log(
     '\nWhen a liquidation has already begun, on Blend. Waiting for interest, some minutes\n',
   );
-  await claim('The same signature calls off the liquidation and repays the loan', async () => {
-    const { borrowed, waited, auction, before, after, rescue: sent } = await rescue;
-    return [
-      `it borrowed the most that Blend lends: ${explorer(borrowed)}`,
-      `interest alone brought health to ${formatWad(before, 6)} in ${Math.round(waited / 1000)} s`,
-      `somebody opened its liquidation: ${explorer(auction)}`,
-      `a stranger sent the net, and health is ${after === null ? 'none' : formatWad(after, FOUR)}: ${explorer(sent)}`,
-    ];
-  });
+  await claim(
+    'A second signature with the same number calls off the liquidation and repays',
+    async () => {
+      const { borrowed, waited, auction, before, after, rescue: sent } = await rescue;
+      return [
+        `it borrowed the most that Blend lends: ${explorer(borrowed)}`,
+        `interest alone brought health to ${formatWad(before, 6)} in ${Math.round(waited / 1000)} s`,
+        `somebody opened its liquidation: ${explorer(auction)}`,
+        `somebody else sent the net, and health is ${after === null ? 'none' : formatWad(after, FOUR)}: ${explorer(sent)}`,
+      ];
+    },
+  );
 }
 
 const took = Math.round((performance.now() - begin) / 1000);

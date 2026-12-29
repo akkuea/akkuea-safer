@@ -149,11 +149,21 @@ export function createTestnet({
       .setTimeout(PATIENCE)
       .build();
 
+  /** The most that the network takes in one transaction. It only changes when validators vote. */
+  let limits: Promise<Resources> | undefined;
+  const most = () => {
+    limits ??= patiently(() => readMost(server)).catch((error: unknown) => {
+      limits = undefined;
+      throw error;
+    });
+    return limits;
+  };
+
   /** Asks the network what a call needs, and puts it in the transaction. */
   const complete = async (transaction: Transaction): Promise<Transaction> => {
     const simulated = await simulate(transaction);
     if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
-    return rpc.assembleTransaction(transaction, withMargin(simulated)).build();
+    return rpc.assembleTransaction(transaction, withMargin(simulated, await most())).build();
   };
 
   const send = async (transaction: Transaction): Promise<Receipt> => {
@@ -164,6 +174,9 @@ export function createTestnet({
     const done = await patiently(() =>
       server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => pause }),
     );
+    if (done.status === rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      throw new SendError(`transaction ${sent.hash}: no ledger has it yet`);
+    }
     if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
       throw new FailedInLedger(`transaction ${sent.hash}: ${done.status}`);
     }
@@ -358,18 +371,48 @@ const duringAuction = (
   });
 };
 
+interface Resources {
+  readonly instructions: number;
+  readonly diskReadBytes: number;
+  readonly writeBytes: number;
+}
+
+async function readMost(server: rpc.Server): Promise<Resources> {
+  const keys = (
+    ['configSettingContractComputeV0', 'configSettingContractLedgerCostV0'] as const
+  ).map((id) =>
+    xdr.LedgerKey.configSetting(
+      new xdr.LedgerKeyConfigSetting({ configSettingId: xdr.ConfigSettingId[id] }),
+    ),
+  );
+  const { entries } = await server.getLedgerEntries(...keys);
+  let [instructions, diskReadBytes, writeBytes] = [0, 0, 0];
+  for (const { val } of entries) {
+    if (val.type !== 'configSetting') continue;
+    const setting = val.configSetting;
+    if (setting.type === 'configSettingContractComputeV0') {
+      instructions = Number(setting.contractCompute.txMaxInstructions);
+    } else if (setting.type === 'configSettingContractLedgerCostV0') {
+      const { txMaxDiskReadBytes, txMaxWriteBytes } = setting.contractLedgerCost;
+      [diskReadBytes, writeBytes] = [txMaxDiskReadBytes, txMaxWriteBytes];
+    }
+  }
+  if (!instructions || !diskReadBytes || !writeBytes) {
+    throw new SendError('the network did not say how much a transaction may take');
+  }
+  return { instructions, diskReadBytes, writeBytes };
+}
+
 /** Leaves room for what changes between asking the network and being in a ledger. */
 function withMargin(
   simulated: rpc.Api.SimulateTransactionSuccessResponse,
+  most: Resources,
 ): rpc.Api.SimulateTransactionSuccessResponse {
   const { resources, resourceFee } = simulated.transactionData.build();
-  const more = (amount: number) => Number((BigInt(amount) * MARGIN) / 100n);
+  const more = (what: keyof Resources) =>
+    Math.min(Number((BigInt(resources[what]) * MARGIN) / 100n), most[what]);
   simulated.transactionData
-    .setResources(
-      more(resources.instructions),
-      more(resources.diskReadBytes),
-      more(resources.writeBytes),
-    )
+    .setResources(more('instructions'), more('diskReadBytes'), more('writeBytes'))
     .setResourceFee(((resourceFee * MARGIN) / 100n).toString());
   return simulated;
 }

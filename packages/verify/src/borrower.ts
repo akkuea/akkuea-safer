@@ -7,6 +7,7 @@ import {
   nextPracticeStep,
   readLoan,
   SendError,
+  settlementOf,
   signNet,
   signTransaction,
   type LoanId,
@@ -15,7 +16,7 @@ import {
   type Testnet,
   type UnsignedNet,
 } from '@akkuea/safer-actions';
-import { anyLedger, decode, encode, type ContractCall } from '@akkuea/safer-soroban';
+import { anyLedger, type ContractCall } from '@akkuea/safer-soroban';
 import { Keypair } from '@stellar/stellar-sdk';
 
 /** Somebody on testnet with a key made here, who does what a person does in the web app. */
@@ -55,22 +56,10 @@ export function createBorrower(testnet: Testnet) {
       throw new Error('the loan did not open');
     },
 
-    /**
-     * Repays with all that the wallet holds of what it owes. The test markets lend a limited amount, and
-     * these keys are forgotten, so whatever is not repaid now stays lent for good.
-     */
+    /** Gives back what it borrowed. These keys are forgotten, so what is not repaid now stays lent. */
     settle: async (loan: LoanId): Promise<void> => {
-      const { account } = await readLoan(testnet.reads, loan, owner);
-      const [debt] = account.position.debt;
-      if (!debt) return;
-      const view = anyLedger(testnet.reads);
-      const units = await view(
-        { contract: debt.asset, method: 'balance', args: [encode.address(owner)] },
-        decode.i128,
-      );
-      if (units === 0n) return;
-      const { market } = debt;
-      await act(await callFor(view, { kind: 'repay', loan, owner, market, units }));
+      const call = await settlementOf(testnet.reads, loan, owner);
+      if (call) await act(call);
     },
 
     /** Takes collateral out until health is low. */

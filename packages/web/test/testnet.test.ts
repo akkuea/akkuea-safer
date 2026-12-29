@@ -6,9 +6,9 @@ import { firstPlan } from '../src/client/risk.ts';
 import {
   aMoment,
   cancelNet,
+  change,
   isOver,
   loanOf,
-  makeFall,
   openPractice,
   payNow,
   problemOf,
@@ -106,7 +106,7 @@ test('pays a plan now, and signs one for later', async () => {
   const wish = { limit: parseWad('1.25'), days: 14 };
   expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('waiting');
   expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
-  expect(await makeFall(signer, loanOf(onBlend), tell, asker)).toBe(HASH);
+  expect(await change(signer, 'fall', loanOf(onBlend), tell, asker)).toBe(HASH);
   expect(told).toBe(4);
   const { market, amount } = plan;
   expect(asked).toMatchObject([

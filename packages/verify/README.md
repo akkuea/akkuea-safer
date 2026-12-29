@@ -5,6 +5,7 @@ Compares Safer's numbers with the contracts' own, on positions that somebody rea
 
 ```bash
 bun run judge                                   # 23 claims of the README, in about five minutes
+bun run evidence                                # the rescues in the README, without a network
 bun run judge --quick                           # without the liquidation, in about two
 bun run verify                                  # testnet
 bun run verify --network mainnet --only blend   # one protocol

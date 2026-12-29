@@ -23,7 +23,7 @@ to trust with your funds.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/rescue-dark.svg">
-  <img alt="Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. Its safety net repays, calls that off, and health goes up to 1.15." src="docs/diagrams/rescue-light.svg">
+  <img alt="Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. A second signature in its safety net repays, calls that off, and health goes up to 1.15." src="docs/diagrams/rescue-light.svg">
 </picture>
 
 Both happened on testnet, on Blend's own contract. [The transactions](#open-them-on-stellar).
@@ -41,7 +41,7 @@ bun run judge           # one more: a liquidation called off. Interest has to do
 ```
 
 It reads real loans on mainnet. On testnet it opens its own with free test money, makes them fall, and has two
-strangers save them. Each claim gets a verdict, and a ledger or a transaction to look up. This is part of what it
+watchers save them. Each claim gets a verdict, and a ledger or a transaction to look up. This is part of what it
 prints:
 
 ```console
@@ -49,9 +49,9 @@ PASS  Our health factor equals the one of XOXNO, in all 18 decimals
 PASS  A repayment signed in advance waits while the loan is healthy
 PASS  A copy with anything changed is worth nothing
 PASS  Health really falls: the borrower takes collateral out
-PASS  Two strangers send it at once, and the loan is repaid once
+PASS  Two watchers send it at once, and the loan is repaid once
 PASS  The other loan, which nobody looked after, is still down there
-PASS  The same signature calls off the liquidation and repays the loan
+PASS  A second signature with the same number calls off the liquidation and repays
 ```
 
 ### Open them on Stellar
@@ -75,6 +75,10 @@ And on Blend, too late for an ordinary repayment:
    [`14429924…`](https://stellar.expert/explorer/testnet/tx/14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc)
 
 Nobody can move a price on testnet. So these loans fell because collateral was taken out, or because of interest.
+
+Testnet is erased from time to time. So the six transactions of these rescues are also
+[in this repository](packages/verify/src/evidence.json), and `bun run evidence` checks them without a network: that
+they are the ones above, that the borrower signed the repayment, and that somebody else sent it.
 
 ## The safety net
 
@@ -148,15 +152,17 @@ contract on mainnet whether it would take the repayment today. That is a simulat
 ![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg)
 
 **Who it is for.** On 29 December 2026 we read 37 loans with a debt on mainnet: every one on XOXNO, and on Blend
-those of everybody who had used the pool in the last week, who owe 99.6% of what it is owed. One account owes nearly
-all of that, and it can pay people to watch. The others are small: half of those on Blend owe less than $756, and
-half of those on XOXNO less than $29. Paying for a
-service makes little sense at that size, and a ratio such as "health 1.03" does not tell them whether that is a quiet
-week or ten bad minutes away. [The numbers](docs/verification.md#what-people-owe).
+those of the 12 borrowers who had used the pool in the last week. Those 12 owe 99.6% of its debt, because one of
+them owes nearly all of it, and that one can pay people to watch. **By number they are a minority.** Blend keeps no
+list, and most small borrowers there had not moved for a week. The small ones are who this is for: half of the 12
+owe less than $756, and half of those on XOXNO less than $29. Paying for a service makes little sense at that size,
+and a ratio such as "health 1.03" does not tell them whether that is a quiet week or ten bad minutes away.
+[The numbers](docs/verification.md#what-people-owe).
 
 **Who could use a safety net today.** We looked in the 37 wallets too, and asked the contracts whether they would
-take the money. For 10 of the loans, what is already there would lift health by a tenth or more. The other 27 would
-have to set some aside first. [How we counted](docs/verification.md#who-could-use-a-safety-net-today).
+take the money. For 10 of the loans, what is already there would lift health by a tenth or more. That says who
+could, and not who needs it: most of those 10 are far from liquidation. The other 27 would have to set money aside
+first. [How we counted](docs/verification.md#who-could-use-a-safety-net-today).
 
 It is also for wallets and teams that want to show this to their users: every part is
 [a package](#build-on-it). The web app is in English and Spanish.

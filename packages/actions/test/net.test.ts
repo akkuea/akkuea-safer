@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { pools } from '@akkuea/safer-blend';
 import { encode, type ContractCall } from '@akkuea/safer-soroban';
-import { controllers } from '@akkuea/safer-xoxno';
+import { controllers, vaults } from '@akkuea/safer-xoxno';
 import { Address, Keypair, xdr } from '@stellar/stellar-sdk';
 import { callFor, NetError, netFromText, termsOf } from '../src/index.ts';
 import { blendCall, xoxnoAmounts } from '../src/payment.ts';
@@ -67,7 +67,7 @@ describe('is nothing but one repayment, so it refuses', () => {
     [
       'a liquidation called off with something else in it',
       entryFor(blendCall(POOL, owner, [repay, { type: 9, asset: XLM, units: 0n }]), [
-        transfer(USDC, owner, 100n),
+        transfer(USDC, owner, 100n, POOL),
       ]),
     ],
     [
@@ -78,15 +78,17 @@ describe('is nothing but one repayment, so it refuses', () => {
           { type: 9, asset: USDC, units: 0n },
           { type: 4, asset: USDC, units: 1n },
         ]),
-        [transfer(USDC, owner, 100n)],
+        [transfer(USDC, owner, 100n, POOL)],
       ),
     ],
     [
       'a second payment',
-      entryFor(onBlend, [transfer(USDC, owner, 100n), transfer(XLM, owner, 1n)]),
+      entryFor(onBlend, [transfer(USDC, owner, 100n, POOL), transfer(XLM, owner, 1n, POOL)]),
     ],
-    ['a payment of another amount', entryFor(onBlend, [transfer(USDC, owner, 101n)])],
-    ['a payment in another asset', entryFor(onXoxno, [transfer(XLM, owner, 100n)])],
+    ['a payment of another amount', entryFor(onBlend, [transfer(USDC, owner, 101n, POOL)])],
+    ['a payment in another asset', entryFor(onXoxno, [transfer(XLM, owner, 100n, vaults.testnet)])],
+    ['a payment on Blend to a thief', entryFor(onBlend, [transfer(USDC, owner, 100n, thief)])],
+    ['a payment on XOXNO to a thief', entryFor(onXoxno, [transfer(USDC, owner, 100n, thief)])],
     ['no payment at all', entryFor(onBlend, [])],
     [
       'an account of nobody',

@@ -502,6 +502,18 @@ test('only its owner can make health fall, and then the page shows it', () => {
   expect(words(after)).toContain('The borrower took collateral out');
 });
 
+test('whoever is done practising can give the money back', () => {
+  const sent = watching({ look: nets.sent });
+  expect(page(sent).text).not.toContain('data-action="settle"');
+  expect(words({ ...sent, wallet, nets: [kept] })).toContain('Give the test money back');
+  expect(words({ ...sent, wallet, work: { what: 'settle', signing: false } })).toContain(
+    'Repaying',
+  );
+  const back = { ...sent, wallet, nets: [{ ...kept, settled: 'eee' }] };
+  expect(page(back).text).not.toContain('data-action="settle"');
+  expect(page(back).text).toContain('/testnet/tx/eee');
+});
+
 test('a net on Blend says that it works in a liquidation too', () => {
   const look = { ...nets.waiting, stopsAuction: true };
   expect(words(watching({ look }))).toContain('Also in a liquidation');

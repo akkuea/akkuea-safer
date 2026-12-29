@@ -13,7 +13,7 @@ import { controllers, positionTokens, readXoxnoAccountsOf } from '@akkuea/safer-
 import type { xdr } from '@stellar/stellar-sdk';
 import { readLoan } from './loan.ts';
 import { LUMENS } from './net.ts';
-import { BLEND_REQUEST, blendCall, hubOf, xoxnoAmounts, type LoanId } from './payment.ts';
+import { BLEND_REQUEST, blendCall, callFor, hubOf, xoxnoAmounts, type LoanId } from './payment.ts';
 
 /** The next thing to sign on the way to a practice loan, or the loan. */
 export type PracticeStep =
@@ -173,4 +173,25 @@ export async function fallOf(
           ],
         };
   return { call, units };
+}
+
+/**
+ * Repays with all that the wallet holds of what a practice loan owes. The test markets lend a limited
+ * amount and everybody shares them, so whoever is done gives it back.
+ */
+export async function settlementOf(
+  reads: Transport,
+  loan: LoanId,
+  owner: string,
+): Promise<ContractCall | null> {
+  const { account } = await readLoan(reads, loan, owner);
+  const [debt] = account.position.debt;
+  if (!debt) return null;
+  const view = anyLedger(reads);
+  const units = await view(
+    { contract: debt.asset, method: 'balance', args: [encode.address(owner)] },
+    decode.i128,
+  );
+  if (units <= 0n) return null;
+  return callFor(view, { kind: 'repay', loan, owner, market: debt.market, units });
 }

@@ -12,9 +12,9 @@ import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from 
 import { calm, nameOf, noTrial, type State } from './state.ts';
 import {
   cancelNet,
+  change,
   isOver,
   loanOf,
-  makeFall,
   openPractice,
   payNow,
   problemOf,
@@ -232,6 +232,7 @@ async function look(): Promise<void> {
     update({
       ...state,
       now,
+      ...(seen.state === 'sent' && { reading: null }),
       watched: { ...watched, look: seen, lookedAt: now, busy: false, problem: null },
     });
   } catch (error) {
@@ -277,20 +278,21 @@ async function cancel(): Promise<void> {
   }
 }
 
-/** Brings the health of the loan on screen down, and looks at once at what its safety net does. */
-async function fall(): Promise<void> {
+/** Brings the health of the loan on screen down and looks at what its safety net does, or repays it all. */
+async function changeLoan(what: 'fall' | 'settle'): Promise<void> {
   const { watched } = state;
   if (!watched?.look || !signer) return;
   const loan = loanIdFrom(watched.look.loan);
   const { net } = watched;
-  const what = 'fall';
   update({ ...state, work: { what, signing: false } });
   try {
-    const fell = await makeFall(signer, loan, () => {
+    const hash = await change(signer, what, loan, () => {
       update({ ...state, work: { what, signing: true } });
     });
-    keep(state.nets.map((kept) => (kept.net === net ? { ...kept, fell } : kept)));
-    update({ ...state, work: { what, signing: false, hash: fell } });
+    const done = what === 'fall' ? { fell: hash } : { settled: hash };
+    keep(state.nets.map((kept) => (kept.net === net ? { ...kept, ...done } : kept)));
+    // The loan is not what it was, so whoever goes back to its page has to see it read again.
+    update({ ...state, reading: null, work: { what, signing: false, hash } });
     await look();
   } catch (error) {
     update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
@@ -349,7 +351,8 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   look,
   check,
   cancel,
-  fall,
+  fall: () => changeLoan('fall'),
+  settle: () => changeLoan('settle'),
   rehearse: rehearsePlan,
   'copy-net': copyNet,
 };

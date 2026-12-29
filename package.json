@@ -13,6 +13,7 @@
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
     "build:vercel": "bun packages/web/vercel/build.ts",
     "diagrams": "bun docs/diagrams/source/build.ts",
+    "evidence": "bun packages/verify/src/evidence.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "judge": "bun packages/verify/src/judge.ts",

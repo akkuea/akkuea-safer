@@ -7,6 +7,7 @@ import {
   lookAfter,
   nextPracticeStep,
   readHealth,
+  settlementOf,
   type NetTerms,
   type Rehearsal,
 } from '../src/index.ts';
@@ -105,6 +106,14 @@ test('falls by taking out the collateral that is between two healths', async () 
   expect(Number(fall?.units) / 1e7).toBeGreaterThan(225);
   expect(Number(fall?.units) / 1e7).toBeLessThan(235);
   expect(await fallOf(network({}), loan, NOBODY)).toBeNull();
+});
+
+test('gives back what the wallet holds, when there is something to give', async () => {
+  const call = await settlementOf(network({ owes: true, trusts: true, xlm: 5n }), loan, NOBODY);
+  expect(call?.method).toBe('repay');
+  expect(scValToNative(call?.args?.[2] ?? encode.nothing)).toMatchObject([[{ hub_id: 1 }, 5n]]);
+  expect(await settlementOf(network({ owes: true, trusts: true }), loan, NOBODY)).toBeNull();
+  expect(await settlementOf(network({}), loan, NOBODY)).toBeNull();
 });
 
 describe('looking after a loan', () => {

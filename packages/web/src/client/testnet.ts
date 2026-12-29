@@ -27,7 +27,7 @@ export type Work =
       readonly problem?: Problem;
     }
   | {
-      readonly what: 'pay' | 'net' | 'cancel' | 'fall';
+      readonly what: 'pay' | 'net' | 'cancel' | 'fall' | 'settle';
       readonly signing: boolean;
       readonly problem?: Problem;
       /** The transaction that paid. */
@@ -51,6 +51,8 @@ export interface KeptNet {
   readonly asset: string;
   /** The transaction in which its owner made health fall. */
   readonly fell?: string;
+  /** The transaction in which its owner gave the borrowed money back. */
+  readonly settled?: string;
   /** The transaction that used it, if this browser saw it. */
   readonly hash?: string;
   /** The transaction that cancelled it. */
@@ -156,14 +158,18 @@ export async function signAhead(
   return net;
 }
 
-/** Takes collateral out of a practice loan until its health is low. Returns the transaction. */
-export async function makeFall(
+/**
+ * Takes collateral out of a practice loan until its health is low, or repays it with all that is left.
+ * Returns the transaction.
+ */
+export async function change(
   signer: Signer,
+  what: 'fall' | 'settle',
   loan: LoanId,
   tell: () => void,
   ask: Asker = askServer,
 ): Promise<string> {
-  const toSign = await ask({ do: 'fall', loan, owner: signer.address });
+  const toSign = await ask({ do: what, loan, owner: signer.address });
   tell();
   return signAndSend(signer, toSign, ask);
 }

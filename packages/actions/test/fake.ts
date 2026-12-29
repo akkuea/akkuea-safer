@@ -1,4 +1,5 @@
 import { encode, networks } from '@akkuea/safer-soroban';
+import { vaults } from '@akkuea/safer-xoxno';
 import {
   Address,
   inspectAuthEntry,
@@ -30,6 +31,39 @@ const META = words(3, 0, 0, 0, 0, 1, 0, 0, 1, 0);
 const RESULT = words(0, 0, 0, 0, 0);
 const accountEntry = (address: string) =>
   words(0, 0, StrKey.decodeEd25519PublicKey(address), 0, 1e9, 0, 7, 0, 0, 0, 0, 0x01000000, 0, 0);
+/** What the network says about the most that a transaction may take. */
+function limitEntry(name: string, instructions: number): string {
+  const setting = name.includes('Compute')
+    ? xdr.ConfigSettingEntry.configSettingContractComputeV0(
+        new xdr.ConfigSettingContractComputeV0({
+          ledgerMaxInstructions: 10_000_000n,
+          txMaxInstructions: BigInt(instructions),
+          feeRatePerInstructionsIncrement: 1n,
+          txMemoryLimit: 1,
+        }),
+      )
+    : xdr.ConfigSettingEntry.configSettingContractLedgerCostV0(
+        new xdr.ConfigSettingContractLedgerCostV0({
+          ledgerMaxDiskReadEntries: 1,
+          ledgerMaxDiskReadBytes: 1,
+          ledgerMaxWriteLedgerEntries: 1,
+          ledgerMaxWriteBytes: 1,
+          txMaxDiskReadEntries: 1,
+          txMaxDiskReadBytes: 1_000,
+          txMaxWriteLedgerEntries: 1,
+          txMaxWriteBytes: 1_000,
+          feeDiskReadLedgerEntry: 1n,
+          feeWriteLedgerEntry: 1n,
+          feeDiskRead1Kb: 1n,
+          sorobanStateTargetSizeBytes: 1n,
+          rentFee1KbSorobanStateSizeLow: 1n,
+          rentFee1KbSorobanStateSizeHigh: 1n,
+          sorobanStateRentFeeGrowthFactor: 1,
+        }),
+      );
+  return xdr.LedgerEntryData.configSetting(setting).toXdr('base64');
+}
+
 const EMPTY = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), {
   fee: '100',
   networkPassphrase: passphrase,
@@ -83,15 +117,16 @@ function paymentOf(owner: string, call: xdr.InvokeContractArgs): xdr.InvokeContr
   const units = said
     .map((item) => (typeof item === 'object' ? (item as { amount?: bigint } | null)?.amount : item))
     .findLast((found) => typeof found === 'bigint');
-  return transfer(asset ?? '', owner, units ?? 0n);
+  const contract = Address.fromScAddress(call.contractAddress).toString();
+  const isBlend = String(call.functionName) === 'submit';
+  return transfer(asset ?? '', owner, units ?? 0n, isBlend ? contract : vaults.testnet);
 }
 
-const POOL = 'CBSGF6QOQAMPFBEVSYPEQHSZRIHJ6RCGUPCRDMUX36DEKRWFAO2PZB5A';
-export const transfer = (asset: string, from: string, units: bigint) =>
+export const transfer = (asset: string, from: string, units: bigint, to: string) =>
   new xdr.InvokeContractArgs({
     contractAddress: new Address(asset).toScAddress(),
     functionName: 'transfer',
-    args: [encode.address(from), encode.address(POOL), encode.i128(units)],
+    args: [encode.address(from), encode.address(to), encode.i128(units)],
   });
 
 /** The call in the only operation of a transaction, and the authorizations that came with it. */
@@ -110,6 +145,8 @@ function openEnvelope(text: string) {
 export function fakeTestnet() {
   const state = {
     ledger: 1_000,
+    /** The most instructions that a transaction may take. */
+    most: 1_000_000,
     accounts: new Set<string>(),
     used: new Set<string>(),
     sent: [] as { source: string; method: string }[],
@@ -132,6 +169,15 @@ export function fakeTestnet() {
         latestLedger: state.ledger,
         entries: keys.flatMap((key) => {
           const wanted = xdr.LedgerKey.fromXdr(key, 'base64');
+          if (wanted.type === 'configSetting') {
+            return [
+              {
+                key,
+                xdr: limitEntry(wanted.configSetting.configSettingId.name, state.most),
+                lastModifiedLedgerSeq: 1,
+              },
+            ];
+          }
           if (wanted.type !== 'account') return [];
           const address = StrKey.encodeEd25519PublicKey(
             Buffer.from(wanted.account.accountId.toXdr()).subarray(4),

@@ -169,6 +169,8 @@ async function walk(page: Page) {
   await check('a safety net repays the loan once health falls', says('It repaid the loan'));
   await check('the fall is there to see', says('See the fall'));
   await Bun.write(`${OUT}/walk-net-sent.jpg`, await page.picture());
+  await page.click('[data-action="settle"]');
+  await check('the test money can be given back', says('You gave the test money back'));
   await page.evaluate('history.back()');
   await check('the loan remembers its safety net', says('Already used'));
   report('walk', await page.faults());

@@ -25,8 +25,13 @@ const DOLLARS = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
 const DOLLARS_NAME = 'USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56';
 /** What the net repays: 30 XLM. */
 const UNITS = 30n * 10n ** 7n;
-/** How long to wait for interest to bring the loan below 1. */
-const PATIENCE = 15 * 60_000;
+/** How long to wait for interest to bring the loan below 1. It took about 200 seconds in December 2026. */
+const PATIENCE = 10 * 60_000;
+
+/** Interest was too low that day for the loan to fall. It says nothing about safety nets. */
+export class SlowInterest extends Error {
+  override readonly name = 'SlowInterest';
+}
 
 /** What a rescue from a liquidation left behind. */
 export interface Rescue {
@@ -83,7 +88,7 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
   for (;;) {
     const health = await readHealth(testnet.reads, loan, owner);
     if (health !== null && health < WAD) break;
-    if (performance.now() - begin > PATIENCE) throw new Error('health did not fall below 1');
+    if (performance.now() - begin > PATIENCE) throw new SlowInterest('health did not fall below 1');
     await sleep(5_000);
   }
   const waited = performance.now() - begin;

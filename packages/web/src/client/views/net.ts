@@ -16,7 +16,7 @@ export function netPage(state: State): Html {
   const t = m.net;
   const { watched, nets, now, wallet, work } = state;
   const cancelling = work?.what === 'cancel' ? work : null;
-  const falling = work?.what === 'fall' ? work : null;
+  const changing = (what: 'fall' | 'settle') => (work?.what === what ? work : null);
   const look = watched?.look ?? null;
   const problem = watched?.problem ?? null;
   if (!watched || !look) {
@@ -110,7 +110,7 @@ export function netPage(state: State): Html {
     </p>
     ${problem && problemNotice(m, problem)}
     ${cancelling?.problem && problemNotice(m, cancelling.problem)}
-    ${look.state === 'waiting' && isOwner && look.canFall && fallPanel(m, falling)}
+    ${look.state === 'waiting' && isOwner && look.canFall && tryPanel(m, 'fall', changing('fall'))}
     <div class="protocols">
       ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
       ${panel(t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
@@ -130,22 +130,33 @@ export function netPage(state: State): Html {
         )
       }
     </div>
+    ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
+    ${kept?.settled !== undefined && html`<p class="small soft">${t.settled} ${outLink(transaction(kept.settled), t.seeTransaction, 'quiet')}</p>`}
   </div>`;
 }
 
-/** Lets whoever owes bring their own practice loan down, to see what the net does. */
-function fallPanel(m: Messages, falling: Exclude<Work, { what: 'practice' }> | null): Html {
-  const t = m.net;
-  const isBusy = falling !== null && !falling.problem && falling.hash === undefined;
+/** Something that whoever owes can do to their own practice loan: bring it down, or repay it. */
+function tryPanel(
+  m: Messages,
+  what: 'fall' | 'settle',
+  work: Exclude<Work, { what: 'practice' }> | null,
+): Html {
+  const t = m.net.tries[what];
+  const isBusy = work !== null && !work.problem && work.hash === undefined;
   return html`<section class="panel try" aria-live="polite">
-    <h2>${t.fallTitle}</h2>
-    <p class="soft">${t.fallText}</p>
+    <h2>${t.title}</h2>
+    <p class="soft">${t.text}</p>
     <div class="buttons">
-      <button type="button" class="button main" data-action="fall" ${isBusy && trusted('disabled')}>
-        ${isBusy ? (falling.signing ? m.practice.signing : t.falling) : t.fall}
+      <button
+        type="button"
+        class="button ${what === 'fall' && 'main'}"
+        data-action="${what}"
+        ${isBusy && trusted('disabled')}
+      >
+        ${isBusy ? (work.signing ? m.practice.signing : t.busy) : t.button}
       </button>
     </div>
-    ${falling?.problem && problemNotice(m, falling.problem)}
+    ${work?.problem && problemNotice(m, work.problem)}
   </section>`;
 }
 

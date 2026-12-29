@@ -81,7 +81,7 @@ const en = {
         'You keep the loan',
         'It stays in XOXNO or Blend, in your name. There is no contract of ours.',
       ],
-      ['You keep the keys', 'Whoever watches holds one signature, for one payment, that expires.'],
+      ['You keep the keys', 'Whoever watches holds a signature for one payment, that expires.'],
       ['It pays once', 'Stellar takes each signature a single time, and refuses any change to it.'],
     ],
     netTry: 'Try it with test money',
@@ -437,7 +437,7 @@ const en = {
       `Health was below the limit, so ${paid} went from the wallet of the borrower to ${place}. Safer sent it without having any key.`,
     calledOff: 'It called off the liquidation',
     calledOffText: (paid: string, place: string) =>
-      `A liquidation had begun on ${place}. The signature repaid ${paid} and called it off, all at once.`,
+      `A liquidation had begun on ${place}. The second signature repaid ${paid} and called it off, all at once.`,
     used: 'Already used, or cancelled',
     usedText: 'Stellar takes each signature once, so nobody can send it again.',
     cancel: 'Cancel it',
@@ -451,17 +451,27 @@ const en = {
       `It would pay ${paid}, and the wallet of the borrower holds less. It works again once the money is there.`,
     auction: 'Its liquidation has begun',
     auctionText:
-      'Blend refuses a plain repayment while a liquidation is open. Whoever owes can repay and call it off in one signature, or sign a safety net that does both.',
+      'Blend refuses a plain repayment while a liquidation is open. Whoever owes can still repay and call it off in one call, or sign a new safety net, which also works then.',
     forged: 'The signature is not for this',
     forgedText: 'Somebody changed something in it, so Stellar refuses it. Ask for the original.',
     refused: 'The protocol would refuse it now',
     refusedText:
       'The loan may have changed since it was signed. Whoever owes can sign another one.',
-    fall: 'Make it fall',
-    fallTitle: 'See it work',
-    fallText:
-      'Nobody can move a price on the test network. So take collateral out of your loan until its health is below your limit, and watch what happens here.',
-    falling: 'Taking collateral out',
+    tries: {
+      fall: {
+        title: 'See it work',
+        text: 'Nobody can move a price on the test network. So take collateral out of your loan until its health is below your limit, and watch what happens here.',
+        button: 'Make it fall',
+        busy: 'Taking collateral out',
+      },
+      settle: {
+        title: 'Done? Give the test money back',
+        text: 'The test markets lend a limited amount, and everybody who practises shares it. This repays your loan with what is left in your practice wallet.',
+        button: 'Repay the rest',
+        busy: 'Repaying',
+      },
+    },
+    settled: 'You gave the test money back. Thank you.',
     seeFall: 'See the fall',
     healthNow: 'Health now',
     before: (health: string) => `it was ${health}`,
@@ -488,7 +498,7 @@ const en = {
     ],
     bothTimes: [
       'Also in a liquidation',
-      'If one has begun, it calls it off and repays in the same signature.',
+      'You signed twice, with one number. The second one repays and calls it off, and only one of the two can ever be used.',
     ],
     happened: 'What just happened',
     story: (health: string, limit: string, place: string, fell: boolean) => [

@@ -9,7 +9,7 @@ export {
   type SafetyNet,
 } from './net.ts';
 export { BLEND_REQUEST, blendCall, callFor, type LoanId, type Payment } from './payment.ts';
-export { FALLEN, fallOf, nextPracticeStep, type PracticeStep } from './practice.ts';
+export { FALLEN, fallOf, nextPracticeStep, settlementOf, type PracticeStep } from './practice.ts';
 export {
   createTestnet,
   DAY,

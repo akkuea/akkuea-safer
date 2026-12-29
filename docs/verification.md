@@ -42,7 +42,8 @@ Safer is not built for that account.
 
 XOXNO numbers its accounts, so those are all of them. Blend keeps no list, so its 12 are the borrowers who used
 the pool in the last seven days. They owe 99.6% of the $23,916,348 that the pool was owed in that minute. The
-rest, about $90,000, is owed by people who had not touched their loans for a week, and we did not read those.
+rest, about $90,000, is owed by people who had not touched their loans for a week. They are probably more than 12, and
+we did not read their loans.
 
 ## Who could use a safety net today
 
@@ -55,7 +56,8 @@ loans whose health it would lift by a tenth or more:
 | XOXNO    | 25    | 8           | 3                    | 8                   |
 | Blend    | 12    | 2           | 2                    | 3                   |
 
-So for 10 of 37 it would work today, and the others would have to set money aside first. We thought of a safety
+So for 10 of 37 it would work today, and the others would have to set money aside first. Most of those 10 are far
+from liquidation, with a health of 2 or more, so this says who could use one and not who needs it. We thought of a safety
 net that adds collateral too. It would help one more loan of the 37, so we left it out.
 
 These are simulations, on 29 December 2026: nothing was signed or sent. We publish no list of the loans.
@@ -77,7 +79,7 @@ net for one of them. Then it checks what we say:
 
 - it waits while the loan is healthy, and expires;
 - Stellar refuses a copy with another amount, another loan or another borrower;
-- when both loans fall, two strangers send it at the same time and it pays once, and the other loan stays down;
+- when both loans fall, two watchers, each with an account of its own, send it at the same time and it pays once, and the other loan stays down;
 - nobody can use it again, and its owner can cancel one.
 
 On Blend it also lets a loan fall below 1, by interest alone, opens its liquidation, and has the safety net call
@@ -146,6 +148,7 @@ uses, and that Safer shows, lags the market by minutes.**
 
 ```bash
 bun run judge                                     # 23 claims, in about five minutes
+bun run evidence                                  # the rescues in the README, without a network
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```
 

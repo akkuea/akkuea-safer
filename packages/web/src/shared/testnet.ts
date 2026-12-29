@@ -31,6 +31,8 @@ export type Ask =
     }
   /** What to sign to take collateral out of a practice loan, so that its health falls. */
   | { readonly do: 'fall'; readonly loan: LoanId; readonly owner: string }
+  /** What to sign to repay a practice loan with all that is left, so that others can borrow it. */
+  | { readonly do: 'settle'; readonly loan: LoanId; readonly owner: string }
   /** What to sign to make a safety net worthless. */
   | { readonly do: 'cancel'; readonly net: string }
   /** Sends that, signed. */
@@ -100,6 +102,7 @@ export interface Answers {
   readonly seal: { readonly net: string };
   readonly send: { readonly hash: string };
   readonly fall: ToSign;
+  readonly settle: ToSign;
   readonly cancel: UnsignedNet;
   readonly drop: { readonly hash: string };
   readonly look: NetLook;

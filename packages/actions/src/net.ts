@@ -1,7 +1,7 @@
 import { pools } from '@akkuea/safer-blend';
 import { formatWad, parseWad } from '@akkuea/safer-core';
 import { encode, type ContractCall } from '@akkuea/safer-soroban';
-import { controllers, marketId } from '@akkuea/safer-xoxno';
+import { controllers, marketId, vaults } from '@akkuea/safer-xoxno';
 import { Address, inspectAuthEntry, scValToNative, StrKey, xdr } from '@stellar/stellar-sdk';
 import { BLEND_REQUEST, type LoanId } from './payment.ts';
 
@@ -118,11 +118,12 @@ export function termsOf(entry: string): NetTerms {
   if (!transfer || !moved || others.length > 0 || transfer.subInvocations.length > 0) {
     return refuse('it moves more than one payment');
   }
-  const [from, , amount] = moved.args.map((value): unknown => scValToNative(value));
+  const [from, to, amount] = moved.args.map((value): unknown => scValToNative(value));
   if (
     moved.contract !== paid.asset ||
     moved.method !== 'transfer' ||
     from !== owner ||
+    to !== (paid.loan.protocol === 'blend' ? paid.loan.pool : vaults.testnet) ||
     amount !== paid.units
   ) {
     return refuse('it moves something other than the repayment');
