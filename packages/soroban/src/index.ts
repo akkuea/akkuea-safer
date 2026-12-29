@@ -1,7 +1,8 @@
 export * as decode from './decode.ts';
 export { DecodeError, type Decoder } from './decode.ts';
 export * as encode from './encode.ts';
-export { networks, type Network } from './networks.ts';
+export { StaleServerError, withFallback, type FallbackOptions } from './fallback.ts';
+export { connect, networks, publicServers, type Network, type Server } from './networks.ts';
 export { recorder, replay, type Recording } from './recording.ts';
 export { requestQueue, RpcError, type RequestLimits } from './requests.ts';
 export { anyLedger, snapshot, UnstableLedgerError, type Snapshot, type View } from './snapshot.ts';

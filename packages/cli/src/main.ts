@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { pools, readBlendAccount } from '@akkuea/safer-blend';
 import { parseWad, type LendingAccount } from '@akkuea/safer-core';
 import {
+  connect,
   networks,
   readTokenNames,
   rpcTransport,
@@ -20,7 +21,7 @@ const usage = `Shows how close a lending position is to liquidation. Read-only.
 
 Options
   --network <name>   testnet (default) or mainnet
-  --rpc <url>        Stellar RPC server, a public one by default
+  --rpc <url>        Stellar RPC server, public ones by default
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
 `;
@@ -75,14 +76,12 @@ async function run(argv: string[]): Promise<string> {
     throw new UsageError(`unknown network: ${values.network}`);
   }
   const network = values.network;
-  const { passphrase, rpcUrl, limits } = networks[network];
 
   const { title, read } = chooseReader(positionals[0], positionals[1], network, values.pool);
   const { ledger, value } = await snapshot(
-    rpcTransport({
-      networkPassphrase: passphrase,
-      ...(values.rpc === undefined ? { url: rpcUrl, limits } : { url: values.rpc }),
-    }),
+    values.rpc === undefined
+      ? connect(networks[network])
+      : rpcTransport({ url: values.rpc, networkPassphrase: networks[network].passphrase }),
     async (view, ledger) => {
       const account = await read(view, ledger);
       const names = await readTokenNames(

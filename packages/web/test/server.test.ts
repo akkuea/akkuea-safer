@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { networks, publicServers } from '@akkuea/safer-soroban';
 import { buildAssets } from '../src/server/assets.ts';
 import { readConfig } from '../src/server/config.ts';
 
@@ -17,13 +18,13 @@ test('bundles a page whose every file is there', async () => {
   expect(assets.has('/fonts/geist.woff2')).toBe(true);
 });
 
-test('reads mainnet from a public server, and only on this computer, unless told otherwise', () => {
+test('reads mainnet from public servers, and only on this computer, unless told otherwise', () => {
   expect(readConfig({})).toEqual({
     network: 'mainnet',
     port: 3000,
     hostname: 'localhost',
-    readsAtOnce: 1,
-    rpc: { url: 'https://rpc.lightsail.network/', limits: { perSecond: 4, atOnce: 8 } },
+    readsAtOnce: 2,
+    servers: networks.mainnet.servers,
   });
   const settings = {
     SAFER_NETWORK: 'testnet',
@@ -37,13 +38,21 @@ test('reads mainnet from a public server, and only on this computer, unless told
     port: 8080,
     hostname: '0.0.0.0',
     readsAtOnce: 5,
-    rpc: { url: 'https://rpc.example', limits: { perSecond: 50 } },
+    servers: [
+      { name: 'Your server', url: 'https://rpc.example', limits: { perSecond: 50, atOnce: 8 } },
+      ...networks.testnet.servers,
+    ],
   });
+  expect(readConfig({ ...settings, SAFER_RPC_BACKUPS: 'none' }).servers).toHaveLength(1);
+  const [slower] = readConfig({ SAFER_RPC_PER_SECOND: '5' }).servers;
+  expect(slower).toEqual({ ...publicServers.gateway, limits: { perSecond: 5, atOnce: 8 } });
 });
 
-test.each([{ SAFER_NETWORK: 'moon' }, { PORT: 'http' }, { SAFER_RPC_PER_SECOND: '-1' }])(
-  'refuses a setting that makes no sense: %j',
-  (settings) => {
-    expect(() => readConfig(settings)).toThrow(Object.keys(settings)[0] ?? '');
-  },
-);
+test.each([
+  { SAFER_NETWORK: 'moon' },
+  { SAFER_RPC_BACKUPS: 'some' },
+  { PORT: 'http' },
+  { SAFER_RPC_PER_SECOND: '-1' },
+])('refuses a setting that makes no sense: %j', (settings) => {
+  expect(() => readConfig(settings)).toThrow(Object.keys(settings)[0] ?? '');
+});

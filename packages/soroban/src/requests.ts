@@ -69,9 +69,10 @@ export function requestQueue({
         }
       }
     } finally {
-      // The next in line takes this place, so `running` stays as it is.
+      // The next in line takes this place, so `running` stays as it is. It starts a moment later,
+      // because whoever hears of a failure may want to call it off.
       const next = waiting.shift();
-      if (next) next();
+      if (next) setImmediate(next);
       else running--;
     }
   };

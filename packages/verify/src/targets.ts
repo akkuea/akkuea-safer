@@ -1,8 +1,12 @@
 import { backstops, pools } from '@akkuea/safer-blend';
-import { networks, type Network } from '@akkuea/safer-soroban';
+import { networks, publicServers, type RequestLimits } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
 
-export interface Target extends Network {
+export interface Target {
+  readonly passphrase: string;
+  /** One server, because a comparison has to say who answered. */
+  readonly rpcUrl: string;
+  readonly limits: RequestLimits;
   readonly controller: string;
   readonly pools: readonly string[];
   /** Blend's insurance contract, which lists the pools that it rewards. */
@@ -13,13 +17,18 @@ export interface Target extends Network {
 
 export const targets: Record<keyof typeof networks, Target> = {
   testnet: {
-    ...networks.testnet,
+    passphrase: networks.testnet.passphrase,
+    rpcUrl: networks.testnet.servers[0].url,
+    limits: networks.testnet.servers[0].limits,
     controller: controllers.testnet,
     pools: pools.testnet,
     backstop: backstops.testnet,
   },
   mainnet: {
-    ...networks.mainnet,
+    passphrase: networks.mainnet.passphrase,
+    // It keeps the events of a week, which is where the borrowers of Blend come from.
+    rpcUrl: publicServers.lightsail.url,
+    limits: publicServers.lightsail.limits,
     controller: controllers.mainnet,
     pools: pools.mainnet,
     backstop: backstops.mainnet,

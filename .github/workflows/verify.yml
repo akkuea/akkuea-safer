@@ -11,7 +11,7 @@ on:
         default: testnet
       only:
         type: choice
-        options: ['', xoxno, blend, web, vercel]
+        options: ['', xoxno, blend, web, vercel, rpc]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -37,6 +37,9 @@ jobs:
       # The web app alone: does it find loans that really exist, asked by address?
       - if: inputs.only == 'web'
         run: bun run verify:web --network "$NETWORK"
+      # The public servers: how much do they take, and does one stand in for another?
+      - if: inputs.only == 'rpc'
+        run: bun run verify:rpc
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
@@ -48,14 +51,14 @@ jobs:
               http://localhost:3000/api/loans
             jq '.loans | length' answer.json
           done
-      - if: inputs.only != 'web' && inputs.only != 'vercel'
+      - if: contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: bun run verify --network "$NETWORK" ${ONLY:+--only "$ONLY"} ${RPC:+--rpc "$RPC"}
-      - if: always() && inputs.only != 'web' && inputs.only != 'vercel'
+      - if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
       # The first account, whoever holds it, and also when it is empty.
       - name: Try the command
-        if: always() && inputs.only != 'web' && inputs.only != 'vercel'
+        if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: bun run safer xoxno 1 --network "$NETWORK"
       - name: Show the recordings, which do not say who holds a position
-        if: always() && inputs.only != 'web' && inputs.only != 'vercel'
+        if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: tail -v -n +1 verification/*.json

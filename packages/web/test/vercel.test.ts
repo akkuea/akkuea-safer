@@ -19,7 +19,12 @@ beforeAll(async () => {
   const script = fileURLToPath(new URL('../vercel/preview.ts', import.meta.url));
   preview = Bun.spawn(['node', script, 'output'], {
     cwd: folder,
-    env: { PATH: process.env['PATH'], PORT: '0', SAFER_RPC_URL: 'https://127.0.0.1:1' },
+    env: {
+      PATH: process.env['PATH'],
+      PORT: '0',
+      SAFER_RPC_URL: 'https://127.0.0.1:1',
+      SAFER_RPC_BACKUPS: 'none',
+    },
     stdout: 'pipe',
     stderr: 'inherit',
   });

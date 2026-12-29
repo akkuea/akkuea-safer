@@ -51,10 +51,15 @@ export function rpcTransport(options: {
   networkPassphrase: string;
   /** What the server puts up with. */
   limits?: RequestLimits;
+  /** Milliseconds to wait for one answer. Without it, as long as it takes. */
+  timeout?: number;
   /** Only for a server on this machine. */
   allowHttp?: boolean;
 }): Transport {
-  const server = new rpc.Server(options.url, { allowHttp: options.allowHttp ?? false });
+  const server = new rpc.Server(options.url, {
+    allowHttp: options.allowHttp ?? false,
+    timeout: options.timeout ?? 0,
+  });
   const send = requestQueue(options.limits);
 
   return {

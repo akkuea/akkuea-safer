@@ -8,9 +8,17 @@
  * Fails when it misses a loan.
  */
 import { parseArgs } from 'node:util';
-import { decode, encode, rpcTransport, snapshot, type Transport } from '@akkuea/safer-soroban';
+import {
+  connect,
+  decode,
+  encode,
+  rpcTransport,
+  snapshot,
+  type Transport,
+} from '@akkuea/safer-soroban';
 import { positionTokens } from '@akkuea/safer-xoxno';
 import { createApp } from '../../web/src/server/app.ts';
+import { readConfig } from '../../web/src/server/config.ts';
 import { createReader } from '../../web/src/server/reader.ts';
 import { parse } from '../../web/src/shared/json.ts';
 import type { Lookup } from '../../web/src/shared/loans.ts';
@@ -25,11 +33,22 @@ const { values } = parseArgs({ options: { network: { type: 'string', default: 't
 const { network } = values;
 if (network !== 'testnet' && network !== 'mainnet') throw new Error(`unknown network: ${network}`);
 const target = targets[network];
-const rpc = rpcTransport({
+/** To find the loans, one server is enough. */
+const finder = rpcTransport({
   url: target.rpcUrl,
   networkPassphrase: target.passphrase,
   limits: target.limits,
 });
+/** The app asks the servers that a visitor's lookup would. */
+const { servers, readsAtOnce } = readConfig({ SAFER_NETWORK: network });
+const live = connect(
+  { passphrase: target.passphrase, servers },
+  {
+    onFailure: (server, error) => {
+      console.log(`${server} failed: ${error instanceof Error ? error.name : 'error'}`);
+    },
+  },
+);
 /** How often each method was asked in one lookup, and the longest wait, to explain a slow one. */
 const asked = new Map<string, { times: number; longest: number }>();
 async function time<T>(name: string, answer: Promise<T>): Promise<T> {
@@ -42,11 +61,11 @@ async function time<T>(name: string, answer: Promise<T>): Promise<T> {
   }
 }
 const transport: Transport = {
-  latestLedger: () => time('ledger', rpc.latestLedger()),
-  simulate: (call, signal) => time(call.method, rpc.simulate(call, signal)),
+  latestLedger: () => time('ledger', live.latestLedger()),
+  simulate: (call, signal) => time(call.method, live.simulate(call, signal)),
 };
 const handle = createApp({
-  read: createReader(transport, network),
+  read: createReader(transport, network, { atOnce: readsAtOnce }),
   assets: new Map(),
   onError: (error) => {
     console.log(
@@ -57,7 +76,7 @@ const handle = createApp({
 
 /** Who holds the token of an account. */
 const ownerOf = async (account: bigint): Promise<string> => {
-  const { value } = await snapshot(transport, (view) =>
+  const { value } = await snapshot(finder, (view) =>
     view(
       {
         contract: positionTokens[network],
@@ -70,9 +89,9 @@ const ownerOf = async (account: bigint): Promise<string> => {
   return value;
 };
 
-const accounts = choose(await findXoxnoAccounts(transport, target.controller), SAMPLE);
+const accounts = choose(await findXoxnoAccounts(finder, target.controller), SAMPLE);
 const borrowers = choose(
-  (await findBlendBorrowers(transport, target.rpcUrl, target)).filter(({ pool }) =>
+  (await findBlendBorrowers(finder, target.rpcUrl, target)).filter(({ pool }) =>
     target.pools.includes(pool.pool),
   ),
   SAMPLE,
