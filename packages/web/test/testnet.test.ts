@@ -72,6 +72,21 @@ test('opens a practice loan, one signature at a time', async () => {
   ]);
 });
 
+test('tries a step again when somebody else got in the way, and not forever', async () => {
+  const failing = (times: number) => {
+    const { asker } = server();
+    let left = times;
+    return ((what: Ask) =>
+      what.do === 'send' && left-- > 0
+        ? Promise.reject(new ActError('refused', 'FAILED'))
+        : asker(what)) as unknown as Asker;
+  };
+  const nothing = () => undefined;
+  expect(await openPractice(signer, 'xoxno', nothing, failing(2))).toBe('xoxno-127');
+  const failed = await openPractice(signer, 'xoxno', nothing, failing(3)).catch(problemOf);
+  expect(failed).toEqual({ why: 'refused', said: 'FAILED' });
+});
+
 test('pays a plan now, and signs one for later', async () => {
   const { asked, asker } = server();
   const plan = firstPlan(onXoxno.position);

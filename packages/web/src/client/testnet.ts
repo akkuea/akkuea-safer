@@ -86,6 +86,7 @@ export async function openPractice(
   ask: Asker = askServer,
 ): Promise<string> {
   let done: readonly StepDone[] = [];
+  let failures = 0;
   for (;;) {
     const next = await ask({ do: 'practice', protocol, owner: signer.address });
     if (next.step === 'done') return next.loan;
@@ -93,8 +94,15 @@ export async function openPractice(
       done = [...done, { step: 'fund' }];
     } else {
       tell(done, true);
-      const hash = await signAndSend(signer, next.toSign, ask);
-      done = [...done, { step: next.step, hash }];
+      try {
+        const hash = await signAndSend(signer, next.toSign, ask);
+        done = [...done, { step: next.step, hash }];
+      } catch (error) {
+        // XOXNO numbers its accounts, so one of two people in the same ledger has to try again.
+        if (!(error instanceof ActError && error.failure === 'refused') || ++failures > 2) {
+          throw error;
+        }
+      }
     }
     tell(done, false);
   }

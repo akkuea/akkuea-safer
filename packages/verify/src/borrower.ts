@@ -5,6 +5,7 @@ import {
   netToText,
   nextPracticeStep,
   readLoan,
+  SendError,
   signNet,
   signTransaction,
   type LoanId,
@@ -36,11 +37,17 @@ export function createBorrower(testnet: Testnet) {
     /** Opens a practice loan. Returns it, and the transaction in which it borrowed. */
     open: async (protocol: LoanId['protocol']): Promise<{ loan: LoanId; hash: string }> => {
       let hash = '';
+      let failures = 0;
       for (let step = 0; step < 8; step++) {
         const next = await nextPracticeStep(testnet.reads, protocol, owner);
         if (next.step === 'done') return { loan: next.loan, hash };
-        if (next.step === 'fund') await testnet.fund(owner);
-        else ({ hash } = await act('call' in next ? next.call : next));
+        try {
+          if (next.step === 'fund') await testnet.fund(owner);
+          else ({ hash } = await act('call' in next ? next.call : next));
+        } catch (error) {
+          // XOXNO numbers its accounts, so one of two that open in the same ledger has to try again.
+          if (!(error instanceof SendError) || ++failures > 2) throw error;
+        }
       }
       throw new Error('the loan did not open');
     },
