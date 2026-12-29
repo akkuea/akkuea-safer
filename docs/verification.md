@@ -81,19 +81,20 @@ net for one of them. Then it checks what we say:
 - nobody can use it again, and its owner can cancel one.
 
 On Blend it also lets a loan fall below 1, by interest alone, opens its liquidation, and has the safety net call
-that off. On 29 December 2026 all 23 claims held, in 261 seconds. `bun run screens:live` does the same from the web
+that off. On 29 December 2026 all 23 claims held, in 294 seconds, and also in two
+more runs at the same time. `bun run screens:live` does the same from the web
 app, in a real browser. The run left these on testnet:
 
 | What happened                         | On XOXNO                                                           | On Blend                                                           |
 | ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| The owner made health fall            | `cd373809062a4e17f9bf5e776dbbfc69abe02add883d2096d4c22dac482f6c51` | `51ad88fc53d9d44162fbe997f36a7e9d0baa8166194ec611528465301a7cd3df` |
-| A stranger sent the net               | `d5d49602db2a3743818b579382212729c740d93f3a3c705aa88b4b8b1abe4e19` | `234ea5e3a6615a8dfb9adebdd25516ed72a0785dd9a78f48e75fae92c728e5fd` |
-| The other loan fell, and stayed down  | `0f0dd52cab051b18fcd47e789fc9bf8a200e5be9c7ef89380bce81a2d33043b6` | `1971bc7ae42ced4b3ecbe0e4a0b3c9a62d96aa6c4a4e453ffa2cb825787cf164` |
-| The owner cancelled one               | `f9b026b1cc1c25b5c71a459857ec7bcc11a59afb74f35abb91edcf7a9b065a69` | `a7abbd21dda7cd1e71f98881cb894fcd29f3460d7009322bbc6816fdbeeac238` |
+| The owner made health fall            | `693ac7f5ad7b5260d43196093d437d5e3f30be7cae4c3474aa8f95a478cb836e` | `3a0fbe70e697e80301668e00e13d2d52521a15f718e0927f1bebb2341f2cb141` |
+| A stranger sent the net               | `d3a6df72d58f7bc1fb0445a05b0d37943fcfd79f74aeeac420987c574c7a928c` | `00baab5a207fcf427ad3d5c6a68366515f877fb7bb689a3a3179e7c37fa7bca6` |
+| The other loan fell, and stayed down  | `1675090d2efa1dfa94ba9ee825fe8a94e6bcc4c3443da91b295210b27fc829d9` | `51dda24af916a0ffae0772a9c09864cbcbf1738ac430e3026e38142da68a6bc6` |
+| The owner cancelled one               | `2fb77c8e51659214af981922b90596b0213fa32ba1cde3a15d27191cadc8b3ea` | `e6a977f3ea5b930b01776acbe0be009f5dd866163afb9a305d14d90b4680dc2b` |
 | A net for more than was owed, earlier | `861c700712730546c8a9d9733188f8d13a9c86eb224251e03c3a8e0aa8cfcd6e` | `f6d64231c3ca9b5c38a756ace0c66ac94e717e0946a53b9000e6af34d22b1a85` |
 
-And the liquidation on Blend: opened in `0b48f32fb7f64e02b66ecd6c752683015107b36c4071bc10d35d1ebee2f02c88`, and
-called off in `73b552ff908b5ca9ee82012b8d56f140decda904c53b95db8ff646b326bb8b74`, with health going from 0.999999
+And the liquidation on Blend: opened in `559b09db739cd88510b07145da2cd81e3bebafce360c78cd9dfc007571ec040c`, and
+called off in `14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc`, with health going from 0.999999
 to 1.1539.
 
 The loans fall because collateral is taken out or because of interest. Nobody can move a price on testnet, so a

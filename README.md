@@ -36,7 +36,7 @@ You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and 
 git clone https://github.com/akkuea/akkuea-safer
 cd akkuea-safer
 bun install
-bun run judge --quick   # 22 claims, in about two minutes
+bun run judge --quick   # 22 claims, in a bit over two minutes
 bun run judge           # one more: a liquidation called off. Interest has to do its work, so about five
 ```
 
@@ -60,19 +60,19 @@ One run of that command, on 29 December 2026, left these on testnet:
 
 | What happened                                                  | On XOXNO                                                                                                                             | On Blend                                                                                                                             |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The loan opened, with a health of 1.30                         | [`951d8bcf…`](https://stellar.expert/explorer/testnet/tx/951d8bcf06d1ee091d32c28fe00df0c430fdcae1d3688982c06c8e8e59871ef8)           | [`0812ad2d…`](https://stellar.expert/explorer/testnet/tx/0812ad2d7d1e04bad6e63366dfa96d85744eb3834352b8347ac4656a7e0d0c6f)           |
-| Its owner took collateral out, and health fell below the limit | [`cd373809…`](https://stellar.expert/explorer/testnet/tx/cd373809062a4e17f9bf5e776dbbfc69abe02add883d2096d4c22dac482f6c51) to 1.0999 | [`51ad88fc…`](https://stellar.expert/explorer/testnet/tx/51ad88fc53d9d44162fbe997f36a7e9d0baa8166194ec611528465301a7cd3df) to 1.0450 |
-| A stranger sent the safety net                                 | [`d5d49602…`](https://stellar.expert/explorer/testnet/tx/d5d49602db2a3743818b579382212729c740d93f3a3c705aa88b4b8b1abe4e19) to 1.4666 | [`234ea5e3…`](https://stellar.expert/explorer/testnet/tx/234ea5e3a6615a8dfb9adebdd25516ed72a0785dd9a78f48e75fae92c728e5fd) to 1.3933 |
-| An equal loan without one fell, and stayed there               | [`0f0dd52c…`](https://stellar.expert/explorer/testnet/tx/0f0dd52cab051b18fcd47e789fc9bf8a200e5be9c7ef89380bce81a2d33043b6)           | [`1971bc7a…`](https://stellar.expert/explorer/testnet/tx/1971bc7ae42ced4b3ecbe0e4a0b3c9a62d96aa6c4a4e453ffa2cb825787cf164)           |
-| The owner of another cancelled it                              | [`f9b026b1…`](https://stellar.expert/explorer/testnet/tx/f9b026b1cc1c25b5c71a459857ec7bcc11a59afb74f35abb91edcf7a9b065a69)           | [`a7abbd21…`](https://stellar.expert/explorer/testnet/tx/a7abbd21dda7cd1e71f98881cb894fcd29f3460d7009322bbc6816fdbeeac238)           |
+| The loan opened, with a health of 1.30                         | [`ebeb801f…`](https://stellar.expert/explorer/testnet/tx/ebeb801fdae5492a13f552089893464ae85bd853a63cbf14d05233fed37e43a6)           | [`59537631…`](https://stellar.expert/explorer/testnet/tx/59537631815f2f87a68e474ecd66c8321b2ec0705e2d806aa7dabde3f9950a8e)           |
+| Its owner took collateral out, and health fell below the limit | [`693ac7f5…`](https://stellar.expert/explorer/testnet/tx/693ac7f5ad7b5260d43196093d437d5e3f30be7cae4c3474aa8f95a478cb836e) to 1.0999 | [`3a0fbe70…`](https://stellar.expert/explorer/testnet/tx/3a0fbe70e697e80301668e00e13d2d52521a15f718e0927f1bebb2341f2cb141) to 1.0450 |
+| A stranger sent the safety net                                 | [`d3a6df72…`](https://stellar.expert/explorer/testnet/tx/d3a6df72d58f7bc1fb0445a05b0d37943fcfd79f74aeeac420987c574c7a928c) to 1.4666 | [`00baab5a…`](https://stellar.expert/explorer/testnet/tx/00baab5a207fcf427ad3d5c6a68366515f877fb7bb689a3a3179e7c37fa7bca6) to 1.3933 |
+| An equal loan without one fell, and stayed there               | [`1675090d…`](https://stellar.expert/explorer/testnet/tx/1675090d2efa1dfa94ba9ee825fe8a94e6bcc4c3443da91b295210b27fc829d9)           | [`51dda24a…`](https://stellar.expert/explorer/testnet/tx/51dda24af916a0ffae0772a9c09864cbcbf1738ac430e3026e38142da68a6bc6)           |
+| The owner of another cancelled it                              | [`2fb77c8e…`](https://stellar.expert/explorer/testnet/tx/2fb77c8e51659214af981922b90596b0213fa32ba1cde3a15d27191cadc8b3ea)           | [`e6a977f3…`](https://stellar.expert/explorer/testnet/tx/e6a977f3ea5b930b01776acbe0be009f5dd866163afb9a305d14d90b4680dc2b)           |
 
 And on Blend, too late for an ordinary repayment:
 
-1. A loan borrowed the most that Blend lends: [`3a8233fe…`](https://stellar.expert/explorer/testnet/tx/3a8233fe489d401aafd1b7176eecc2217aa85044a0fd524df43dfd54a54a742e)
-2. In 199 seconds, interest alone brought its health to 0.999999, and somebody opened its liquidation:
-   [`0b48f32f…`](https://stellar.expert/explorer/testnet/tx/0b48f32fb7f64e02b66ecd6c752683015107b36c4071bc10d35d1ebee2f02c88)
+1. A loan borrowed the most that Blend lends: [`ce9b1a76…`](https://stellar.expert/explorer/testnet/tx/ce9b1a762ad7489b46173585f1cda89bb40ca92ccbe9187a0d095e51d91efd15)
+2. In 216 seconds, interest alone brought its health to 0.999999, and somebody opened its liquidation:
+   [`559b09db…`](https://stellar.expert/explorer/testnet/tx/559b09db739cd88510b07145da2cd81e3bebafce360c78cd9dfc007571ec040c)
 3. A stranger sent the safety net, which called it off, and health was 1.1539:
-   [`73b552ff…`](https://stellar.expert/explorer/testnet/tx/73b552ff908b5ca9ee82012b8d56f140decda904c53b95db8ff646b326bb8b74)
+   [`14429924…`](https://stellar.expert/explorer/testnet/tx/14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc)
 
 Nobody can move a price on testnet. So these loans fell because collateral was taken out, or because of interest.
 
@@ -125,7 +125,7 @@ for the protocol's contract, with no contract added.
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
 it. [All the risks](docs/risks.md).
 
-![The page of a safety net that just worked, on testnet: health fell to 1.0450, below the limit of 1.20, and 146.94 USDC went from the borrower's wallet to Blend. Safer sent it without any key](docs/images/net.jpg)
+![The page of a safety net that just worked, on testnet: health fell to 1.0450, below the limit of 1.20, and 14.70 USDC went from the borrower's wallet to Blend. Safer sent it without any key](docs/images/net.jpg)
 
 It is on testnet until somebody other than its author has reviewed it. For a real loan, **Rehearse it** asks the
 contract on mainnet whether it would take the repayment today. That is a simulation: nothing is signed or sent.

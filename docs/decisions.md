@@ -176,8 +176,20 @@ there is. So on Blend the borrower signs both, and we give both the same number.
 one of them is used, or cancelled, the other is worthless too.
 
 We tried it on testnet with a loan that fell below 1 by interest alone. The auction was opened in
-`0b48f32fb7f64e02b66ecd6c752683015107b36c4071bc10d35d1ebee2f02c88`, and the net called it off in
-`73b552ff908b5ca9ee82012b8d56f140decda904c53b95db8ff646b326bb8b74`.
+`559b09db739cd88510b07145da2cd81e3bebafce360c78cd9dfc007571ec040c`, and the net called it off in
+`14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc`.
 
 It costs a second question in a wallet, and it only helps on Blend. XOXNO liquidates in a single transaction, so
 there is nothing to call off.
+
+## 15. More resources than the network says that a call needs
+
+Stellar simulates a call and says how much computing it takes, to the instruction. We sent transactions with
+exactly that, and one in several failed on XOXNO: other people had moved the same market in between, and the call
+took 92 instructions more. A safety net is sent when many people act at once, so that is where it would fail.
+
+So every transaction asks for 30% more than the simulation says, and a net that still fails in a ledger goes
+again, up to four times. A transaction that fails uses up nothing, so the signature is still good. If somebody
+else sent it first, the network says so.
+
+It costs a higher fee, which whoever sends the net pays.
