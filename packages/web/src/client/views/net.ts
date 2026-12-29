@@ -111,25 +111,29 @@ export function netPage(state: State): Html {
     ${problem && problemNotice(m, problem)}
     ${cancelling?.problem && problemNotice(m, cancelling.problem)}
     ${look.state === 'waiting' && isOwner && look.canFall && tryPanel(m, 'fall', changing('fall'))}
-    <div class="protocols">
-      ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
-      ${panel(t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
-      ${
-        !isOver(look) &&
-        panel(
-          t.share,
-          t.shareText,
-          html`<div class="buttons">
-              ${copyButton(watched.copied === 'address' ? t.copied : t.copy, 'address')}
-            </div>
-            <p class="small soft">${t.command}</p>
-            <pre><code>bun safer watch ${watched.net.slice(0, 24)}…</code></pre>
-            <div class="buttons">
-              ${copyButton(watched.copied === 'command' ? t.copied : t.copyCommand, 'command')}
-            </div>`,
-        )
-      }
-    </div>
+    ${
+      // Of one that was cancelled, or that expired, nobody can do anything.
+      (look.state === 'sent' || !isOver(look)) &&
+      html`<div class="protocols">
+        ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
+        ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
+        ${
+          !isOver(look) &&
+          panel(
+            t.share,
+            t.shareText,
+            html`<div class="buttons">
+                ${copyButton(watched.copied === 'address' ? t.copied : t.copy, 'address')}
+              </div>
+              <p class="small soft">${t.command}</p>
+              <pre><code>bun safer watch ${watched.net.slice(0, 24)}…</code></pre>
+              <div class="buttons">
+                ${copyButton(watched.copied === 'command' ? t.copied : t.copyCommand, 'command')}
+              </div>`,
+          )
+        }
+      </div>`
+    }
     ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
     ${kept?.settled !== undefined && html`<p class="small soft">${t.settled} ${outLink(transaction(kept.settled), t.seeTransaction, 'quiet')}</p>`}
   </div>`;

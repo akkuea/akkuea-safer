@@ -133,12 +133,13 @@ await claim('The contract on mainnet would take a real repayment from a real wal
     const loan = { protocol: 'xoxno', account: account.toString() } as const;
     const { repay } = await readinessOf(mainnet, { loan, owner, position }, targets.mainnet.lumens);
     if (repay && helps(repay) && repay.worth >= WAD) {
-      const { lift, worth } = repay;
+      const { lift } = repay;
       const higher = health + mulDiv(health, lift ?? 0n, WAD, 'down');
       const then =
-        lift === null ? 'and pays all of it' : `and would bring it to ${formatWad(higher, 2)}`;
+        lift === null ? 'and could pay all of it' : `and would bring it to ${formatWad(higher, 2)}`;
       return [
-        `account ${account}, with a health of ${formatWad(health, 2)}: its wallet holds $${formatWad(worth, 2)} of what it owes, ${then}`,
+        // Which loan it is stays out of what this prints, because it is somebody's.
+        `a loan with a health of ${formatWad(health, 2)}: its wallet holds some of what it owes, ${then}`,
         'a simulation: nothing was signed or sent',
       ];
     }

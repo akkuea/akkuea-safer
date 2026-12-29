@@ -487,6 +487,7 @@ const en = {
     watching: (ago: string | null) =>
       `Looked ${ago ?? 'just now'}. Keep this page open, or leave it with somebody.`,
     can: 'What whoever has it can do',
+    allowed: 'What the signature allowed',
     promises: [
       ['Pay this debt', 'That amount, to that loan, from the wallet of the borrower. Once.'],
       ['Nothing else', 'It cannot take money out, borrow or change the loan.'],

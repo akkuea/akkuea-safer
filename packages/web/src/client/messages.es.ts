@@ -475,6 +475,7 @@ export const es: Messages = {
     watching: (ago) =>
       `Miró ${ago ?? 'justo ahora'}. Deja esta página abierta, o déjasela a alguien.`,
     can: 'Qué puede hacer quien la tenga',
+    allowed: 'Qué permitía la firma',
     promises: [
       [
         'Pagar esta deuda',
