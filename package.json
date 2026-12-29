@@ -15,6 +15,7 @@
     "diagrams": "bun docs/diagrams/source/build.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "judge": "bun packages/verify/src/judge.ts",
     "lint": "eslint .",
     "preview:vercel": "node packages/web/vercel/preview.ts",
     "safer": "bun packages/cli/src/main.ts",

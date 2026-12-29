@@ -27,3 +27,6 @@ export const struct = (fields: Record<string, xdr.ScVal>): xdr.ScVal =>
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([name, val]) => new xdr.ScMapEntry({ key: symbol(name), val })),
   );
+
+/** What a contract takes for an option that is left out. */
+export const nothing: xdr.ScVal = xdr.ScVal.scvVoid();

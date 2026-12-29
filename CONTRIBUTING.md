@@ -14,8 +14,9 @@ bun run check
 - **Every rounding has a direction, and a reason.** Round against the user's safety margin, never in
   its favor, unless the contract does otherwise.
 - **Claims have a source.** Protocol behavior cites the contract and commit, or a recorded ledger.
-- **No keys, no funds.** Tests use public data and never sign anything.
-- **Two people for anything that can move funds.** One writes it and another reviews it.
+- **No real keys, no real funds.** Tests use public data, and sign only with keys that they make up.
+- **Two people for anything that can move real funds.** One writes it and another reviews it. Until then
+  it runs on testnet only.
 - **No borrowed code without a compatible license.** The XOXNO contracts are under PolyForm
   Noncommercial: call them, do not copy them.
 

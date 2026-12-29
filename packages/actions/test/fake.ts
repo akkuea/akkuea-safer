@@ -1,0 +1,213 @@
+import { encode, networks } from '@akkuea/safer-soroban';
+import {
+  Address,
+  inspectAuthEntry,
+  Keypair,
+  Operation,
+  Account,
+  scValToNative,
+  SorobanDataBuilder,
+  StrKey,
+  TransactionBuilder,
+  xdr,
+  type Transaction,
+} from '@stellar/stellar-sdk';
+
+const { passphrase } = networks.testnet;
+
+/** XDR is numbers of four bytes, so the smallest valid answers are easier to write than to build. */
+const words = (...numbers: (number | Uint8Array)[]) =>
+  Buffer.concat(
+    numbers.map((part) => {
+      if (typeof part !== 'number') return part;
+      const word = Buffer.alloc(4);
+      word.writeUInt32BE(part);
+      return word;
+    }),
+  ).toString('base64');
+/** A transaction that succeeded, and whose contract answered nothing. */
+const META = words(3, 0, 0, 0, 0, 1, 0, 0, 1, 0);
+const RESULT = words(0, 0, 0, 0, 0);
+const accountEntry = (address: string) =>
+  words(0, 0, StrKey.decodeEd25519PublicKey(address), 0, 1e9, 0, 7, 0, 0, 0, 0, 0x01000000, 0, 0);
+const EMPTY = new TransactionBuilder(new Account(Keypair.random().publicKey(), '0'), {
+  fee: '100',
+  networkPassphrase: passphrase,
+})
+  .addOperation(Operation.bumpSequence({ bumpTo: '1' }))
+  .setTimeout(0)
+  .build()
+  .toXdr();
+
+const nonceOf = (entry: xdr.SorobanAuthorizationEntry) => String(inspectAuthEntry(entry).nonce);
+
+/** What a protocol asks somebody to sign for a call: the call, and the payment that it makes. */
+export function unsigned(
+  owner: string,
+  call: xdr.InvokeContractArgs,
+  payments: readonly xdr.InvokeContractArgs[] = [paymentOf(owner, call)],
+): xdr.SorobanAuthorizationEntry {
+  const tree = (
+    args: xdr.InvokeContractArgs,
+    subInvocations: xdr.SorobanAuthorizedInvocation[],
+  ): xdr.SorobanAuthorizedInvocation =>
+    new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(args),
+      subInvocations,
+    });
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(owner).toScAddress(),
+        nonce: BigInt(Math.floor(Math.random() * 2 ** 50)),
+        signatureExpirationLedger: 0,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: tree(
+      call,
+      payments.map((payment) => tree(payment, [])),
+    ),
+  });
+}
+
+/** Finds the asset and the amount in a repayment, whichever protocol it is for. */
+function paymentOf(owner: string, call: xdr.InvokeContractArgs): xdr.InvokeContractArgs {
+  const said = call.args.map((value): unknown => scValToNative(value)).flat(3);
+  const asset = said
+    .map((item) => {
+      const { asset: xoxno, address: blend } = (item ?? {}) as { asset?: string; address?: string };
+      return xoxno ?? blend;
+    })
+    .find((found) => found !== undefined);
+  const units = said
+    .map((item) => (typeof item === 'object' ? (item as { amount?: bigint } | null)?.amount : item))
+    .findLast((found) => typeof found === 'bigint');
+  return transfer(asset ?? '', owner, units ?? 0n);
+}
+
+const POOL = 'CBSGF6QOQAMPFBEVSYPEQHSZRIHJ6RCGUPCRDMUX36DEKRWFAO2PZB5A';
+export const transfer = (asset: string, from: string, units: bigint) =>
+  new xdr.InvokeContractArgs({
+    contractAddress: new Address(asset).toScAddress(),
+    functionName: 'transfer',
+    args: [encode.address(from), encode.address(POOL), encode.i128(units)],
+  });
+
+/** The call in the only operation of a transaction, and the authorizations that came with it. */
+function openEnvelope(text: string) {
+  const transaction = TransactionBuilder.fromXdr(text, passphrase) as Transaction;
+  const [operation] = transaction.operations;
+  if (operation?.type !== 'invokeHostFunction') return { transaction, call: null, auth: [] };
+  if (operation.func.type !== 'hostFunctionTypeInvokeContract') throw new Error('not a call');
+  return { transaction, call: operation.func.invokeContract, auth: operation.auth ?? [] };
+}
+
+/**
+ * A server that stands in for testnet. It asks for the signature of whoever a call names first, as the
+ * protocols do, and keeps account of what was used and sent.
+ */
+export function fakeTestnet() {
+  const state = {
+    ledger: 1_000,
+    accounts: new Set<string>(),
+    used: new Set<string>(),
+    sent: [] as { source: string; method: string }[],
+    /** What the next simulation of a call with a signature fails with. */
+    refusal: null as string | null,
+    /** Whether friendbot answers before the server knows the account. */
+    friendbotIsEarly: false,
+    friendbotIsDown: false,
+    /** Whether the network refuses a transaction, or takes it and it fails. */
+    fails: null as 'at once' | 'in a ledger' | null,
+  };
+  const results = new Map<string, { envelope: string }>();
+
+  const answer: Record<string, (params: Record<string, string> & { keys?: string[] }) => unknown> =
+    {
+      getNetwork: () => ({ friendbotUrl: `${server.url.href}friendbot`, passphrase }),
+      getLedgerEntries: ({ keys = [] }) => ({
+        latestLedger: state.ledger,
+        entries: keys.flatMap((key) => {
+          const wanted = xdr.LedgerKey.fromXdr(key, 'base64');
+          if (wanted.type !== 'account') return [];
+          const address = StrKey.encodeEd25519PublicKey(
+            Buffer.from(wanted.account.accountId.toXdr()).subarray(4),
+          );
+          return state.accounts.has(address)
+            ? [{ key, xdr: accountEntry(address), lastModifiedLedgerSeq: 1 }]
+            : [];
+        }),
+      }),
+      simulateTransaction: ({ transaction = '' }) => {
+        const { call, auth } = openEnvelope(transaction);
+        if (!call) throw new Error('nothing to simulate');
+        const base = { id: '1', latestLedger: state.ledger };
+        const [given] = auth;
+        if (given) {
+          const nonce = nonceOf(given);
+          if (state.refusal !== null) return { ...base, error: state.refusal };
+          if (state.used.has(nonce)) {
+            return { ...base, error: 'HostError: Error(Auth, ExistingValue)\nmore' };
+          }
+        }
+        const [person] = call.args;
+        const owner = person ? String(scValToNative(person)) : '';
+        return {
+          ...base,
+          minResourceFee: '100',
+          transactionData: new SorobanDataBuilder().build().toXdr('base64'),
+          results: [
+            {
+              xdr: xdr.ScVal.scvVoid().toXdr('base64'),
+              auth: given ? [] : [unsigned(owner, call).toXdr('base64')],
+            },
+          ],
+        };
+      },
+      sendTransaction: ({ transaction = '' }) => {
+        const { transaction: opened, call, auth } = openEnvelope(transaction);
+        const id = Buffer.from(opened.hash()).toString('hex');
+        if (state.fails === 'at once')
+          return { status: 'ERROR', hash: id, latestLedger: state.ledger };
+        for (const entry of auth) state.used.add(nonceOf(entry));
+        state.sent.push({ source: opened.source, method: call ? String(call.functionName) : '' });
+        results.set(id, { envelope: transaction });
+        return { status: 'PENDING', hash: id, latestLedger: state.ledger };
+      },
+      getTransaction: ({ hash: id = '' }) => {
+        const found = results.get(id);
+        if (!found) return { status: 'NOT_FOUND', latestLedger: state.ledger };
+        return {
+          status: state.fails ? 'FAILED' : 'SUCCESS',
+          ledger: ++state.ledger,
+          latestLedger: state.ledger,
+          envelopeXdr: found.envelope,
+          resultXdr: RESULT,
+          resultMetaXdr: META,
+        };
+      },
+    };
+
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const { pathname, searchParams } = new URL(request.url);
+      if (pathname === '/friendbot') {
+        if (state.friendbotIsDown) return new Response('no', { status: 500 });
+        state.accounts.add(searchParams.get('addr') ?? '');
+        if (state.friendbotIsEarly) return Response.json({ hash: 'f'.repeat(64) });
+        const id = 'a'.repeat(64);
+        results.set(id, { envelope: EMPTY });
+        return Response.json({ hash: id });
+      }
+      const { id, method, params } = (await request.json()) as {
+        id: number;
+        method: string;
+        params: Record<string, string>;
+      };
+      return Response.json({ jsonrpc: '2.0', id, result: answer[method]?.(params) });
+    },
+  });
+  return Object.assign(state, { url: server.url.href, stop: () => server.stop(true) });
+}

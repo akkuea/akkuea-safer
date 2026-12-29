@@ -9,6 +9,7 @@
     "safer": "./src/main.ts"
   },
   "dependencies": {
+    "@akkuea/safer-actions": "workspace:*",
     "@akkuea/safer-blend": "workspace:*",
     "@akkuea/safer-core": "workspace:*",
     "@akkuea/safer-soroban": "workspace:*",

@@ -115,3 +115,39 @@ answer says which ledger it is about, and `snapshot` starts over unless all of t
 It costs privacy and promises. Up to four operators, instead of one, can see which addresses Safer asks
 about, though not who asked. And nobody owes us an answer. If many people come, a server with a key goes in
 front, in `SAFER_RPC_URL`, and the public ones stay behind it.
+
+## 12. A signature in advance, instead of a reserve or a contract
+
+This replaces the third layer of decision 2, and the second paragraph of decision 1.
+
+Automatic protection usually needs one of two things: a contract that holds the position, or a key that
+somebody else operates. The first needs an audit and asks people to move their loan. The second asks
+them to trust us with money.
+
+Stellar has a third way. An authorization can be signed apart from any transaction, for one call with
+exact arguments, with an expiry of its own. We tried it on the contracts that already exist, and a
+stranger could send a repayment that the borrower had signed before:
+
+| Protocol | Method   | Sent by a stranger, on testnet                                     |
+| -------- | -------- | ------------------------------------------------------------------ |
+| XOXNO    | `repay`  | `33adb6e441ec1c0d25461bb57e57ce4738c387bd885b7ca594e84823e9e0040d` |
+| Blend    | `submit` | `48d9c76d0f630add98830515c2509fb5b98c320a9357276de44cc8faf810d686` |
+
+Sending either of them again was refused, because Stellar keeps the number of every signature that was
+used. A net that lasted 500,000 ledgers, about 29 days, was accepted, and one of 3,110,000 was not.
+
+So the borrower keeps the loan, the money and the keys, and nobody has to trust a contract of ours.
+
+It costs what a contract could do. The health limit is not enforced on the network, the amount is fixed
+when it is signed, and the money has to wait in the wallet. [Risks](risks.md) says so to the user.
+
+## 13. Payments run on testnet only
+
+Reading is on mainnet, and everything that signs is on testnet. The package that builds payments has no
+way to reach mainnet: no address, no server and no setting for it.
+
+A wrong number on a page costs trust. A wrong payment costs money, and nobody but its author has read this
+code yet. Before it reaches mainnet, a second person reviews it, as the [rules](../CONTRIBUTING.md) ask.
+
+It costs the people who need it today. They can read their loan here, and act in the interface of the
+protocol.

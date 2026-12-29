@@ -7,16 +7,22 @@ on the protocol's oracle, which [lags a fast market by minutes](verification.md#
 and on the server that answers our reads. The web app does not watch a loan while its page is closed.
 Check the protocol's own interface before you act on a number.
 
-## Automatic protection (layer 3, not built)
+## The safety net (layer 3, testnet only)
 
-This layer will repay debt from a reserve that you fund. It will ask you to accept these risks first,
-and will record when you did.
+A safety net is one repayment that you sign in advance and that somebody sends when your health falls
+below your limit. Nobody can use it for anything else, but it has limits of its own.
 
-1. **You can lose the whole reserve.** A key that Safer operates signs for it. If that key is stolen
-   or misused, the reserve is gone, and a Stellar transaction cannot be reversed.
-2. **You can still be liquidated.** The price can fall faster than the oracle updates. The reserve or
-   your limit can run out. The network, the protocol or Safer itself can be down.
-3. **Nobody pays you back.** Safer does not insure positions or refund losses.
+1. **You can still be liquidated.** The price can fall faster than the oracle updates, or your limit can
+   be too close. The network, the protocol or whoever watches the loan can be down.
+2. **Somebody has to watch.** A signature does nothing by itself. If nobody is looking when health falls,
+   nothing happens.
+3. **The money must be in your wallet.** The net pays from there. If you spend it, or if your wallet falls
+   below its minimum balance, the payment fails.
+4. **The limit is a promise and not a rule of the network.** Stellar checks what is paid, to whom, from
+   whom and until when. It does not check your health. So whoever holds the net could send it early. The
+   worst that it can do is to repay your own debt sooner than you wanted.
+5. **You cannot take it back for free.** A net stops working when it is used or when it expires. Before
+   that, you can move the money out of the wallet that pays.
+6. **Nobody pays you back.** Safer does not insure positions or refund losses.
 
-How you stop the protection and recover the reserve is not designed yet. Layer 3 will not ship until
-you can do both without our help.
+It stays on testnet until somebody other than its author has reviewed it.

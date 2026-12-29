@@ -1,0 +1,16 @@
+{
+  "name": "@akkuea/safer-actions",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Repays or adds collateral through the protocols' own contracts, now or signed in advance. Testnet only.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@akkuea/safer-blend": "workspace:*",
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@akkuea/safer-xoxno": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
