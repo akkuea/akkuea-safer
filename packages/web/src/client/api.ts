@@ -1,5 +1,7 @@
 import type { Failure, Lookup } from '../shared/loans.ts';
-import { parse } from '../shared/json.ts';
+import type { ActFailure, AnswerTo, Ask } from '../shared/testnet.ts';
+import { parse, stringify } from '../shared/json.ts';
+import { splitSubject, type Subject } from './route.ts';
 
 /** Why the server has no answer. */
 export class LookupError extends Error {
@@ -12,15 +14,44 @@ export class LookupError extends Error {
   }
 }
 
+/** Why nothing was done on testnet, with what the network said about it. */
+export class ActError extends Error {
+  override readonly name = 'ActError';
+  readonly failure: ActFailure;
+  readonly reason: string | undefined;
+
+  constructor(failure: ActFailure, reason?: string) {
+    super(reason ?? failure);
+    this.failure = failure;
+    this.reason = reason;
+  }
+}
+
 const FAILURES: readonly Failure[] = ['invalid', 'busy', 'unreachable'];
+const failureIn = (error: unknown): Failure =>
+  FAILURES.find((failure) => failure === error) ?? 'unreachable';
+
+async function post(path: string, body: string) {
+  const response = await fetch(path, { method: 'POST', body }).catch(() => null);
+  const answer = await response
+    ?.text()
+    .then(parse)
+    .catch(() => null);
+  return { ok: response?.ok === true && Boolean(answer), answer };
+}
 
 /** Asks the server for the loans of an address or account. Throws a {@link LookupError}. */
-export async function fetchLoans(query: string): Promise<Lookup> {
-  const response = await fetch('/api/loans', { method: 'POST', body: query }).catch(() => {
-    throw new LookupError('unreachable');
-  });
-  const answer = await response.text().then(parse, () => null);
-  if (response.ok && answer !== null) return answer as Lookup;
-  const { error } = (answer ?? {}) as { error?: unknown };
-  throw new LookupError(FAILURES.find((failure) => failure === error) ?? 'unreachable');
+export async function fetchLoans(of: Subject): Promise<Lookup> {
+  const { testnet, query } = splitSubject(of);
+  const { ok, answer } = await post(testnet ? '/api/testnet/loans' : '/api/loans', query);
+  if (ok) return answer as Lookup;
+  throw new LookupError(failureIn((answer as { error?: unknown } | null | undefined)?.error));
+}
+
+/** Asks the server to do something on testnet. Throws an {@link ActError}. */
+export async function ask<A extends Ask>(what: A): Promise<AnswerTo<A>> {
+  const { ok, answer } = await post('/api/act', stringify(what));
+  if (ok) return answer as AnswerTo<A>;
+  const { error, reason } = (answer ?? {}) as { error?: unknown; reason?: string };
+  throw new ActError(error === 'refused' ? 'refused' : failureIn(error), reason);
 }

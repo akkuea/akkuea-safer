@@ -3,13 +3,15 @@ import { percent } from '../format.ts';
 import { html, trusted, type Child, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
 import { levelOf, triggers } from '../risk.ts';
-import { EXAMPLE, hrefOf, subjectOf, type Route } from '../route.ts';
+import { EXAMPLE, hrefOf, splitSubject, subjectOf, type Route } from '../route.ts';
 import { BLEND, messagesOf, shownOf, titleOf, type Shown, type State } from '../state.ts';
 import { home, lookUpForm, reasons } from './home.ts';
 import { loanPage, unpricedPage } from './loan.ts';
 import { method } from './method.ts';
+import { netPage } from './net.ts';
 import { overview } from './overview.ts';
 import { icon, levelMark, notice, outLink } from './parts.ts';
+import { practice } from './practice.ts';
 import { movable, scenario } from './scenario.ts';
 
 /** Akkuea's mark, redrawn from its logo. */
@@ -35,6 +37,8 @@ function contentOf(state: State): Html {
   const { route, reading } = state;
   if (route.page === 'home') return site(state, home(state));
   if (route.page === 'method') return site(state, method(state));
+  if (route.page === 'practice') return site(state, practice(state));
+  if (route.page === 'net') return site(state, netPage(state));
   if (reading?.status === 'failed') return site(state, failed(state, reading.failure));
   const shown = shownOf(state);
   if (!shown) return workspace(state, null, loading(state));
@@ -42,11 +46,12 @@ function contentOf(state: State): Html {
   return workspace(state, shown, html`${banners(shown)}${loansPage(state, shown)}`);
 }
 
-function loansPage({ route, scenario: changes, trial }: State, shown: Shown): Html {
+function loansPage(state: State, shown: Shown): Html {
+  const { route, scenario: changes } = state;
   if (route.page === 'scenario' && movable(shown).length > 0) return scenario(shown, changes);
   const loan = openLoan(route, shown);
   if (!loan) return overview(shown);
-  return loan.status === 'valued' ? loanPage(shown, loan, trial) : unpricedPage(shown, loan);
+  return loan.status === 'valued' ? loanPage(shown, loan, state) : unpricedPage(shown, loan);
 }
 
 const openLoan = (route: Route, { lookup }: Shown): Loan | undefined =>
@@ -82,6 +87,7 @@ const site = (state: State, content: Html): Html => {
     <header class="wrap site-head">
       ${brand}
       <nav aria-label="${m.nav.sections}">
+        <a class="quiet" href="${hrefOf({ page: 'practice' })}">${m.nav.practice}</a>
         <a class="quiet" href="${hrefOf({ page: 'method' })}">${m.nav.method}</a>
         ${switches(state)}
       </nav>
@@ -152,8 +158,9 @@ function workspace(state: State, shown: Shown | null, content: Html): Html {
   </div>`;
 }
 
-const whose = (m: Messages, of: string): string => {
-  if (of === EXAMPLE) return m.example.own;
+const whose = (m: Messages, subject: string): string => {
+  if (subject === EXAMPLE) return m.example.own;
+  const { query: of } = splitSubject(subject);
   return of.length > 12 ? `${of.slice(0, 6)}…${of.slice(-6)}` : m.source.xoxno(of);
 };
 

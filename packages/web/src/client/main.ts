@@ -1,17 +1,33 @@
-import { act, input, search, visit } from './actions.ts';
-import { fetchLoans, LookupError } from './api.ts';
+import { stringify, parse } from '../shared/json.ts';
+import { act, input, openLoan, search, visit } from './actions.ts';
+import { ask, fetchLoans, LookupError } from './api.ts';
 import { DrawingElement } from './drawing-element.ts';
 import { exampleLookup } from './example.ts';
 import type { Language } from './messages.en.ts';
 import { morph } from './morph.ts';
-import { EXAMPLE, parseRoute, subjectOf } from './route.ts';
-import { noTrial, type State } from './state.ts';
+import { firstPlan } from './risk.ts';
+import { EXAMPLE, hrefOf, onTestnet, parseRoute, subjectOf } from './route.ts';
+import { calm, nameOf, noTrial, type State } from './state.ts';
+import {
+  isOver,
+  openPractice,
+  payNow,
+  problemOf,
+  signAhead,
+  signerOf,
+  type KeptNet,
+} from './testnet.ts';
 import { page } from './views/shell.ts';
+import type { Signer } from './wallet.ts';
 
 /** When to say that a read takes longer than it should. */
 const SLOW = 8_000;
 /** How often the page updates how old everything is. */
 const TICK = 10_000;
+/** How often to look at the loan of a safety net. The page promises this. */
+const LOOK = 15_000;
+/** The most safety nets to remember. */
+const MOST_NETS = 20;
 
 const root = document.querySelector('#app') ?? document.body;
 const seconds = () => Math.floor(Date.now() / 1000);
@@ -45,6 +61,15 @@ function firstTheme(): boolean {
   return chosen === null ? !matchMedia('(prefers-color-scheme: light)').matches : chosen === 'dark';
 }
 
+function rememberedNets(): readonly KeptNet[] {
+  try {
+    const kept = parse(remember.get('nets') ?? '[]');
+    return Array.isArray(kept) ? (kept as KeptNet[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 let state: State = {
   route: parseRoute(location.hash),
   language: firstLanguage(),
@@ -55,6 +80,8 @@ let state: State = {
   fall: 0,
   trial: noTrial,
   scenario: {},
+  ...calm,
+  nets: rememberedNets(),
 };
 
 function update(next: State): void {
@@ -112,11 +139,137 @@ async function read(of: string): Promise<void> {
   }
 }
 
+// ---------- testnet ----------
+
+/** Signs for whoever is here. It stays out of the state, which only knows its address. */
+let signer: Signer | null = null;
+
+async function connect(kind: Signer['kind']): Promise<Signer> {
+  signer = await signerOf(kind);
+  remember.set('wallet', kind);
+  update({ ...state, wallet: { kind, address: signer.address } });
+  return signer;
+}
+
+async function practise(kind: Signer['kind'], protocol: 'xoxno' | 'blend'): Promise<void> {
+  const base = { what: 'practice', protocol, done: [], signing: false } as const;
+  update({ ...state, work: base });
+  try {
+    const by = await connect(kind);
+    const loan = await openPractice(by, protocol, (done, signing) => {
+      update({ ...state, work: { ...base, done, signing } });
+    });
+    if (state.route.page === 'practice') {
+      location.hash = hrefOf({ page: 'loan', of: onTestnet(by.address), loan });
+    }
+  } catch (error) {
+    const done = state.work?.what === 'practice' ? state.work.done : [];
+    update({ ...state, work: { ...base, done, problem: problemOf(error) } });
+  }
+}
+
+/** Pays the plan of the loan on screen now, or signs it for later. */
+async function carryOut(what: 'pay' | 'net'): Promise<void> {
+  const loan = openLoan(state);
+  const plan = loan && (state.trial.plan ?? firstPlan(loan.position));
+  if (!loan || !plan || !signer) return;
+  const { wish } = state;
+  const of = subjectOf(state.route);
+  const tell = () => {
+    update({ ...state, work: { what, signing: true } });
+  };
+  update({ ...state, work: { what, signing: false } });
+  try {
+    if (what === 'pay') {
+      const hash = await payNow(signer, loan, plan, tell);
+      if (of !== null && subjectOf(state.route) === of) await read(of);
+      update({ ...state, trial: noTrial, work: { what, signing: false, hash } });
+      return;
+    }
+    const net = await signAhead(signer, loan, plan, wish, tell);
+    const asset = [...loan.position.debt].find(({ market }) => market === plan.market)?.asset ?? '';
+    keep([
+      {
+        net,
+        owner: signer.address,
+        loan: loan.id,
+        limit: wish.limit,
+        amount: plan.amount,
+        asset: nameOf(loan, asset),
+      },
+      ...state.nets,
+    ]);
+    location.hash = hrefOf({ page: 'net', net });
+  } catch (error) {
+    update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
+  }
+}
+
+function keep(nets: readonly KeptNet[]): void {
+  update({ ...state, nets: nets.slice(0, MOST_NETS) });
+  remember.set('nets', stringify(state.nets));
+}
+
+/** Looks at the safety net on screen. The server sends it when it is time. */
+async function look(): Promise<void> {
+  const { watched } = state;
+  if (!watched || (watched.look && isOver(watched.look))) return;
+  const { net } = watched;
+  const isHere = () => state.watched?.net === net;
+  update({ ...state, watched: { ...watched, busy: true } });
+  try {
+    const seen = await ask({ do: 'look', net });
+    const { hash } = seen;
+    if (hash !== undefined)
+      keep(state.nets.map((kept) => (kept.net === net ? { ...kept, hash } : kept)));
+    if (!isHere()) return;
+    const now = seconds();
+    update({
+      ...state,
+      now,
+      watched: { ...watched, look: seen, lookedAt: now, busy: false, problem: null },
+    });
+  } catch (error) {
+    if (isHere())
+      update({ ...state, watched: { ...watched, busy: false, problem: problemOf(error) } });
+  }
+}
+
+async function copyNet(what: string): Promise<void> {
+  const { watched } = state;
+  if (!watched) return;
+  const copied = what === 'command' ? 'command' : 'address';
+  await navigator.clipboard.writeText(
+    copied === 'command' ? `bun safer watch ${watched.net}` : location.href,
+  );
+  update({ ...state, watched: { ...watched, copied } });
+}
+
+/** What needs more than a new state. */
+const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
+  practice: (value) => {
+    const [kind, protocol] = value.split(' ');
+    return practise(
+      kind === 'varial' ? 'varial' : 'practice',
+      protocol === 'blend' ? 'blend' : 'xoxno',
+    );
+  },
+  connect: () =>
+    connect('varial').catch((error: unknown) => {
+      update({ ...state, work: { what: 'net', signing: false, problem: problemOf(error) } });
+    }),
+  pay: () => carryOut('pay'),
+  'sign-net': () => carryOut('net'),
+  look,
+  'copy-net': copyNet,
+};
+
 function open(): void {
   update(visit(state, parseRoute(location.hash)));
   showTop();
   const of = subjectOf(state.route);
   if (of !== null && state.reading?.of !== of) void read(of);
+  void look();
 }
 
 root.addEventListener('click', (event) => {
@@ -132,6 +285,11 @@ root.addEventListener('click', (event) => {
   if (action === 'read-again') {
     const of = subjectOf(state.route);
     if (of !== null) void read(of);
+    return;
+  }
+  const deed = deeds[action];
+  if (deed) {
+    void deed(value);
     return;
   }
   update(act(state, action, value));
@@ -167,5 +325,11 @@ setInterval(() => {
   if (!document.hidden) update({ ...state, now: seconds() });
 }, TICK);
 
+setInterval(() => {
+  if (state.watched && !state.watched.busy) void look();
+}, LOOK);
+
 customElements.define('safer-drawing', DrawingElement);
 open();
+// Whoever practised here before can go on signing. Varial would ask, so it waits for a press.
+if (remember.get('wallet') === 'practice') void connect('practice').catch(() => undefined);

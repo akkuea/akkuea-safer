@@ -39,8 +39,8 @@ const PLACES = {
 
 /** The group of XOXNO's assets that has both. */
 const SPOKE = 1;
-/** Of the 10,000 XLM that a new account gets on testnet. */
-const SUPPLY = 5_000n * 10n ** 7n;
+/** Of the 10,000 XLM that a new account gets on testnet, so that it can have a loan in each protocol. */
+const SUPPLY = 4_000n * 10n ** 7n;
 /** Close enough to be interesting, and far enough for both protocols to lend. */
 const HEALTH = parseWad('1.15');
 

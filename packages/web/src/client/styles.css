@@ -1028,6 +1028,10 @@ safer-drawing .unsure .starts {
 }
 
 @media (max-width: 439px) {
+  /* The start page has a larger way there. */
+  .site-head nav > a[href='#/practice'] {
+    display: none;
+  }
   .workspace .top .brand span,
   .workspace .top .long {
     display: none;
@@ -1293,5 +1297,118 @@ safer-drawing .unsure .starts {
   }
   .figures .number {
     font-size: 24px;
+  }
+}
+
+/* ---------- safety nets ---------- */
+.narrow {
+  max-width: 44em;
+}
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  counter-increment: step;
+}
+.steps li:first-child {
+  border-top: 0;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  font: 500 13px/1 var(--mono);
+}
+.steps .done,
+.steps .now {
+  color: var(--ink);
+}
+.steps .done::before {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+}
+.steps .now::before {
+  border-color: var(--ink);
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+.steps .quiet .icon {
+  margin-left: 6px;
+}
+.kept li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  border-top: 1px solid var(--line);
+}
+.scale {
+  display: grid;
+  gap: 8px;
+}
+.scale-line {
+  position: relative;
+  height: 40px;
+  border-left: 4px solid var(--signal);
+  background: var(--raised);
+}
+.scale-now {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+  transition: width 0.6s;
+}
+.scale-before,
+.scale-limit {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 0;
+  border-left: 2px solid var(--signal-ink);
+}
+.scale-before {
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--edge);
+}
+.scale-word {
+  margin-left: max(0px, calc(var(--at) - 3em));
+  color: var(--signal-ink);
+  white-space: nowrap;
+}
+pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+code {
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps .now::before {
+    animation: none;
+  }
+  .scale-now {
+    transition: none;
   }
 }

@@ -3,6 +3,7 @@ import { createApp } from '../src/server/app.ts';
 import { buildAssets } from '../src/server/assets.ts';
 import { createReader, type Reader } from '../src/server/reader.ts';
 import { NOBODY, recordedNetwork } from '../test/network.ts';
+import { nets, practiceNetwork } from '../test/practice.ts';
 import { hardCases, only } from '../test/sandbox.ts';
 import { openPage, type Page, type Size } from './browser.ts';
 
@@ -32,7 +33,7 @@ const read: Reader = (query) => {
 const server = Bun.serve({
   port: 0,
   idleTimeout: 60,
-  fetch: createApp({ read, assets: await buildAssets() }),
+  fetch: createApp({ read, testnet: practiceNetwork(), assets: await buildAssets() }),
 });
 
 const blend = 'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
@@ -56,6 +57,9 @@ const screens: readonly (readonly [name: string, hash: string])[] = [
   ['long-name', '#/at/8/xoxno-8'],
   ['long-name-overview', '#/at/8'],
   ['paused', '#/at/9/blend-paused'],
+  ['practice', '#/practice'],
+  ['testnet-loan', '#/testnet/at/127/xoxno-127'],
+  ...Object.keys(nets).map((net) => [`net-${net}`, `#/net/${net}`] as const),
   ['nothing', '#/at/20'],
   ['unreachable', '#/at/21'],
   ['reading', '#/at/22'],
@@ -132,6 +136,25 @@ async function walk(page: Page) {
   await page.type('100');
   await check('typing is not interrupted', "document.querySelector('#amount').value === '100'");
   await check('the plan follows', says('1.10'));
+
+  await page.go('#/practice');
+  await page.click('[data-value="practice xoxno"]');
+  await check('a practice loan opens', says('XOXNO #127'));
+  await check('its owner can pay', "document.querySelector('[data-action=pay]')");
+  await Bun.write(`${OUT}/walk-practice-loan.jpg`, await page.picture());
+  await page.click('[data-action="pay"]');
+  await check('a payment shows its transaction', says('See the transaction'));
+  await page.click('[data-action="net-limit"][data-value="1250000000000000000"]');
+  await page.click('[data-action="sign-net"]');
+  await check('a safety net repays the loan', says('It repaid the loan'));
+  await page.evaluate('history.back()');
+  await check('the loan remembers its safety net', says('Already used'));
+  report('walk', await page.faults());
+  await page.click('[data-action="connect"], [data-action="net-days"][data-value="14"]');
+  await page.go('#/practice');
+  await page.click('[data-value="varial blend"]');
+  await check('a wallet that is not there is explained', says('Varial did not answer'));
+  report('walk', await page.faults());
 
   await page.go('#/at/2/xoxno-2');
   await page.until("!document.querySelector('.skeleton')");

@@ -24,6 +24,10 @@ export function act(state: State, action: string, value: string): State {
       const shown = shownOf(state);
       return shown ? { ...state, scenario: fallOf(shown, Number(value)) } : state;
     }
+    case 'net-limit':
+      return { ...state, wish: { ...state.wish, limit: BigInt(value) } };
+    case 'net-days':
+      return { ...state, wish: { ...state.wish, days: Number(value) } };
     default:
       return state;
   }
@@ -73,12 +77,17 @@ export function visit(state: State, route: Route): State {
     ...state,
     route,
     trial: noTrial,
+    work: null,
+    watched:
+      route.page === 'net'
+        ? { net: route.net, look: null, lookedAt: 0, busy: true, problem: null, copied: null }
+        : null,
     search: { ...state.search, invalid: false },
     scenario: isSameAddress ? state.scenario : {},
   };
 }
 
-function openLoan(state: State): ValuedLoan | null {
+export function openLoan(state: State): ValuedLoan | null {
   const { route } = state;
   if (route.page !== 'loan') return null;
   const loan = shownOf(state)?.lookup.loans.find(({ id }) => id === route.loan);

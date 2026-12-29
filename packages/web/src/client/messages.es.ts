@@ -8,6 +8,7 @@ export const es: Messages = {
     overview: 'Resumen',
     scenario: 'Escenario',
     method: 'Método',
+    practice: 'Practicar',
     loans: 'Préstamos',
     sections: 'Secciones',
     skip: 'Ir al contenido',
@@ -17,7 +18,10 @@ export const es: Messages = {
     light: 'Usar el tema claro',
     dark: 'Usar el tema oscuro',
     readAgain: 'Leer de nuevo',
-    readOnly: (network) => `Stellar ${network}. Solo lectura.`,
+    readOnly: (network) =>
+      network === 'testnet'
+        ? 'Stellar testnet. Dinero de prueba.'
+        : `Stellar ${network}. Solo lectura.`,
   },
 
   level: {
@@ -46,7 +50,7 @@ export const es: Messages = {
   home: {
     title: 'Mira qué tan lejos está tu préstamo de liquidarse',
     lead: 'Si el precio de tu garantía cae demasiado, otros pueden venderla para cubrir tu deuda. Safer muestra cuánto puede caer todavía, y qué hacer antes.',
-    noWallet: 'Sin conectar tu billetera, sin dar ninguna clave.',
+    noWallet: 'No necesitas una billetera para mirar.',
     example: 'Abrir un ejemplo',
     fall: 'Si el precio cae',
     demo: 'Un préstamo inventado. Cada capa es una caída de 5% en el precio. Muévelo y las capas de arriba se desprenden.',
@@ -57,6 +61,18 @@ export const es: Messages = {
     testText: 'Mueve un precio o varios, y mira qué préstamo cae primero.',
     plan: 'Planea',
     planText: 'Mira cuánto ganas con un pago o un depósito antes de hacerlo.',
+    net: 'Un pago que te espera',
+    netText:
+      'Fírmalo una vez, hoy. Si tu salud baja del límite mientras duermes, otra persona puede enviarlo por ti, y lo único que puede hacer con él es pagar tu deuda.',
+    netParts: [
+      [
+        'El préstamo sigue siendo tuyo',
+        'Se queda en XOXNO o en Blend, a tu nombre. No hay un contrato nuestro.',
+      ],
+      ['Las llaves también', 'Quien vigila tiene una firma, para un solo pago, que vence.'],
+      ['Paga una sola vez', 'Stellar acepta cada firma una vez, y rechaza cualquier cambio.'],
+    ],
+    netTry: 'Pruébalo con dinero de prueba',
     contracts: 'Lee los contratos, no una copia',
     contractsText:
       'Cada protocolo decide con sus propios precios y reglas, así que leemos esos, y mostramos qué tan viejo es cada precio.',
@@ -75,7 +91,10 @@ export const es: Messages = {
       'No puede frenar una liquidación',
       'Te muestra qué tan lejos está y qué la mueve. Actuar depende de ti.',
     ],
-    ['No vigila cuando no estás', 'Lee cuando la abres. Nada te avisa si un precio cae de noche.'],
+    [
+      'No vigila cuando no estás',
+      'En mainnet lee cuando la abres, y nada te avisa si un precio cae de noche.',
+    ],
     [
       'No puede ver el futuro',
       'Cada número vale para los precios que usan los contratos en ese momento, y solo entonces.',
@@ -310,8 +329,142 @@ export const es: Messages = {
     before: 'Antes',
     after: 'Después',
     go: (protocol) => `Ir a ${protocol}`,
+    repayNow: 'Pagar ahora',
+    addNow: 'Agregarla ahora',
+    done: 'Pagado',
+    testMoney: 'Dinero de prueba, en un contrato real. Tu billetera lo firma y Safer lo envía.',
     text2:
       'Safer solo lee. Esto lo haces en el protocolo, con tu propia billetera. Aquí no se cuentan las comisiones ni el saldo de tu billetera.',
+  },
+
+  practice: {
+    title: 'Abre un préstamo con dinero de prueba',
+    lead: 'Un préstamo real en la red de pruebas de Stellar, en los contratos de XOXNO o de Blend. El dinero es gratis y no vale nada. Los contratos y las firmas son reales.',
+    xoxno: 'Te presta dólares a cambio de XLM, en una cuenta tuya.',
+    blend: 'Te presta dólares a cambio de XLM, en su pool de prueba.',
+    open: 'Abrir un préstamo de práctica',
+    varial: 'Usar Varial',
+    connect: 'Conectar Varial',
+    key: 'Si no usas una billetera, este navegador crea una llave solo para practicar. Se queda aquí, y ni siquiera esta página puede leerla. Safer nunca la tiene.',
+    working: 'Esperando a Stellar',
+    signing: 'Esperando tu firma',
+    stopped: 'Se detuvo a la mitad',
+    steps: {
+      fund: 'Recibir dinero de prueba',
+      trust: 'Permitir que la cuenta tenga dólares',
+      supply: 'Dejar 4,000 XLM como garantía',
+      borrow: 'Pedir dólares, hasta una salud de 1.15',
+    },
+    see: 'Verlo en Stellar',
+  },
+
+  net: {
+    title: 'Firma una red de seguridad',
+    text: 'Un pago que firmas hoy y que espera. Si la salud baja de tu límite, cualquiera que lo tenga puede enviarlo, y solo puede pagar esta deuda.',
+    notYours:
+      'Solo quien abrió este préstamo puede firmar por él. Conecta esa billetera, o abre uno tuyo con dinero de prueba.',
+    when: 'Pagar si la salud baja de',
+    lasts: 'Dura',
+    days: (count) => (count === 1 ? '1 día' : `${count} días`),
+    summary: (limit, paid) =>
+      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Cambia la cantidad en el plan.`,
+    atOnce: (health) =>
+      `La salud es ${health} ahora, menor que ese límite, así que se enviaría apenas firmes.`,
+    sign: 'Firmarla para después',
+    onlyRepay: 'Una red de seguridad paga deuda. Elige Pagar en el plan para firmar una.',
+    kept: 'Ábrela para vigilar',
+    keptUsed: 'Ya se usó',
+    keptLine: (limit, paid) => `Debajo de ${limit}, paga ${paid}`,
+
+    onTestnet: 'Red de seguridad en testnet',
+    looking: 'Mirando el préstamo',
+    cannot: 'No pudimos mirar esta red de seguridad',
+    waiting: 'Espera, y vigila',
+    waitingText: (limit, paid, place) =>
+      `Con esta página abierta mira cada 15 segundos. Si la salud baja de ${limit}, paga ${paid} a ${place}.`,
+    sent: 'Pagó el préstamo',
+    sentText: (paid, place) =>
+      `La salud estaba debajo del límite, así que ${paid} pasaron de la billetera de quien debe a ${place}. Safer lo envió sin tener ninguna llave.`,
+    used: 'Ya se usó',
+    usedText: 'Stellar acepta cada firma una sola vez, así que nadie puede enviarla de nuevo.',
+    expired: 'Venció',
+    expiredText: 'Ya nadie puede enviarla. Quien debe puede firmar otra.',
+    short: 'La billetera no tiene suficiente',
+    shortText: (paid) =>
+      `Pagaría ${paid}, y la billetera de quien debe tiene menos. Vuelve a servir cuando el dinero esté ahí.`,
+    refused: 'El protocolo no la aceptaría ahora',
+    refusedText: 'El préstamo pudo cambiar desde que se firmó. Quien debe puede firmar otra.',
+    healthNow: 'Salud ahora',
+    before: (health) => `era ${health}`,
+    limit: 'Tu límite',
+    limitNote: 'paga por debajo de esto',
+    pays: 'Paga',
+    paysNote: 'una vez, y nada más',
+    lastsNote: 'lo fija la firma',
+    liquidation: 'Liquidación',
+    seeTransaction: 'Ver la transacción',
+    seeLoan: 'Ver el préstamo',
+    lookNow: 'Mirar ahora',
+    watching: (ago) =>
+      `Miró ${ago ?? 'justo ahora'}. Deja esta página abierta, o déjasela a alguien.`,
+    can: 'Qué puede hacer quien la tenga',
+    promises: [
+      [
+        'Pagar esta deuda',
+        'Esa cantidad, a ese préstamo, desde la billetera de quien debe. Una vez.',
+      ],
+      ['Nada más', 'No puede sacar dinero, pedir prestado ni cambiar el préstamo.'],
+      [
+        'Enviarla antes',
+        'Stellar revisa el pago y no tu salud, así que el límite es una promesa de quien vigila.',
+      ],
+    ],
+    happened: 'Qué acaba de pasar',
+    story: (health, limit, place) => [
+      ['Quien debe firmó', 'Un solo pago, y nada más. La llave se quedó en sus manos.'],
+      [
+        'Safer miró',
+        `La salud era ${health}, menor que ${limit}, así que envió la firma y pagó la comisión.`,
+      ],
+      [
+        'Stellar la revisó',
+        `La firma permitía ese pago, así que ${place} lo tomó de la billetera.`,
+      ],
+    ],
+    share: 'Déjasela a alguien',
+    shareText:
+      'Dale la dirección de esta página a quien vaya a vigilar contigo. Cuenta la primera persona que la envíe, y se paga una sola vez.',
+    copy: 'Copiar la dirección',
+    copyCommand: 'Copiar el comando',
+    copied: 'Copiado',
+    command: 'O deja una computadora vigilando:',
+
+    teaser: 'Firma un pago que te espera',
+    teaserText:
+      'Una red de seguridad paga tu deuda si la salud baja de tu límite, y tú conservas el préstamo y las llaves. Por ahora solo funciona en la red de pruebas, con dinero que no vale nada.',
+  },
+
+  problems: {
+    invalid: ['Eso no puede estar bien', 'Algo está dañado o incompleto.'],
+    busy: [
+      'Hay demasiadas personas a la vez',
+      'No se hizo nada. Intenta de nuevo en unos segundos.',
+    ],
+    unreachable: [
+      'Perdimos la red de pruebas a la mitad',
+      'No sabemos si se hizo. Lee el préstamo otra vez antes de volver a intentar.',
+    ],
+    refused: ['Stellar o el protocolo dijo que no', 'No se pagó nada. Esto fue lo que dijo:'],
+    'no-keys': [
+      'Este navegador no puede crear una llave',
+      'Puede ser muy viejo, o estar en una ventana privada. Prueba con otro, o usa Varial.',
+    ],
+    'no-varial': [
+      'Varial no respondió',
+      'Instala su extensión, o abre un préstamo de práctica sin billetera.',
+    ],
+    'wrong-network': ['Varial está en otra red', 'Elige Test Net en Varial e intenta de nuevo.'],
+    rejected: ['No la firmaste', 'No se envió nada.'],
   },
 
   holdings: {
@@ -355,5 +508,5 @@ export const es: Messages = {
       'Esto es aritmética, no un pronóstico. En una caída real, los precios, el interés y las comisiones se mueven juntos, y la liquidación puede llegar antes.',
   },
 
-  foot: 'Safer solo lee. No puede mover fondos, frenar una liquidación ni avisarte cuando no estás.',
+  foot: 'En mainnet Safer solo lee. No tiene llaves y no puede prometer que evitará una liquidación. Lo que firma, lo firma en testnet.',
 };

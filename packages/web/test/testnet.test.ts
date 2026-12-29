@@ -1,0 +1,143 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { parseWad } from '@akkuea/safer-core';
+import { ActError, ask, fetchLoans, LookupError } from '../src/client/api.ts';
+import { exampleLookup } from '../src/client/example.ts';
+import { firstPlan } from '../src/client/risk.ts';
+import {
+  isOver,
+  openPractice,
+  payNow,
+  problemOf,
+  signAhead,
+  signerOf,
+  type Asker,
+  type StepDone,
+} from '../src/client/testnet.ts';
+import { WalletError, type Signer } from '../src/client/wallet.ts';
+import { stringify } from '../src/shared/json.ts';
+import type { ValuedLoan } from '../src/shared/loans.ts';
+import type { Ask } from '../src/shared/testnet.ts';
+import { nets, practiceNetwork } from './practice.ts';
+
+const signer: Signer = {
+  kind: 'practice',
+  address: 'GABC',
+  transaction: ({ xdr }) => Promise.resolve({ xdr, signature: 'signed' }),
+  authorization: () => Promise.resolve('signed'),
+};
+const HASH = 'a'.repeat(64);
+
+/** Answers like the server, and keeps what it was asked. */
+function server() {
+  const { act } = practiceNetwork();
+  const asked: Ask[] = [];
+  const asker = ((what: Ask) => {
+    asked.push(what);
+    return act(what);
+  }) as unknown as Asker;
+  return { asked, asker };
+}
+const loan = (source: ValuedLoan['source']) =>
+  ({ ...exampleLookup(1_800_000_000).loans[0], source }) as ValuedLoan;
+const onXoxno = loan({ protocol: 'xoxno', account: '127' });
+const onBlend = loan({
+  protocol: 'blend',
+  pool: 'C',
+  name: 'Test',
+  borrowing: true,
+  supplying: true,
+});
+
+test('opens a practice loan, one signature at a time', async () => {
+  const { asker } = server();
+  const told: [readonly StepDone[], boolean][] = [];
+  const id = await openPractice(
+    signer,
+    'xoxno',
+    (done, signing) => told.push([done, signing]),
+    asker,
+  );
+  expect(id).toBe('xoxno-127');
+  expect(told.at(-1)).toEqual([
+    [
+      { step: 'fund' },
+      { step: 'trust', hash: HASH },
+      { step: 'supply', hash: HASH },
+      { step: 'borrow', hash: HASH },
+    ],
+    false,
+  ]);
+});
+
+test('pays a plan now, and signs one for later', async () => {
+  const { asked, asker } = server();
+  const plan = firstPlan(onXoxno.position);
+  if (!plan) throw new Error('the example has a debt');
+  let told = 0;
+  const tell = () => told++;
+  expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
+  const wish = { limit: parseWad('1.25'), days: 14 };
+  expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('sent');
+  expect(told).toBe(2);
+  const { market, amount } = plan;
+  expect(asked).toMatchObject([
+    { do: 'pay', kind: 'repay', loan: { protocol: 'xoxno', account: '127' }, market, amount },
+    { do: 'send', signature: 'signed', owner: 'GABC' },
+    { do: 'net', loan: { protocol: 'blend', pool: 'C' }, market, amount, days: 14 },
+    { do: 'seal', signature: 'signed', limit: wish.limit },
+  ]);
+});
+
+test('stops looking once a net has nothing left to do', () => {
+  const over = Object.values(nets).filter(isOver);
+  expect(over.map(({ state }) => state)).toEqual(['sent', 'used', 'expired']);
+});
+
+describe('the server', () => {
+  const real = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = real;
+  });
+  const answering = (body: string, status = 200) => {
+    const asked: string[] = [];
+    globalThis.fetch = ((path: string) => {
+      asked.push(path);
+      return Promise.resolve(new Response(body, { status }));
+    }) as unknown as typeof fetch;
+    return asked;
+  };
+
+  test('is asked in the right place', async () => {
+    const lookup = exampleLookup(1_800_000_000);
+    const asked = answering(stringify(lookup));
+    expect(await fetchLoans('7')).toEqual(lookup);
+    await fetchLoans('testnet/7');
+    await ask({ do: 'look', net: 'x' });
+    expect(asked).toEqual(['/api/loans', '/api/testnet/loans', '/api/act']);
+  });
+
+  test('says what went wrong, in words that the page knows', async () => {
+    const failing = async () =>
+      problemOf(await ask({ do: 'look', net: 'x' }).catch((e: unknown) => e));
+    answering('{"error":"refused","reason":"no"}', 422);
+    expect(await failing()).toEqual({ why: 'refused', said: 'no' });
+    answering('{"error":"busy"}', 503);
+    expect(await failing()).toEqual({ why: 'busy' });
+    answering('<html>', 500);
+    expect(await failing()).toEqual({ why: 'unreachable' });
+    const error: unknown = await fetchLoans('7').catch((e: unknown) => e);
+    expect((error as LookupError).failure).toBe('unreachable');
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
+    expect(await failing()).toEqual({ why: 'unreachable' });
+  });
+
+  test('is not to blame for a wallet, or for a mistake of ours', async () => {
+    expect(problemOf(new WalletError('rejected'))).toEqual({ why: 'rejected' });
+    expect(problemOf(new ActError('busy'))).toEqual({ why: 'busy' });
+    expect(problemOf(new TypeError('oh'))).toEqual({ why: 'unreachable' });
+    // A server has no browser to keep a key in.
+    for (const kind of ['practice', 'varial'] as const) {
+      expect(await signerOf(kind).catch(() => 'no')).toBe('no');
+    }
+  });
+});

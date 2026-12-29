@@ -1,7 +1,8 @@
 import { StrKey } from '@stellar/stellar-sdk';
-import { stringify } from '../shared/json.ts';
-import type { Failure } from '../shared/loans.ts';
+import { parse, stringify } from '../shared/json.ts';
 import { parseQuery, queryText } from '../shared/query.ts';
+import type { ActFailure } from '../shared/testnet.ts';
+import { InvalidAsk, RefusedAsk, type Desk } from './desk.ts';
 import type { Reader } from './reader.ts';
 
 export interface Asset {
@@ -12,6 +13,8 @@ export interface Asset {
 
 export interface AppOptions {
   readonly read: Reader;
+  /** The loans of testnet, and everything that signs there. Without it, nothing signs. */
+  readonly testnet?: { readonly read: Reader; readonly act: Desk };
   /** The pages and what they load, by path. */
   readonly assets: ReadonlyMap<string, Asset>;
   /** Lookups to answer at once. The rest are told to come back. */
@@ -44,53 +47,93 @@ export const HEADERS = {
   'x-content-type-options': 'nosniff',
 };
 
-const STATUS: Record<Failure, number> = { invalid: 400, busy: 503, unreachable: 502 };
+/** Where the pages ask. */
+const LOANS = '/api/loans';
+const TESTNET_LOANS = '/api/testnet/loans';
+const ACT = '/api/act';
+export const QUESTIONS: readonly string[] = [LOANS, TESTNET_LOANS, ACT];
 
-/** More than any question takes. */
-const LONGEST_BODY = 200;
+const STATUS: Record<ActFailure, number> = {
+  invalid: 400,
+  refused: 422,
+  busy: 503,
+  unreachable: 502,
+};
 
-/** Answers requests for the pages, and for the loans of an address. */
+/** More than any question about loans takes. */
+const LONGEST_QUERY = 200;
+/** More than any signed transaction takes. */
+export const LONGEST_BODY = 32 * 1024;
+
+/** Answers requests for the pages, for the loans of an address, and for what to sign on testnet. */
 export function createApp(options: AppOptions): (request: Request) => Promise<Response> {
-  const { read, assets, most = 20, patience = 45_000, keep = 5_000, onError } = options;
-  const answers = new Map<string, Promise<string>>();
-  let reading = 0;
+  const { read, testnet, assets, most = 20, patience = 45_000, keep = 5_000, onError } = options;
+  let working = 0;
 
-  /** People reload, and several tabs can ask the same. They share one read of the network. */
-  const answer = (query: NonNullable<ReturnType<typeof parseQuery>>): Promise<string> => {
-    const key = queryText(query);
-    const shared = answers.get(key);
-    if (shared) return shared;
-    reading++;
-    const fresh = read(query).then(stringify);
-    answers.set(key, fresh);
-    const forget = () => answers.delete(key);
-    void fresh
-      .then(() => setTimeout(forget, keep), forget)
-      .finally(() => {
-        reading--;
-      });
-    return fresh;
+  /** Works for a visitor, unless too many others wait already. */
+  const start = <T>(work: () => Promise<T>): Promise<T> => {
+    working++;
+    return work().finally(() => {
+      working--;
+    });
   };
 
-  const loans = async (request: Request): Promise<Response> => {
-    const text = await request.text();
-    const query = text.length > LONGEST_BODY ? null : parseQuery(text);
-    if (!query || (query.kind === 'address' && !isAddress(query.address))) return fail('invalid');
-    if (reading >= most && !answers.has(queryText(query))) return fail('busy');
+  const respond = async (work: Promise<unknown>): Promise<Response> => {
     try {
-      return json(await within(patience, answer(query)));
+      return json(String(await within(patience, work)));
     } catch (error) {
+      if (error instanceof InvalidAsk) return fail('invalid');
+      if (error instanceof RefusedAsk) return fail('refused', error.message);
       onError?.(error);
       return fail('unreachable');
     }
   };
 
+  /** People reload, and several tabs can ask the same. They share one read of the network. */
+  const lookUps = (from: Reader, lifetime: number) => {
+    const answers = new Map<string, Promise<string>>();
+    return async (text: string): Promise<Response> => {
+      const query = text.length > LONGEST_QUERY ? null : parseQuery(text);
+      if (!query || (query.kind === 'address' && !isAddress(query.address))) return fail('invalid');
+      const key = queryText(query);
+      const shared = answers.get(key);
+      if (shared) return respond(shared);
+      if (working >= most) return fail('busy');
+      const fresh = start(() => from(query).then(stringify));
+      answers.set(key, fresh);
+      const forget = () => answers.delete(key);
+      void fresh.then(() => setTimeout(forget, lifetime), forget);
+      return respond(fresh);
+    };
+  };
+
+  const acting =
+    (act: Desk) =>
+    async (text: string): Promise<Response> => {
+      const ask = text.length > LONGEST_BODY ? undefined : parseJson(text);
+      if (ask === undefined) return fail('invalid');
+      if (working >= most) return fail('busy');
+      return respond(start(() => act(ask).then(stringify)));
+    };
+
+  // Whoever just paid wants to see it, so nobody gets an earlier answer on testnet.
+  const questions = new Map([
+    [LOANS, lookUps(read, keep)],
+    ...(testnet
+      ? ([
+          [TESTNET_LOANS, lookUps(testnet.read, 0)],
+          [ACT, acting(testnet.act)],
+        ] as const)
+      : []),
+  ]);
+
   return async (request) => {
     const { pathname } = new URL(request.url);
-    if (pathname === '/api/loans') {
+    const answer = questions.get(pathname);
+    if (answer) {
       // In the body and not in the address, which servers and proxies write to their logs.
       return request.method === 'POST'
-        ? loans(request)
+        ? answer(await request.text())
         : new Response(null, { status: 405, headers: { ...HEADERS, allow: 'POST' } });
     }
     const asset = assets.get(pathname);
@@ -116,7 +159,16 @@ const json = (body: string, status = 200) =>
     headers: { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store' },
   });
 
-const fail = (error: Failure) => json(JSON.stringify({ error }), STATUS[error]);
+const fail = (error: ActFailure, reason?: string) =>
+  json(JSON.stringify({ error, reason }), STATUS[error]);
+
+function parseJson(text: string): unknown {
+  try {
+    return parse(text);
+  } catch {
+    return undefined;
+  }
+}
 
 async function within<T>(milliseconds: number, work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

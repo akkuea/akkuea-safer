@@ -55,6 +55,24 @@ export function home(state: State): Html {
     </div>
     <div class="wrap">
       <section class="chapter first">
+        <h2>${t.net}</h2>
+        <div class="column">
+          <p class="soft">${t.netText}</p>
+          <ul class="three">
+            ${t.netParts.map(
+              ([title = '', text = '']) =>
+                html`<li>
+                  <h3>${title}</h3>
+                  <p class="soft">${text}</p>
+                </li>`,
+            )}
+          </ul>
+          <div class="buttons">
+            <a class="button main" href="${hrefOf({ page: 'practice' })}">${t.netTry}</a>
+          </div>
+        </div>
+      </section>
+      <section class="chapter">
         <h2>${t.steps}</h2>
         <ul class="three">
           ${(

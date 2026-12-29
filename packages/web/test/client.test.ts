@@ -39,12 +39,15 @@ describe('addresses', () => {
     { page: 'overview', of: 'example' },
     { page: 'scenario', of: NOBODY },
     { page: 'loan', of: '127', loan: 'xoxno-127' },
+    { page: 'loan', of: `testnet/${NOBODY}`, loan: 'xoxno-127' },
+    { page: 'practice' },
+    { page: 'net', net: 'safer-net-1.1_10.AAAA==' },
   ];
   test.each(routes)('lead back to the same page: %j', (route) => {
     expect(parseRoute(hrefOf(route))).toEqual(route);
   });
 
-  test.each(['', '#', '#/at', '#/at/nonsense', '#/somewhere'])(
+  test.each(['', '#', '#/at', '#/at/nonsense', '#/testnet', '#/net', '#/somewhere'])(
     'fall back to the start: %s',
     (hash) => {
       expect(parseRoute(hash)).toEqual({ page: 'home' });

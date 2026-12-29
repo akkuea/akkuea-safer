@@ -23,7 +23,7 @@ const { routes } = JSON.parse(await readFile(join(OUT, 'config.json'), 'utf8')) 
   routes: Route[];
 };
 const entry = new URL(`file://${join(process.cwd(), OUT, 'functions/api/loans.func/index.mjs')}`);
-const { default: loans } = (await import(entry.href)) as { default: RequestListener };
+const { default: answer } = (await import(entry.href)) as { default: RequestListener };
 
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost');
@@ -31,8 +31,8 @@ const server = createServer((request, response) => {
     if (src === undefined || !new RegExp(`^${src}$`).test(pathname)) continue;
     for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
   }
-  if (pathname === '/api/loans') {
-    loans(request, response);
+  if (pathname.startsWith('/api/')) {
+    answer(request, response);
     return;
   }
   const file = pathname === '/' ? '/index.html' : pathname;

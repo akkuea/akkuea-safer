@@ -1,14 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { LONGEST_BODY } from '../src/server/app.ts';
 import { readConfig } from '../src/server/config.ts';
 import { createService } from '../src/server/service.ts';
 
-/** Vercel serves the pages itself, so only questions about loans get here. */
+/** Vercel serves the pages itself, so only questions get here. */
 const handle = createService(readConfig(process.env), new Map());
 
-/** A question is an address or a number. */
-const LONGEST_BODY = 1024;
-
-/** Answers `/api/loans` on Vercel. Several requests share one instance, and so its RPC limits. */
+/** Answers questions on Vercel. Several requests share one instance, and so its RPC limits. */
 export default async function answer(
   request: IncomingMessage,
   response: ServerResponse,

@@ -19,6 +19,7 @@
     "lint": "eslint .",
     "preview:vercel": "node packages/web/vercel/preview.ts",
     "safer": "bun packages/cli/src/main.ts",
+    "screens:live": "bun packages/web/screens/live.ts",
     "screens": "bun packages/web/screens/main.ts",
     "start": "bun install --frozen-lockfile && bun run web",
     "test": "bun test --coverage",

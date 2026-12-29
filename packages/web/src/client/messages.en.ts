@@ -1,4 +1,6 @@
+import type { ActFailure } from '../shared/testnet.ts';
 import type { Level } from './risk.ts';
+import type { WalletProblem } from './wallet.ts';
 
 export type Language = 'en' | 'es';
 
@@ -19,6 +21,7 @@ const en = {
     overview: 'Overview',
     scenario: 'Scenario',
     method: 'Method',
+    practice: 'Practice',
     loans: 'Loans',
     sections: 'Sections',
     skip: 'Skip to the content',
@@ -28,7 +31,8 @@ const en = {
     light: 'Use the light theme',
     dark: 'Use the dark theme',
     readAgain: 'Read again',
-    readOnly: (network: string) => `Stellar ${network}. Read only.`,
+    readOnly: (network: string) =>
+      network === 'testnet' ? 'Stellar testnet. Test money.' : `Stellar ${network}. Read only.`,
   },
 
   level: {
@@ -58,7 +62,7 @@ const en = {
   home: {
     title: 'Know how far your loan is from liquidation',
     lead: 'If the price of your collateral falls too much, others can sell it to cover your debt. Safer shows how much it can still fall, and what to do before then.',
-    noWallet: 'No wallet to connect, no key to give.',
+    noWallet: 'You need no wallet to look.',
     example: 'Open an example',
     fall: 'If the price falls',
     demo: 'An invented loan. Each layer is a 5% fall in price. Move it and the layers above slip away.',
@@ -69,6 +73,18 @@ const en = {
     testText: 'Move one price or several, and see which loan falls first.',
     plan: 'Plan',
     planText: 'See what a repayment or a deposit gains you before you make it.',
+    net: 'A repayment that waits for you',
+    netText:
+      'Sign it once, today. If your health falls below your limit while you sleep, somebody else can send it for you, and all that they can do with it is pay your debt.',
+    netParts: [
+      [
+        'You keep the loan',
+        'It stays in XOXNO or Blend, in your name. There is no contract of ours.',
+      ],
+      ['You keep the keys', 'Whoever watches holds one signature, for one payment, that expires.'],
+      ['It pays once', 'Stellar takes each signature a single time, and refuses any change to it.'],
+    ],
+    netTry: 'Try it with test money',
     contracts: 'It reads the contracts, not a copy',
     contractsText:
       'Each protocol decides with its own prices and rules, so we read those, and show how old each price is.',
@@ -88,7 +104,7 @@ const en = {
     ],
     [
       'It does not watch while you are away',
-      'It reads when you open it. Nothing warns you if a price falls at night.',
+      'On mainnet it reads when you open it, and nothing warns you if a price falls at night.',
     ],
     [
       'It cannot see the future',
@@ -325,9 +341,138 @@ const en = {
     before: 'Before',
     after: 'After',
     go: (protocol: string) => `Go to ${protocol}`,
+    repayNow: 'Repay now',
+    addNow: 'Add it now',
+    done: 'Paid',
+    testMoney: 'Test money, in a real contract. Your wallet signs it and Safer sends it.',
     text2:
       'Safer only reads. You do this in the protocol, with your own wallet. Fees and your wallet balance are not counted here.',
   },
+
+  practice: {
+    title: 'Open a loan with test money',
+    lead: 'A real loan on the test network of Stellar, in the contracts of XOXNO or Blend. The money is free and worth nothing. The contracts and the signatures are real.',
+    xoxno: 'Lends you dollars against XLM, in an account of your own.',
+    blend: 'Lends you dollars against XLM, in its test pool.',
+    open: 'Open a practice loan',
+    varial: 'Use Varial',
+    connect: 'Connect Varial',
+    key: 'Without a wallet, this browser makes a key that is only for practice. It stays here, and not even this page can read it. Safer never has it.',
+    working: 'Waiting for Stellar',
+    signing: 'Waiting for your signature',
+    stopped: 'It stopped halfway',
+    steps: {
+      fund: 'Get free test money',
+      trust: 'Let the account hold dollars',
+      supply: 'Leave 4,000 XLM as collateral',
+      borrow: 'Borrow dollars, to a health of 1.15',
+    },
+    see: 'See it on Stellar',
+  },
+
+  net: {
+    title: 'Sign a safety net',
+    text: 'A repayment that you sign today and that waits. If health falls below your limit, anyone who has it can send it, and it can only pay this debt.',
+    notYours:
+      'Only the owner of this loan can sign for it. Connect the wallet that opened it, or open one of your own with test money.',
+    when: 'Repay if health falls below',
+    lasts: 'Lasts',
+    days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
+    summary: (limit: string, paid: string) =>
+      `If health falls below ${limit}, repay ${paid} from your wallet. Change the amount in the plan.`,
+    atOnce: (health: string) =>
+      `Health is ${health} now, below that limit, so it would be sent right after you sign.`,
+    sign: 'Sign it for later',
+    onlyRepay: 'A safety net repays debt. Choose Repay in the plan to sign one.',
+    kept: 'Open it to watch',
+    keptUsed: 'Already used',
+    keptLine: (limit: string, paid: string) => `Below ${limit}, repay ${paid}`,
+
+    onTestnet: 'Safety net on testnet',
+    looking: 'Looking at the loan',
+    cannot: 'We could not look at this safety net',
+    waiting: 'Waiting, and watching',
+    waitingText: (limit: string, paid: string, place: string) =>
+      `While this page is open it looks every 15 seconds. If health falls below ${limit}, it repays ${paid} to ${place}.`,
+    sent: 'It repaid the loan',
+    sentText: (paid: string, place: string) =>
+      `Health was below the limit, so ${paid} went from the wallet of the borrower to ${place}. Safer sent it without having any key.`,
+    used: 'Already used',
+    usedText: 'Stellar takes each signature once, so nobody can send it again.',
+    expired: 'It expired',
+    expiredText: 'Nobody can send it any more. Whoever owes can sign another one.',
+    short: 'The wallet does not have enough',
+    shortText: (paid: string) =>
+      `It would pay ${paid}, and the wallet of the borrower holds less. It works again once the money is there.`,
+    refused: 'The protocol would refuse it now',
+    refusedText:
+      'The loan may have changed since it was signed. Whoever owes can sign another one.',
+    healthNow: 'Health now',
+    before: (health: string) => `it was ${health}`,
+    limit: 'Your limit',
+    limitNote: 'it repays below this',
+    pays: 'It repays',
+    paysNote: 'once, and nothing more',
+    lastsNote: 'set in the signature',
+    liquidation: 'Liquidation',
+    seeTransaction: 'See the transaction',
+    seeLoan: 'See the loan',
+    lookNow: 'Look now',
+    watching: (ago: string | null) =>
+      `Looked ${ago ?? 'just now'}. Keep this page open, or leave it with somebody.`,
+    can: 'What whoever has it can do',
+    promises: [
+      ['Pay this debt', 'That amount, to that loan, from the wallet of the borrower. Once.'],
+      ['Nothing else', 'It cannot take money out, borrow or change the loan.'],
+      [
+        'Send it early',
+        'Stellar checks the payment and not your health, so the limit is a promise of whoever watches.',
+      ],
+    ],
+    happened: 'What just happened',
+    story: (health: string, limit: string, place: string) => [
+      ['The borrower signed', 'One repayment, and nothing else. The key stayed with them.'],
+      [
+        'Safer looked',
+        `Health was ${health}, below ${limit}, so it sent the signature and paid the fee.`,
+      ],
+      [
+        'Stellar checked it',
+        `The signature allowed that payment, so ${place} took it from the wallet.`,
+      ],
+    ],
+    share: 'Leave it with somebody',
+    shareText:
+      'Give the address of this page to whoever will watch with you. The first one to send it wins, and it is paid once.',
+    copy: 'Copy the address',
+    copyCommand: 'Copy the command',
+    copied: 'Copied',
+    command: 'Or leave a computer watching:',
+
+    teaser: 'Sign a repayment that waits for you',
+    teaserText:
+      'A safety net repays your debt if health falls below your limit, while you keep the loan and the keys. It only works on the test network for now, with money that is worth nothing.',
+  },
+
+  problems: {
+    invalid: ['That cannot be right', 'Something in it is damaged or incomplete.'],
+    busy: ['Too many people at once', 'Nothing was done. Try again in a few seconds.'],
+    unreachable: [
+      'We lost the test network halfway',
+      'We do not know if it was done. Read the loan again before you try once more.',
+    ],
+    refused: ['Stellar or the protocol said no', 'Nothing was paid. This is what it said:'],
+    'no-keys': [
+      'This browser cannot make a key',
+      'It may be too old, or in a private window. Try another one, or use Varial.',
+    ],
+    'no-varial': [
+      'Varial did not answer',
+      'Install its extension, or open a practice loan without a wallet.',
+    ],
+    'wrong-network': ['Varial is on another network', 'Choose Test Net in Varial and try again.'],
+    rejected: ['You did not sign it', 'Nothing was sent.'],
+  } satisfies Record<ActFailure | WalletProblem, readonly [string, string]>,
 
   holdings: {
     made: 'How the number is made',
@@ -371,7 +516,7 @@ const en = {
       'This is arithmetic, not a forecast. In a real fall, prices, interest and fees move together, and a liquidation can come first.',
   },
 
-  foot: 'Safer only reads. It cannot move funds, stop a liquidation or warn you when you are away.',
+  foot: 'On mainnet Safer only reads. It holds no keys and cannot promise to stop a liquidation. What signs, signs on testnet.',
 };
 
 /** Every language says the same things, so a missing text does not compile. */
@@ -379,8 +524,8 @@ export type Messages = Widen<typeof en>;
 
 type Widen<T> = T extends string
   ? string
-  : T extends (...args: infer A) => string
-    ? (...args: A) => string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => Widen<R>
     : { [K in keyof T]: Widen<T[K]> };
 
 export { en };

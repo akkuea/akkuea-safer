@@ -1,0 +1,140 @@
+import type { ActFailure, Ask, AnswerTo, NetLook, Protocol } from '../shared/testnet.ts';
+import type { ValuedLoan } from '../shared/loans.ts';
+import { ActError, ask as askServer } from './api.ts';
+import type { Plan } from './risk.ts';
+import {
+  practiceSigner,
+  varialSigner,
+  WalletError,
+  type Signer,
+  type WalletProblem,
+} from './wallet.ts';
+
+/** A step on the way to a practice loan, with the transaction that did it. */
+export interface StepDone {
+  readonly step: 'fund' | 'trust' | 'supply' | 'borrow';
+  readonly hash?: string;
+}
+
+/** Something that takes a while, and how it is going. */
+export type Work =
+  | {
+      readonly what: 'practice';
+      readonly protocol: Protocol;
+      readonly done: readonly StepDone[];
+      readonly signing: boolean;
+      readonly problem?: Problem;
+    }
+  | {
+      readonly what: 'pay' | 'net';
+      readonly signing: boolean;
+      readonly problem?: Problem;
+      /** The transaction that paid. */
+      readonly hash?: string;
+    };
+
+export interface Problem {
+  readonly why: ActFailure | WalletProblem;
+  /** What the network said, in its own words. */
+  readonly said?: string;
+}
+
+/** A safety net that somebody signed in this browser. */
+export interface KeptNet {
+  /** As text, to send or to hand to somebody. */
+  readonly net: string;
+  readonly owner: string;
+  readonly loan: string;
+  readonly limit: bigint;
+  readonly amount: bigint;
+  readonly asset: string;
+  /** The transaction that used it, if this browser saw it. */
+  readonly hash?: string;
+}
+
+export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;
+
+export function problemOf(error: unknown): Problem {
+  if (error instanceof WalletError) return { why: error.problem };
+  if (error instanceof ActError) {
+    return { why: error.failure, ...(error.reason !== undefined && { said: error.reason }) };
+  }
+  return { why: 'unreachable' };
+}
+
+/** Signs a transaction and sends it. Returns its hash. */
+async function signAndSend(
+  signer: Signer,
+  toSign: { xdr: string; payload: string },
+  ask: Asker,
+): Promise<string> {
+  const { xdr, signature } = await signer.transaction(toSign);
+  const { hash } = await ask({ do: 'send', xdr, owner: signer.address, signature });
+  return hash;
+}
+
+/** Goes through the steps of a practice loan, and returns the loan. Safe to start again midway. */
+export async function openPractice(
+  signer: Signer,
+  protocol: Protocol,
+  tell: (done: readonly StepDone[], signing: boolean) => void,
+  ask: Asker = askServer,
+): Promise<string> {
+  let done: readonly StepDone[] = [];
+  for (;;) {
+    const next = await ask({ do: 'practice', protocol, owner: signer.address });
+    if (next.step === 'done') return next.loan;
+    if (next.step === 'fund') {
+      done = [...done, { step: 'fund' }];
+    } else {
+      tell(done, true);
+      const hash = await signAndSend(signer, next.toSign, ask);
+      done = [...done, { step: next.step, hash }];
+    }
+    tell(done, false);
+  }
+}
+
+/** What the protocols call a loan, from what the page knows of it. */
+const loanOf = ({ source }: ValuedLoan) =>
+  source.protocol === 'xoxno'
+    ? { protocol: source.protocol, account: source.account }
+    : { protocol: source.protocol, pool: source.pool };
+
+/** Repays or adds collateral now. Returns the transaction. */
+export async function payNow(
+  signer: Signer,
+  loan: ValuedLoan,
+  { kind, market, amount }: Plan,
+  tell: () => void,
+  ask: Asker = askServer,
+): Promise<string> {
+  const owner = signer.address;
+  const toSign = await ask({ do: 'pay', kind, loan: loanOf(loan), owner, market, amount });
+  tell();
+  return signAndSend(signer, toSign, ask);
+}
+
+/** Signs a repayment for later. */
+export async function signAhead(
+  signer: Signer,
+  loan: ValuedLoan,
+  { market, amount }: Plan,
+  { limit, days }: { limit: bigint; days: number },
+  tell: () => void,
+  ask: Asker = askServer,
+): Promise<string> {
+  const owner = signer.address;
+  const unsigned = await ask({ do: 'net', loan: loanOf(loan), owner, market, amount, days });
+  tell();
+  const signature = await signer.authorization(unsigned);
+  const { net } = await ask({ do: 'seal', unsigned, signature, limit });
+  return net;
+}
+
+export const signerOf = (kind: Signer['kind']): Promise<Signer> =>
+  kind === 'varial' ? varialSigner() : practiceSigner();
+
+/** Whether looking again could change anything. */
+export const isOver = ({ state }: NetLook): boolean =>
+  state === 'sent' || state === 'used' || state === 'expired';

@@ -1,8 +1,8 @@
 # @akkuea/safer-web
 
 Shows how far a loan is from liquidation, what would move it, what a liquidation would cost, and what a
-repayment or a deposit would change. Read-only: it connects to no wallet and signs nothing. In English
-and Spanish.
+repayment or a deposit would change. On testnet it also opens a practice loan, pays, and signs a
+[safety net](../actions/README.md#the-safety-net). On mainnet it only reads. In English and Spanish.
 
 ```bash
 bun run web        # then open http://localhost:3000
@@ -32,6 +32,19 @@ browser](../../docs/decisions.md#6-our-server-reads-the-network-not-the-browser)
   numbers that are minutes old each have their own page or notice.
 - **Text is in two files**, `messages.en.ts` and `messages.es.ts`. The compiler refuses a language that
   misses a sentence.
+
+## Signing, on testnet only
+
+- **The key stays in the browser.** Without a wallet, the browser makes an Ed25519 key that not even the
+  page can take out, and keeps it for the next visit. With [Varial](https://varialwallet.com) (formerly
+  Freighter), every signature is approved there.
+- **The server prepares and sends, and never signs for anyone.** `src/server/desk.ts` answers a question
+  such as "what do I sign to repay this?" with the call and its hash. The browser signs that hash.
+- **The page of a safety net is its own address**, `#/net/…`, so it can be left with somebody. Browsers do
+  not send what follows the `#` to a server. While the page is open it looks at the loan every 15 seconds.
+
+We tried the key of the browser on testnet, in a real Chrome. The messages for Varial follow the source of
+its extension and are tested against a stand-in, not against the extension itself.
 
 ## Settings
 
@@ -70,13 +83,20 @@ or invented. It fails when something does not fit, cannot be read or cannot be p
 picture of every page in `screens/`. It needs Chrome installed. On GitHub it only runs by hand: Actions,
 screens, Run workflow.
 
+```bash
+bun run screens:live
+```
+
+Does the whole path in a real browser on the real testnet: it opens a loan on XOXNO and another on Blend,
+signs a safety net for each above its health, and prints the transactions that repaid them.
+
 `bun run verify:web --network mainnet` asks it about addresses that really hold loans, and says how
 many it found and how long that took.
 
 ## On Vercel
 
 `vercel.json` holds all that a project on Vercel needs, with the root of the repository as its root
-directory. Vercel serves the pages as files, and one function, in Node.js, reads the network. It has 60
+directory. Vercel serves the pages as files, and one function, in Node.js, answers questions. It has 60
 seconds, and the app gives up after 45.
 
 ```bash
@@ -93,7 +113,7 @@ The first time, in this order:
 3. Nothing else is needed to read the network. With an RPC server of our own, set `SAFER_RPC_URL`, marked
    as sensitive, and `SAFER_RPC_PER_SECOND`, below what the server allows. The limit is for one instance,
    and Vercel starts more when many people come at once.
-4. In the project's firewall, limit how often one IP address can ask `/api/loans`.
+4. In the project's firewall, limit how often one IP address can ask `/api/loans`, `/api/testnet/loans` and `/api/act`.
 
 After that, every push to `main` goes out by itself.
 

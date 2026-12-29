@@ -3,7 +3,7 @@ import { createPosition, formatWad, healthFactor, parseWad, WAD } from '@akkuea/
 import { costAt, positionAt } from '../src/client/cost.ts';
 import { exampleLookup } from '../src/client/example.ts';
 import { triggers } from '../src/client/risk.ts';
-import { noTrial, type State } from '../src/client/state.ts';
+import { calm, noTrial, type State } from '../src/client/state.ts';
 import { page } from '../src/client/views/shell.ts';
 import type { ValuedLoan } from '../src/shared/loans.ts';
 import { hardCases, only } from './sandbox.ts';
@@ -24,6 +24,7 @@ const words = (loan: ValuedLoan, move = 0) => {
     fall: 0,
     trial: { ...noTrial, move },
     scenario: {},
+    ...calm,
   };
   return page(state)
     .text.replace(/<[^>]+>/g, ' ')

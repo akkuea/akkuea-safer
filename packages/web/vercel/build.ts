@@ -1,11 +1,11 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { HEADERS } from '../src/server/app.ts';
+import { HEADERS, QUESTIONS } from '../src/server/app.ts';
 import { buildAssets } from '../src/server/assets.ts';
 
 /**
  * Writes the web app the way Vercel takes a finished build: the pages as files, and one function
- * that reads the network. https://vercel.com/docs/build-output-api
+ * that answers questions. https://vercel.com/docs/build-output-api
  */
 export async function buildForVercel(out: string): Promise<void> {
   await rm(out, { recursive: true, force: true });
@@ -28,18 +28,20 @@ export async function buildForVercel(out: string): Promise<void> {
   });
   const [bundle] = outputs;
   if (!bundle) throw new Error('the function has no code');
-  const functionPath = 'functions/api/loans.func';
-  await put(`${functionPath}/index.mjs`, bundle);
-  await put(
-    `${functionPath}/.vc-config.json`,
-    JSON.stringify({
-      runtime: 'nodejs24.x',
-      handler: 'index.mjs',
-      launcherType: 'Nodejs',
-      // Longer than the app waits for the network.
-      maxDuration: 60,
-    }),
-  );
+  // The same function under each name, because Vercel finds a function by its path.
+  for (const path of QUESTIONS) {
+    await put(`functions${path}.func/index.mjs`, bundle);
+    await put(
+      `functions${path}.func/.vc-config.json`,
+      JSON.stringify({
+        runtime: 'nodejs24.x',
+        handler: 'index.mjs',
+        launcherType: 'Nodejs',
+        // Longer than the app waits for the network.
+        maxDuration: 60,
+      }),
+    );
+  }
 
   await put(
     'config.json',

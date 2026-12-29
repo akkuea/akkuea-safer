@@ -1,8 +1,12 @@
+import { parseWad } from '@akkuea/safer-core';
 import type { Failure, Loan, Lookup } from '../shared/loans.ts';
+import type { NetLook } from '../shared/testnet.ts';
 import { en, type Language, type Messages } from './messages.en.ts';
 import { es } from './messages.es.ts';
 import type { Plan } from './risk.ts';
-import { EXAMPLE, type Route, type Subject } from './route.ts';
+import { EXAMPLE, splitSubject, type Route, type Subject } from './route.ts';
+import type { KeptNet, Problem, Work } from './testnet.ts';
+import type { Signer } from './wallet.ts';
 
 export type Reading =
   | { readonly status: 'reading'; readonly of: Subject; readonly slow: boolean }
@@ -32,6 +36,41 @@ export interface State {
   readonly trial: Trial;
   /** Change of each price in the scenario, in hundredths. */
   readonly scenario: Readonly<Record<string, number>>;
+  /** Who signs on testnet. The key itself is never here. */
+  readonly wallet: Pick<Signer, 'kind' | 'address'> | null;
+  readonly work: Work | null;
+  /** When a new safety net should act, and how long it should last. */
+  readonly wish: Wish;
+  /** The safety nets that were signed in this browser, newest first. */
+  readonly nets: readonly KeptNet[];
+  /** The safety net on screen. */
+  readonly watched: Watched | null;
+}
+
+export interface Wish {
+  readonly limit: bigint;
+  readonly days: number;
+}
+export const firstWish: Wish = { limit: parseWad('1.10'), days: 7 };
+
+/** How everything about testnet starts. */
+export const calm = {
+  wallet: null,
+  work: null,
+  wish: firstWish,
+  nets: [],
+  watched: null,
+} satisfies Partial<State>;
+
+export interface Watched {
+  readonly net: string;
+  readonly look: NetLook | null;
+  /** In Unix seconds, by this computer's clock. */
+  readonly lookedAt: number;
+  readonly busy: boolean;
+  readonly problem: Problem | null;
+  /** What somebody just copied. */
+  readonly copied: 'address' | 'command' | null;
 }
 
 export interface Trial {
@@ -93,5 +132,9 @@ export function siteOf({ lookup }: Shown, { source }: Loan): string | null {
     ? 'https://xoxno.com/'
     : `${BLEND}${source.pool === '' ? '' : `?poolId=${source.pool}`}`;
 }
+
+/** Whether whoever is here can sign for the loans on screen. Only testnet has anything to sign. */
+export const canSign = ({ of, lookup }: Shown, wallet: State['wallet']): boolean =>
+  lookup.network === 'testnet' && splitSubject(of).query === wallet?.address;
 
 export const nameOf = ({ names }: Loan, asset: string): string => names[asset] ?? asset;

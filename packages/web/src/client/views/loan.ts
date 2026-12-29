@@ -1,7 +1,7 @@
-import { healthFactor, WAD, withPrices, type Position } from '@akkuea/safer-core';
+import { healthFactor, parseWad, WAD, withPrices, type Position } from '@akkuea/safer-core';
 import type { UnpricedLoan, ValuedLoan } from '../../shared/loans.ts';
 import { amount, health, percent, plain, price } from '../format.ts';
-import { html, type Html } from '../html.ts';
+import { html, trusted, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
 import {
   ageAtRead,
@@ -22,7 +22,9 @@ import {
   type Plan,
   type Trigger,
 } from '../risk.ts';
-import { nameOf, protocolOf, siteOf, type Shown, type Trial } from '../state.ts';
+import { hrefOf } from '../route.ts';
+import { canSign, nameOf, protocolOf, siteOf, type Shown, type State } from '../state.ts';
+import type { Work } from '../testnet.ts';
 import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
 import { height, moveText, triggerPanel } from './overview.ts';
@@ -39,10 +41,13 @@ import {
   slider,
 } from './parts.ts';
 
+import { invitation, problemNotice, transaction, wayIn } from './practice.ts';
+
 /** The furthest that the price slider goes, in thousandths. */
 export const FURTHEST = 500;
 
-export function loanPage(shown: Shown, loan: ValuedLoan, trial: Trial): Html {
+export function loanPage(shown: Shown, loan: ValuedLoan, state: State): Html {
+  const { trial } = state;
   const { m } = shown;
   const { position } = loan;
   const list = triggers(loan);
@@ -54,8 +59,9 @@ export function loanPage(shown: Shown, loan: ValuedLoan, trial: Trial): Html {
   return html`${head(shown, loan, list[0])} ${facts(shown, loan, list[0])} ${warnings(shown, loan)}
     <div class="two">
       ${roomPanel(shown, loan, list, chosen, trial.move, plan)}
-      ${plan && planPanel(shown, loan, chosen, plan)}
+      ${plan && planPanel(shown, loan, chosen, plan, state)}
     </div>
+    ${plan && netPanel(shown, loan, plan, state)}
     ${costPanel(shown, loan, chosen, {
       share: (WAD * BigInt(trial.move)) / 1000n,
       price: chosen ? priceAfter(loan, chosen, trial.move) : 0n,
@@ -241,7 +247,13 @@ function outcome(
   return says.join(' ');
 }
 
-function planPanel(shown: Shown, loan: ValuedLoan, chosen: Trigger | undefined, plan: Plan): Html {
+function planPanel(
+  shown: Shown,
+  loan: ValuedLoan,
+  chosen: Trigger | undefined,
+  plan: Plan,
+  { wallet, work }: State,
+): Html {
   const { m } = shown;
   const t = m.plan;
   const { position, source } = loan;
@@ -332,9 +344,121 @@ function planPanel(shown: Shown, loan: ValuedLoan, chosen: Trigger | undefined, 
         site !== null &&
         html`<div class="buttons">${outLink(site, t.go(protocolOf(loan)), 'button main')}</div>`
       }
-      <p class="tiny soft">${t.text2}</p>`,
+      ${
+        canSign(shown, wallet) &&
+        html`<div class="buttons">
+            <button
+              type="button"
+              class="button main"
+              data-action="pay"
+              ${(isBusy(work) || plan.amount === 0n) && trusted('disabled')}
+            >
+              ${plan.kind === 'repay' ? t.repayNow : t.addNow}
+            </button>
+          </div>
+          ${work?.what === 'pay' && outcomeOf(m, work)}`
+      }
+      <p class="tiny soft">${shown.lookup.network === 'testnet' ? t.testMoney : t.text2}</p>`,
   );
 }
+
+const isBusy = (work: Work | null) =>
+  work !== null && work.what !== 'practice' && !work.problem && work.hash === undefined;
+
+/** How a payment or a signature is going. */
+function outcomeOf(m: Messages, work: Extract<Work, { what: 'pay' | 'net' }>): Html {
+  if (work.problem) return problemNotice(m, work.problem);
+  if (work.hash !== undefined) {
+    return notice(m.plan.done, outLink(transaction(work.hash), m.net.seeTransaction, ''));
+  }
+  return html`<p class="small" role="status">
+    ${work.signing ? m.practice.signing : m.practice.working}
+  </p>`;
+}
+
+/** Signs a repayment that waits, on testnet. Elsewhere it says where to try one. */
+function netPanel(
+  shown: Shown,
+  loan: ValuedLoan,
+  plan: Plan,
+  { wallet, work, wish, nets }: State,
+): Html {
+  const { m, isExample, lookup } = shown;
+  const t = m.net;
+  if (isExample || lookup.network !== 'testnet') return invitation(m);
+  if (!canSign(shown, wallet)) return panel(t.title, t.notYours, wayIn(m));
+
+  const mine = nets.filter(({ loan: id, owner }) => id === loan.id && owner === wallet?.address);
+  const leg = sideOf(loan.position, 'repay').find(({ market }) => market === plan.market);
+  const factor = healthFactor(loan.position) ?? 0n;
+  return panel(
+    t.title,
+    t.text,
+    html`${
+      plan.kind === 'repay' && leg
+        ? html`<div class="goal">
+              <span>${t.when}</span>
+              ${options(
+                t.when,
+                LIMITS.map((limit) => ({
+                  text: health(limit),
+                  action: 'net-limit',
+                  value: limit.toString(),
+                  on: limit === wish.limit,
+                })),
+              )}
+            </div>
+            <div class="goal">
+              <span>${t.lasts}</span>
+              ${options(
+                t.lasts,
+                LASTS.map((days) => ({
+                  text: t.days(days),
+                  action: 'net-days',
+                  value: String(days),
+                  on: days === wish.days,
+                })),
+              )}
+            </div>
+            <p>
+              ${t.summary(
+                health(wish.limit),
+                `${amount(plan.amount, decimalsOf(leg))} ${nameOf(loan, leg.asset)}`,
+              )}
+            </p>
+            ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
+            <div class="buttons">
+              <button
+                type="button"
+                class="button main"
+                data-action="sign-net"
+                ${(isBusy(work) || plan.amount === 0n) && trusted('disabled')}
+              >
+                ${t.sign}
+              </button>
+            </div>
+            ${work?.what === 'net' && outcomeOf(m, work)}`
+        : html`<p>${t.onlyRepay}</p>`
+    }
+    ${
+      mine.length > 0 &&
+      html`<ul class="kept">
+        ${mine.map(
+          (kept) =>
+            html`<li>
+              <a class="loan-link" href="${hrefOf({ page: 'net', net: kept.net })}"
+                >${t.keptLine(health(kept.limit), `${amount(kept.amount, 2)} ${kept.asset}`)}</a
+              ><span class="small soft">${kept.hash === undefined ? t.kept : t.keptUsed}</span>
+            </li>`,
+        )}
+      </ul>`
+    }`,
+  );
+}
+
+/** When a safety net can act, and for how many days. */
+const LIMITS = ['1.05', '1.10', '1.25', '1.50'].map(parseWad);
+const LASTS = [7, 14, 28];
 
 const thousandths = (part: bigint, whole: bigint) =>
   whole === 0n ? 0 : Number((part * 1000n + whole / 2n) / whole);

@@ -75,7 +75,7 @@ describe('the way to a practice loan', () => {
     const first = await nextOnBlend(false);
     if (first.step !== 'supply') throw new Error(first.step);
     expect(scValToNative(first.call.args?.[3] ?? encode.nothing)).toEqual([
-      { address: XLM, amount: 5_000_0000000n, request_type: 2 },
+      { address: XLM, amount: 4_000_0000000n, request_type: 2 },
     ]);
   });
 });

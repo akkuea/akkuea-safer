@@ -1,12 +1,26 @@
 import { parseQuery, queryText } from '../shared/query.ts';
 
-/** Whose loans: `example`, or what {@link parseQuery} accepts. */
+/**
+ * Whose loans: `example`, or what {@link parseQuery} accepts, with `testnet/` before it for the loans of
+ * testnet.
+ */
 export type Subject = string;
 export const EXAMPLE: Subject = 'example';
+
+const TESTNET = 'testnet/';
+export const onTestnet = (query: string): Subject => `${TESTNET}${query}`;
+export const splitSubject = (of: Subject): { testnet: boolean; query: string } =>
+  of.startsWith(TESTNET)
+    ? { testnet: true, query: of.slice(TESTNET.length) }
+    : { testnet: false, query: of };
 
 export type Route =
   | { readonly page: 'home' }
   | { readonly page: 'method' }
+  /** Where to open a loan with test money. */
+  | { readonly page: 'practice' }
+  /** One safety net, for whoever watches it. */
+  | { readonly page: 'net'; readonly net: string }
   | { readonly page: 'overview'; readonly of: Subject }
   | { readonly page: 'scenario'; readonly of: Subject }
   | { readonly page: 'loan'; readonly of: Subject; readonly loan: string };
@@ -16,10 +30,14 @@ export type Route =
  * looks up stays out of the logs of whoever hosts the page.
  */
 export function parseRoute(hash: string): Route {
-  const [first = '', ...rest] = hash.replace(/^#?\/?/, '').split('/');
-  if (first === 'method') return { page: 'method' };
+  const parts = hash.replace(/^#?\/?/, '').split('/');
+  const testnet = parts[0] === 'testnet';
+  const [first = '', ...rest] = testnet ? parts.slice(1) : parts;
+  if (first === 'method' || first === 'practice') return { page: first };
+  if (first === 'net' && rest[0]) return { page: 'net', net: rest[0] };
   const typed = first === 'at' ? parseQuery(rest.shift() ?? '') : null;
-  const of = first === EXAMPLE ? EXAMPLE : typed && queryText(typed);
+  const found = typed && (testnet ? onTestnet(queryText(typed)) : queryText(typed));
+  const of = first === EXAMPLE ? EXAMPLE : found;
   if (of === null) return { page: 'home' };
   const [part] = rest;
   if (part === undefined || part === '') return { page: 'overview', of };
@@ -28,8 +46,10 @@ export function parseRoute(hash: string): Route {
 
 export function hrefOf(route: Route): string {
   if (route.page === 'home') return '#/';
-  if (route.page === 'method') return '#/method';
-  const base = route.of === EXAMPLE ? '#/example' : `#/at/${route.of}`;
+  if (route.page === 'method' || route.page === 'practice') return `#/${route.page}`;
+  if (route.page === 'net') return `#/net/${route.net}`;
+  const { testnet, query } = splitSubject(route.of);
+  const base = route.of === EXAMPLE ? '#/example' : `#/${testnet ? TESTNET : ''}at/${query}`;
   if (route.page === 'overview') return base;
   return `${base}/${route.page === 'scenario' ? 'scenario' : route.loan}`;
 }

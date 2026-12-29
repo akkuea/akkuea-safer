@@ -4,9 +4,12 @@ import { exampleLookup } from '../src/client/example.ts';
 import { en } from '../src/client/messages.en.ts';
 import { es } from '../src/client/messages.es.ts';
 import { EXAMPLE, parseRoute, type Route } from '../src/client/route.ts';
-import { noTrial, type Reading, type State } from '../src/client/state.ts';
+import { calm, noTrial, type Reading, type State, type Watched } from '../src/client/state.ts';
+import type { KeptNet } from '../src/client/testnet.ts';
 import { page } from '../src/client/views/shell.ts';
 import type { Lookup } from '../src/shared/loans.ts';
+import { NOBODY } from './network.ts';
+import { nets } from './practice.ts';
 import { failures, hardCases, only } from './sandbox.ts';
 
 const NOW = 1_800_000_000;
@@ -33,6 +36,7 @@ const stateAt = (route: Route, changes: Partial<State> = {}): State => ({
   fall: 0,
   trial: noTrial,
   scenario: {},
+  ...calm,
   ...changes,
 });
 /** What a page says, without its drawings and symbols. */
@@ -67,7 +71,73 @@ function unbalanced(markup: string): string[] {
   return [...wrong, ...open];
 }
 
+const wallet = { kind: 'practice', address: NOBODY } as const;
+/** A loan on testnet, for whoever owns it or for somebody else. */
+const practised = (changes: Partial<State> = {}) => {
+  const of = `testnet/${NOBODY}`;
+  const lookup: Lookup = { ...exampleLookup(NOW), network: 'testnet' };
+  return stateAt(
+    { page: 'loan', of, loan: 'one' },
+    { reading: ready(lookup, of), wallet, ...changes },
+  );
+};
+const kept: KeptNet = {
+  net: 'waiting',
+  owner: NOBODY,
+  loan: 'one',
+  limit: 1_100000000000000000n,
+  amount: 100n * 10n ** 18n,
+  asset: 'USDC',
+};
+const watching = (watched: Partial<Watched>): State =>
+  stateAt(
+    { page: 'net', net: 'waiting' },
+    {
+      watched: {
+        net: 'waiting',
+        look: null,
+        lookedAt: NOW,
+        busy: false,
+        problem: null,
+        copied: null,
+        ...watched,
+      },
+    },
+  );
+const practising = { what: 'practice', protocol: 'xoxno', done: [], signing: false } as const;
+const done = [{ step: 'fund' }, { step: 'trust', hash: 'abc' }] as const;
+const no = { why: 'refused', said: 'Error(Contract, #10)' } as const;
+
 const everyPage: [string, State][] = [
+  ['practice', stateAt({ page: 'practice' })],
+  ['practice, starting', stateAt({ page: 'practice' }, { work: practising })],
+  [
+    'practice, signing',
+    stateAt({ page: 'practice' }, { work: { ...practising, done, signing: true } }),
+  ],
+  [
+    'practice, stopped',
+    stateAt({ page: 'practice' }, { work: { ...practising, done, problem: no } }),
+  ],
+  ['testnet loan', practised()],
+  ['testnet loan of somebody else', practised({ wallet: null })],
+  ['testnet loan, adding', act(practised(), 'plan-kind', 'add')],
+  ['testnet loan, with nets', practised({ nets: [kept, { ...kept, net: 'used', hash: 'abc' }] })],
+  ...(['pay', 'net'] as const).flatMap((what): [string, State][] => [
+    [`testnet loan, ${what}`, practised({ work: { what, signing: false } })],
+    [`testnet loan, ${what}, signing`, practised({ work: { what, signing: true } })],
+    [`testnet loan, ${what}, refused`, practised({ work: { what, signing: false, problem: no } })],
+  ]),
+  ['testnet loan, paid', practised({ work: { what: 'pay', signing: false, hash: 'abc' } })],
+  ...Object.entries(nets).map(([name, look]): [string, State] => [
+    `net ${name}`,
+    watching({ look }),
+  ]),
+  ['net, first look', watching({ busy: true })],
+  ['net, looking again', watching({ look: nets.waiting, busy: true, copied: 'address' })],
+  ['net, out of reach', watching({ look: nets.waiting, problem: { why: 'unreachable' } })],
+  ['net, damaged', watching({ problem: { why: 'refused', said: 'its text is damaged' } })],
+
   ['start', stateAt({ page: 'home' })],
   ['start after a mistake', stateAt({ page: 'home' }, { search: { text: '"x', invalid: true } })],
   ['method', stateAt({ page: 'method' })],
@@ -288,4 +358,49 @@ test('a search leads to a page, or says what is wrong', () => {
   const wrong = typed('hello');
   expect(wrong.to).toBeUndefined();
   expect(words(wrong.state)).toContain('Enter an address');
+});
+
+describe('on testnet', () => {
+  test('only the owner of a loan can sign for it', () => {
+    const mine = page(practised()).text;
+    expect(mine).toContain('data-action="pay"');
+    expect(mine).toContain('data-action="sign-net"');
+    const theirs = page(practised({ wallet: { ...wallet, address: 'GABC' } })).text;
+    expect(theirs).not.toContain('data-action="pay"');
+    expect(theirs).toContain('Connect Varial');
+  });
+
+  test('nothing asks for a signature on mainnet', () => {
+    const { text } = page(hard('open', { wallet }));
+    expect(text).not.toContain('data-action="pay"');
+    expect(text).not.toContain('data-action="sign-net"');
+    expect(text).toContain('href="#/practice"');
+  });
+
+  test('a net says what it will do before anybody signs it', () => {
+    const chosen = act(
+      act(practised(), 'net-limit', String(1_250000000000000000n)),
+      'net-days',
+      '14',
+    );
+    expect(chosen.wish).toEqual({ limit: 1_250000000000000000n, days: 14 });
+    expect(words(chosen)).toContain('If health falls below 1.25, repay');
+    expect(words(chosen)).toContain('it would be sent right after you sign');
+    expect(page(input(chosen, 'amount', '0')).text).toMatch(/data-action="sign-net"\s+disabled/);
+  });
+
+  test('opens a net from its address, and leaves behind what was going on', () => {
+    const next = visit(practised({ work: practising }), { page: 'net', net: 'abc' });
+    expect(next.work).toBeNull();
+    expect(next.watched).toMatchObject({ net: 'abc', look: null });
+    expect(visit(next, { page: 'home' }).watched).toBeNull();
+  });
+
+  test('a net that was sent shows the transaction', () => {
+    const { text } = page(watching({ look: nets.sent }));
+    expect(text).toContain(`https://stellar.expert/explorer/testnet/tx/${'a'.repeat(64)}`);
+    expect(words(watching({ look: nets.sent }))).toContain('it was 1.1502');
+    const later = { ...watching({ look: nets.used }), nets: [{ ...kept, hash: 'abc' }] };
+    expect(page(later).text).toContain('/testnet/tx/abc');
+  });
 });

@@ -1,0 +1,85 @@
+import type { LoanId, UnsignedNet } from '@akkuea/safer-actions';
+import type { Failure } from './loans.ts';
+
+/** Why nothing was done. */
+export type ActFailure = Failure /** The network or the protocol said no, and why. */ | 'refused';
+
+export type Protocol = LoanId['protocol'];
+
+/** What the page asks the server to do on testnet. The keys never leave the browser. */
+export type Ask =
+  /** What to sign next on the way to a practice loan. */
+  | { readonly do: 'practice'; readonly protocol: Protocol; readonly owner: string }
+  /** A repayment or a deposit, to sign now. */
+  | ({ readonly do: 'pay'; readonly kind: 'repay' | 'add' } & Amount)
+  /** A repayment to sign in advance. */
+  | ({ readonly do: 'net'; readonly days: number } & Amount)
+  /** Puts a signature in a safety net. */
+  | {
+      readonly do: 'seal';
+      readonly unsigned: UnsignedNet;
+      readonly signature: string;
+      readonly limit: bigint;
+    }
+  /** Sends a transaction. One that its wallet already signed needs no `signature`. */
+  | {
+      readonly do: 'send';
+      readonly xdr: string;
+      readonly owner: string;
+      readonly signature: string | null;
+    }
+  /** Looks at the loan of a safety net, and sends the net if it is time. */
+  | { readonly do: 'look'; readonly net: string };
+
+interface Amount {
+  readonly loan: LoanId;
+  readonly owner: string;
+  readonly market: string;
+  /** As a wad, whatever the decimals of the token. */
+  readonly amount: bigint;
+}
+
+/** Something to sign: in full, and the 32 bytes that a key signs. */
+export interface ToSign {
+  readonly xdr: string;
+  readonly payload: string;
+}
+
+export type PracticeAnswer =
+  /** The account now exists and has test money. */
+  | { readonly step: 'fund' }
+  | { readonly step: 'trust' | 'supply' | 'borrow'; readonly toSign: ToSign }
+  /** The loan, by the id that a lookup gives it. */
+  | { readonly step: 'done'; readonly loan: string };
+
+/** What a safety net can do, read from what was signed, and how its loan is now. */
+export interface NetLook {
+  readonly state: 'waiting' | 'sent' | 'used' | 'expired' | 'short' | 'refused';
+  readonly health: bigint | null;
+  /** Health once it was sent. */
+  readonly after?: bigint | null;
+  /** The transaction that sent it. */
+  readonly hash?: string;
+  readonly limit: bigint;
+  readonly owner: string;
+  readonly protocol: Protocol;
+  /** The loan, by the id that a lookup gives it. */
+  readonly loan: string;
+  readonly asset: string;
+  readonly amount: bigint;
+  readonly secondsLeft: number;
+}
+
+export interface Answers {
+  readonly practice: PracticeAnswer;
+  readonly pay: ToSign;
+  readonly net: UnsignedNet;
+  readonly seal: { readonly net: string };
+  readonly send: { readonly hash: string };
+  readonly look: NetLook;
+}
+
+export type AnswerTo<A extends Ask> = Answers[A['do']];
+
+export const loanIdOf = (loan: LoanId): string =>
+  loan.protocol === 'xoxno' ? `xoxno-${loan.account}` : `blend-${loan.pool}`;

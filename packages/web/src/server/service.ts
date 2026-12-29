@@ -1,6 +1,8 @@
+import { createTestnet } from '@akkuea/safer-actions';
 import { connect, networks } from '@akkuea/safer-soroban';
 import { createApp, type Asset } from './app.ts';
 import type { Config } from './config.ts';
+import { createDesk } from './desk.ts';
 import { createReader } from './reader.ts';
 
 /** The app on a real network, for whoever runs it: this computer or a host. */
@@ -21,8 +23,10 @@ export function createService(
       },
     },
   );
+  const testnet = createTestnet();
   return createApp({
     read: createReader(transport, network, { atOnce: readsAtOnce }),
+    testnet: { read: createReader(testnet.reads, 'testnet'), act: createDesk(testnet) },
     assets,
     onError: (error) => {
       log('', error);
