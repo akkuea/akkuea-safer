@@ -44,7 +44,7 @@ const SUPPLY = 4_000n * 10n ** 7n;
 /** Healthy, and near enough for a fall to matter. */
 const HEALTH = parseWad('1.30');
 /** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
-export const FALLEN = { xoxno: parseWad('1.10'), blend: parseWad('1.04') } as const;
+export const FALLEN = { xoxno: parseWad('1.10'), blend: parseWad('1.045') } as const;
 
 const [POOL] = pools.testnet;
 

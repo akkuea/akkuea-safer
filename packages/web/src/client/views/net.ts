@@ -112,8 +112,8 @@ export function netPage(state: State): Html {
     ${cancelling?.problem && problemNotice(m, cancelling.problem)}
     ${look.state === 'waiting' && isOwner && look.canFall && fallPanel(m, falling)}
     <div class="protocols">
-      ${panel(t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
       ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
+      ${panel(t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
       ${
         !isOver(look) &&
         panel(

@@ -1,79 +1,82 @@
 import { expect, test } from 'bun:test';
-import { createPosition, parseWad, WAD } from '@akkuea/safer-core';
+import { createPosition, parseWad } from '@akkuea/safer-core';
 import { ContractError, encode, type ContractCall, type Transport } from '@akkuea/safer-soroban';
-import { readinessOf, summarize } from '../src/readiness.ts';
+import { helps, readinessOf, summarize } from '../src/readiness.ts';
 
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
+const TIN = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
 
-/** Somebody owes 100 XLM, worth a dollar each, and has this many in the wallet. `null`: cannot hold it. */
+/** Somebody holds 400 XLM and owes 200 USDC and a few TIN, worth a dollar each, with this in the wallet. */
 async function ready(
-  balance: number | null,
-  { accepts = true, owes = '100', down = '', small = '0' } = {},
+  wallet: Partial<Record<string, number>>,
+  { refuses = '', down = '' }: { refuses?: string; down?: string } = {},
 ) {
   const asked: string[] = [];
   const answer = (call: ContractCall) => {
     asked.push(call.method);
     if (call.method === down) throw new Error('the server is down');
+    if (call.method === refuses) throw new ContractError(call, 1, 7, 'no');
     if (call.method === 'decimals') return encode.u32(7);
-    if (call.method === 'balance') {
-      if (balance === null) throw new ContractError(call, 1, 13, 'no trustline');
-      return encode.i128(BigInt(balance) * 10n ** 7n);
-    }
-    if (!accepts) throw new ContractError(call, 1, 1206, 'no');
-    return encode.nothing;
+    if (call.method === 'get_account_attributes') return encode.struct({ spoke_id: encode.u32(1) });
+    if (call.method !== 'balance') return encode.nothing;
+    const balance = wallet[call.contract];
+    if (balance === undefined) throw new ContractError(call, 1, 13, 'no trustline');
+    return encode.i128(BigInt(balance) * 10n ** 7n);
   };
   const transport: Transport = {
     latestLedger: () => Promise.resolve({ sequence: 1, closedAt: 1 }),
     // eslint-disable-next-line @typescript-eslint/require-await -- so that a throw rejects
     simulate: async (call) => ({ ledger: 1, value: answer(call) }),
   };
-  const debt = [small, owes].map(parseWad).flatMap((amount, hub) => {
-    const leg = { market: `hub${hub}:${XLM}`, asset: XLM, amount, value: amount, weighted: amount };
-    return amount > 0n ? [leg] : [];
+  const leg = (asset: string, dollars: string) => {
+    const amount = parseWad(dollars);
+    return { market: `hub1:${asset}`, asset, amount, value: amount, weighted: amount };
+  };
+  const position = createPosition({
+    collateral: [leg(XLM, '400')],
+    debt: [leg(TIN, '10'), leg(USDC, '190')],
   });
-  const position = createPosition({ collateral: [], debt });
   const loan = { protocol: 'xoxno', account: '7' } as const;
   return { asked, seen: await readinessOf(transport, { loan, owner: NOBODY, position }, XLM) };
 }
 
-test('repays with what the wallet can spare, and asks the contract', async () => {
-  // Ten stay in the wallet, because an account cannot spend its last XLM.
-  const { seen, asked } = await ready(60);
-  expect(seen).toEqual({ share: WAD / 2n, worth: parseWad('50'), accepted: true });
+test('repays with what the wallet holds of the debt, and asks the contract', async () => {
+  const { seen, asked } = await ready({ [USDC]: 100, [TIN]: 50 });
+  // It uses the asset that does the most: 100 of 200 paid makes health twice as high.
+  expect(seen).toEqual({
+    repay: { lift: parseWad('1'), worth: parseWad('100'), accepted: true },
+    add: null,
+  });
   expect(asked).toContain('repay');
-  expect((await ready(500)).seen).toMatchObject({ share: WAD, worth: parseWad('100') });
-  expect((await ready(60, { accepts: false })).seen.accepted).toBe(false);
+  expect(asked).not.toContain('supply');
+  const refused = await ready({ [USDC]: 100 }, { refuses: 'repay' });
+  expect(refused.seen.repay?.accepted).toBe(false);
 });
 
-test('asks nothing for a wallet with nothing to repay with', async () => {
-  for (const balance of [null, 0, 10]) {
-    const { seen, asked } = await ready(balance);
-    expect(seen).toEqual({ share: 0n, worth: 0n, accepted: null });
-    expect(asked).not.toContain('repay');
-  }
-  expect((await ready(11, { owes: '1000' })).seen.accepted).toBeNull();
-  expect((await ready(11, { owes: '0' })).asked).toEqual([]);
+test('adds what the wallet holds of the collateral, and leaves the last XLM there', async () => {
+  const { seen } = await ready({ [XLM]: 50 });
+  expect(seen).toEqual({
+    repay: null,
+    add: { lift: parseWad('0.1'), worth: parseWad('40'), accepted: true },
+  });
+  expect((await ready({ [XLM]: 10 })).seen.add).toBeNull();
 });
 
 test('does not take a server that is down for an answer', async () => {
   for (const down of ['balance', 'repay']) {
-    expect(await ready(60, { down }).catch(String)).toContain('is down');
+    expect(await ready({ [USDC]: 60 }, { down }).catch(String)).toContain('is down');
   }
 });
 
-test('goes by the largest of several debts', async () => {
-  const { seen } = await ready(60, { small: '25' });
-  expect(seen).toEqual({ share: parseWad('0.4'), worth: parseWad('50'), accepted: true });
-});
-
-test('adds them up without saying whose they are', async () => {
-  const all = await Promise.all([ready(500), ready(30), ready(12), ready(null)]);
-  expect(summarize(all.map(({ seen }) => seen))).toEqual({
-    some: 3,
-    tenth: 2,
-    whole: 1,
-    accepted: 3,
-    worth: parseWad('122'),
-  });
+test('counts what helps, without saying whose it is', async () => {
+  const all = await Promise.all([
+    ready({ [USDC]: 100, [XLM]: 500 }),
+    ready({ [XLM]: 500 }),
+    ready({ [USDC]: 5 }),
+    ready({ [USDC]: 100 }, { refuses: 'repay' }),
+  ]);
+  expect(summarize(all.map(({ seen }) => seen))).toEqual({ repay: 1, add: 2, either: 2 });
+  expect(helps({ lift: null, worth: 1n, accepted: true })).toBe(true);
 });

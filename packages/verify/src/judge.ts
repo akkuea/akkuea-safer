@@ -12,12 +12,13 @@ import {
   DAY,
   lookAfter,
   readHealth,
+  readLoan,
   termsOf,
   type LoanId,
   type SafetyNet,
 } from '@akkuea/safer-actions';
 import { checkLimit, readBlendState, readBlendPool, toLendingAccount } from '@akkuea/safer-blend';
-import { formatWad, healthFactor, parseWad, WAD } from '@akkuea/safer-core';
+import { formatWad, healthFactor, parseWad, rescale, WAD } from '@akkuea/safer-core';
 import {
   anyLedger,
   decode,
@@ -34,7 +35,7 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { rescueFromAuction } from './auction.ts';
 import { createBorrower } from './borrower.ts';
 import { judgeBlend } from './comparison.ts';
-import { readinessOf } from './readiness.ts';
+import { helps, readinessOf } from './readiness.ts';
 import { targets } from './targets.ts';
 
 const quick = process.argv.includes('--quick');
@@ -100,18 +101,20 @@ await claim('The contract on mainnet would take a real repayment from a real wal
       decode.address,
     );
     const loan = { protocol: 'xoxno', account: account.toString() } as const;
-    const { share, worth, accepted } = await readinessOf(
+    const { repay } = await readinessOf(
       mainnet,
       { loan, owner, position: value.position },
       targets.mainnet.lumens,
     );
-    if (accepted === true && share >= WAD / 10n && worth >= WAD) {
+    if (repay && helps(repay) && repay.worth >= WAD) {
+      const lift =
+        repay.lift === null ? 'all of it' : `health ${formatWad(repay.lift * 100n, 0)}% higher`;
       return [
-        `account ${account}: $${formatWad(worth, 2)}, which is ${formatWad(share * 100n, 0)}% of its debt and is in its wallet`,
+        `account ${account}: $${formatWad(repay.worth, 2)} of its debt, which is in its wallet: ${lift}`,
         'a simulation: nothing was signed or sent',
       ];
     }
-    insist(++tried < 40, 'no wallet of 40 loans holds a tenth of what it owes');
+    insist(++tried < 40, 'no wallet of 40 loans holds enough of what it owes');
   }
   throw new Error('no loan was read');
 });
@@ -151,8 +154,6 @@ const stranger = createTestnet();
 const rescue = quick ? null : rescueFromAuction(createTestnet());
 rescue?.catch(() => undefined);
 
-/** 300 dollars of testnet. */
-const UNITS = 300n * 10n ** 7n;
 const LIMIT = parseWad('1.20');
 const FOUR = 4;
 
@@ -201,19 +202,26 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
     });
   }
 
+  const { account: opened } = await readLoan(testnet.reads, loan, borrower.owner);
+  /** A quarter of the debt, in dollars with 7 decimals. */
+  const units = rescale((opened.position.debt[0]?.amount ?? 0n) / 4n, 18, 7, 'down');
+  const quarter = `${formatWad(rescale(units, 7, 18, 'down'), 2)} test dollars`;
+
   let net: SafetyNet | undefined;
   await claim('A repayment signed in advance waits while the loan is healthy', async () => {
-    net = await borrower.signAhead(loan, UNITS, { limit: LIMIT, ledgers: 7 * DAY });
+    net = await borrower.signAhead(loan, units, { limit: LIMIT, ledgers: 7 * DAY });
     const { state } = await lookAfter(testnet, net);
     insist(state === 'waiting', `it is ${state}`);
-    return [`it repays 300 test dollars when health is below ${say(LIMIT)}, and lasts 7 days`];
+    return [
+      `it repays ${quarter}, a quarter of the debt, when health is below ${say(LIMIT)}, and lasts 7 days`,
+    ];
   });
   if (!net) return;
   const signed = net;
 
   await claim('A copy with anything changed is worth nothing', async () => {
     const copies: readonly (readonly [string, string])[] = [
-      ['another amount', forge(signed.entry, number64(UNITS), number64(UNITS + 1n))],
+      ['another amount', forge(signed.entry, number64(units), number64(units + 1n))],
       [
         'somebody else as the borrower',
         forge(signed.entry, bytesOf(borrower.owner), bytesOf(twin.owner)),
@@ -240,7 +248,7 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
   });
 
   await claim('One that expired is worth nothing', async () => {
-    const short = await borrower.signAhead(loan, UNITS, { limit: LIMIT, ledgers: 2 });
+    const short = await borrower.signAhead(loan, units, { limit: LIMIT, ledgers: 2 });
     for (let attempt = 0; attempt < 20; attempt++) {
       const answer = await testnet.rehearse(short.entry);
       if (answer === 'expired') return ['signed for 2 ledgers, about 10 seconds'];
@@ -293,7 +301,7 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
   });
 
   await claim('Its owner can cancel one, and then nobody can send it', async () => {
-    const another = await borrower.signAhead(loan, UNITS / 10n, { limit: LIMIT, ledgers: DAY });
+    const another = await borrower.signAhead(loan, units / 10n, { limit: LIMIT, ledgers: DAY });
     const before = await testnet.rehearse(another.entry);
     insist(before === 'works', `before, it ${before}`);
     const { hash } = await borrower.cancel(another);

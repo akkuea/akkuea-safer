@@ -200,23 +200,15 @@ function ready({ xoxno, blend }: Results): string[] {
   ).flatMap(([name, all]) => {
     const asked = (all ?? []).flatMap(({ readiness }) => (readiness ? [readiness] : []));
     if (asked.length === 0) return [];
-    const { some, tenth, whole, accepted, worth } = summarize(asked);
-    return [[name, ...[asked.length, some, tenth, whole, accepted].map(String), usd(worth)]];
+    const { repay, add, either } = summarize(asked);
+    return [[name, ...[asked.length, repay, add, either].map(String)]];
   });
   if (rows.length === 0) return [];
   return [
     '## Who could use a safety net today',
-    'It pays from the wallet of the borrower, with the token of the debt. So we looked for that token in each wallet, and asked the contract whether it would take it. Simulations: nothing was signed or sent.',
+    'It pays from the wallet of the borrower. So we looked in each wallet for what its loan owes, and for what it holds as collateral, and asked the contract whether it would take that. These are the loans whose health it would lift by a tenth or more. Simulations: nothing was signed or sent.',
     table(
-      [
-        'Protocol',
-        'Loans',
-        'Could repay 1% or more',
-        '10% or more',
-        'All of it',
-        'The contract would take it',
-        'Worth',
-      ],
+      ['Protocol', 'Loans', 'By repaying', 'By adding collateral', 'By one or the other'],
       rows,
     ),
   ];

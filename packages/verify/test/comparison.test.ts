@@ -99,7 +99,7 @@ test('says how much of each pool was found, and who could use a safety net', () 
         ...one,
         group: 'pool 1',
         account: { ...one.account, position },
-        readiness: { share: parseWad('0.2'), worth: parseWad('5'), accepted: true },
+        readiness: { repay: { lift: null, worth: parseWad('5'), accepted: true }, add: null },
       },
     ],
     skipped: [],
@@ -112,7 +112,7 @@ test('says how much of each pool was found, and who could use a safety net', () 
   });
   expect(text).toContain('| pool 1 | $100 | $25 | 25.0% |');
   expect(text).toContain('| pool 2 | $0 | $0 | 0% |');
-  expect(text).toContain('| Blend | 1 | 1 | 1 | 0 | 1 | $5 |');
+  expect(text).toContain('| Blend | 1 | 1 | 0 | 1 |');
 });
 
 test('sums debts without saying whose they are', () => {
