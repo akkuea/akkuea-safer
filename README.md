@@ -2,13 +2,15 @@
 
 **Know how far your loan on Stellar is from liquidation, and what to do about it, before it happens.**
 
-[Try it](#try-it-in-one-minute) · [How it works](#how-it-works) ·
+[How to run](#how-to-run) · [How it works](#how-it-works) ·
 [Can you trust the numbers?](#can-you-trust-the-numbers) · [What is finished](#what-is-finished) ·
 [Build on it](#build-on-it)
 
 Paste an address. Safer finds its loans on [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
 [Blend v2.1](https://docs.blend.capital), reads them straight from the contracts on Stellar mainnet, and
 answers in plain words. No wallet to connect and no key to give.
+
+We compared it with the contracts on 72 real loans, 32 of them on mainnet, and every one matched.
 
 ![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg)
 
@@ -39,7 +41,7 @@ quiet week or ten bad minutes away.
 It is for people who borrow on Stellar, and for wallets and teams that want to show them this. The web app
 is in English and Spanish.
 
-## Try it in one minute
+## How to run
 
 You need [Bun](https://bun.com) 1.4 or later, and nothing else: no account, no key and no settings.
 
@@ -49,30 +51,37 @@ cd akkuea-safer
 bun start          # installs, then serves http://localhost:3000 with live mainnet loans
 ```
 
-Press **Open an example** to see loans at different distances, or look up a real one: type `1`, the number of
-the first account on XOXNO.
+Then, in three steps:
 
-The same answer in a terminal, with a loan on testnet:
+1. Press **Open an example**, then **Example 1**, an invented loan. XLM can fall 3.2% before liquidation
+   starts. Choose a health of 1.50, and it says how much to repay.
+2. Look up a number, such as `1`. Each one is a real account on XOXNO, read from mainnet as you look. Some
+   owe nothing, and Safer says so.
+3. Run `bun run safer xoxno 127`, a loan on testnet. After the health factor it says whether the contract
+   gives the same one:
 
 ```console
 $ bun run safer xoxno 127
 XOXNO account 127 on testnet
-Ledger 6436257, 2026-12-25 13:22 UTC
+Ledger 6507337, 2026-12-29 16:05 UTC
 
-Health 1.1203, same as the protocol
+Health 1.0295, same as the protocol
 
             Asset       Amount      Value  Counts as    Price  Price age
-Collateral  XLM    12,643.7372  $1,498.42  $1,125.61  $0.1185      7 min
-Debt        USDC    1,004.9980  $1,004.69  $1,004.69  $0.9996       17 h
+Collateral  XLM    12,644.4071  $1,377.27  $1,034.61  $0.1089     12 min
+Debt        USDC    1,005.1671  $1,004.95  $1,004.95  $0.9997       20 h
 
 Liquidation starts if one of these happens
-  XLM falls 10.7%, to $0.1057
-  USDC rises 12.0%, to $1.1200
+  XLM falls 2.8%, to $0.1058
+  USDC rises 2.9%, to $1.0292
 
 Any one of these brings health to 1.50
-  repay 254.3605 USDC
-  add 4,284.4466 XLM
+  repay 315.2835 USDC
+  add 5,778.6152 XLM
 ```
+
+Four days earlier, XLM could still fall 10.7% before this loan was in danger. If it has been liquidated by the
+time you read this, try another number.
 
 `bun run safer blend <address>` does it for Blend, and `--network mainnet` for real money.
 
@@ -143,6 +152,8 @@ These belong to XOXNO and Blend, not to us.
 | Blend, v2.1 pool       | testnet | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
 
 ## What is finished
+
+Everything here was made for this project after 14 December 2026. The first commit is from the 25th.
 
 | Part                                                   | State                                                                        |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------- |
