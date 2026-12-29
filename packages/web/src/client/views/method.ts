@@ -23,6 +23,7 @@ export function method(state: State): Html {
     [t.sources, protocols(m)],
     [t.rounding, html`<p class="soft">${t.roundingText}</p>`],
     [t.privacy, html`<p class="soft">${t.privacyText}</p>`],
+    [t.signing, html`<p class="soft">${t.signingText}</p>`],
     [m.home.limits, limits(m)],
   ];
   return html`<div class="wrap page-title">

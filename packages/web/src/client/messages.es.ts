@@ -133,6 +133,9 @@ export const es: Messages = {
     privacy: 'Qué pasa con tu dirección',
     privacyText:
       'Tu navegador se la envía a Safer, y Safer pregunta por ella a un servidor de Stellar. No la guardamos ni la escribimos en un registro. Queda en la barra de direcciones, para que puedas guardar la página, y en el historial de tu navegador.',
+    signing: 'Qué pasa cuando firmas',
+    signingText:
+      'Solo en testnet. Safer prepara el pago, tu navegador o tu billetera lo firma, y Safer lo envía. La llave nunca sale de tu lado. Una red de seguridad va en la dirección de su página, y Safer la ve cuando esa página mira el préstamo, pero no la guarda. Quien tenga esa dirección puede enviarla, y solo tú puedes cancelarla.',
   },
 
   example: {

@@ -143,6 +143,9 @@ const en = {
     privacy: 'What happens to your address',
     privacyText:
       'Your browser sends it to Safer, and Safer asks a Stellar server about it. We do not store it or write it to a log. It stays in the address bar, so that you can save the page, and in your browser history.',
+    signing: 'What happens when you sign',
+    signingText:
+      'Only on testnet. Safer prepares the payment, your browser or your wallet signs it, and Safer sends it. The key never leaves your side. A safety net is in the address of its page, and Safer sees it when that page looks at the loan, but does not store it. Whoever has that address can send it, and only you can cancel it.',
   },
 
   example: {
