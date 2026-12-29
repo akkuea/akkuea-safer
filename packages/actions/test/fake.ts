@@ -118,6 +118,8 @@ export function fakeTestnet() {
     /** Whether friendbot answers before the server knows the account. */
     friendbotIsEarly: false,
     friendbotIsDown: false,
+    /** How many of the next questions get no answer. */
+    hiccups: 0,
     /** Whether the network refuses a transaction, or takes it and it fails. */
     fails: null as 'at once' | 'in a ledger' | 'the first time' | null,
   };
@@ -212,6 +214,10 @@ export function fakeTestnet() {
         method: string;
         params: Record<string, string>;
       };
+      if (state.hiccups > 0) {
+        state.hiccups--;
+        return Response.json({ jsonrpc: '2.0', id, error: { code: -32603, message: 'try later' } });
+      }
       return Response.json({ jsonrpc: '2.0', id, result: answer[method]?.(params) });
     },
   });

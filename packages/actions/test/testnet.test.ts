@@ -193,6 +193,14 @@ test('asks for more than a call needs now, because others use the same market', 
   expect(resourceFee).toBe(130n);
 });
 
+test('asks a server again when it does not answer, and then says what it said', async () => {
+  const entry = await signedNet();
+  fake.hiccups = 3;
+  expect(await testnet.rehearse(entry)).toBe('works');
+  fake.hiccups = 100;
+  expect(await testnet.rehearse(entry).catch(String)).toBe('SendError: try later');
+});
+
 test('says when the network refuses a transaction, and when it fails', async () => {
   await testnet.fund(owner);
   const { xdr, payload } = await testnet.prepare(owner, await callFor(noView, repay));

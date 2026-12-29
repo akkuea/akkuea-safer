@@ -91,6 +91,8 @@ const FEE = '100000';
 const MARGIN = 130n;
 /** How often to send a safety net that fails in a ledger, before giving up. */
 const TRIES = 4;
+/** How often to ask a server that did not answer. */
+const ASKS = 5;
 /** Seconds in which a transaction has to be in a ledger. */
 const PATIENCE = 180;
 
@@ -120,6 +122,27 @@ export function createTestnet({
     limits: servers[0].limits,
   });
 
+  /**
+   * Asks again when the server did not answer, or does not know yet of an account that was just made.
+   * Everything asked this way can be asked twice: a transaction that arrives twice counts once.
+   */
+  const patiently = async <T>(ask: () => Promise<T>): Promise<T> => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await ask();
+      } catch (error) {
+        // The library throws what the server said as it came, which is not always an error.
+        if (attempt === ASKS) {
+          throw error instanceof Error ? error : new SendError(messageIn(error), { cause: error });
+        }
+        await sleep(pause * attempt);
+      }
+    }
+  };
+  const accountOf = (address: string) => patiently(() => server.getAccount(address));
+  const simulate = (transaction: Transaction) =>
+    patiently(() => server.simulateTransaction(transaction));
+
   const build = (source: Account, operation: xdr.Operation) =>
     new TransactionBuilder(source, { fee: FEE, networkPassphrase: passphrase })
       .addOperation(operation)
@@ -128,20 +151,19 @@ export function createTestnet({
 
   /** Asks the network what a call needs, and puts it in the transaction. */
   const complete = async (transaction: Transaction): Promise<Transaction> => {
-    const simulated = await server.simulateTransaction(transaction);
+    const simulated = await simulate(transaction);
     if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
     return rpc.assembleTransaction(transaction, withMargin(simulated)).build();
   };
 
   const send = async (transaction: Transaction): Promise<Receipt> => {
-    const sent = await server.sendTransaction(transaction);
+    const sent = await patiently(() => server.sendTransaction(transaction));
     if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') {
       throw new SendError(`the network did not take it: ${sent.status}`);
     }
-    const done = await server.pollTransaction(sent.hash, {
-      attempts: 40,
-      sleepStrategy: () => pause,
-    });
+    const done = await patiently(() =>
+      server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => pause }),
+    );
     if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
       throw new FailedInLedger(`transaction ${sent.hash}: ${done.status}`);
     }
@@ -205,7 +227,7 @@ export function createTestnet({
     inTurn(async () => {
       const key = await feePayer();
       for (let attempt = 1; ; attempt++) {
-        const source = await server.getAccount(key.publicKey());
+        const source = await accountOf(key.publicKey());
         const transaction = await complete(build(source, netOperation(entry)));
         transaction.sign(key);
         try {
@@ -227,7 +249,7 @@ export function createTestnet({
       owner: string,
       wanted: ContractCall | { readonly trust: string },
     ): Promise<ToSign> => {
-      const source = await server.getAccount(owner);
+      const source = await accountOf(owner);
       const transaction =
         'trust' in wanted
           ? build(source, Operation.changeTrust({ asset: toAsset(wanted.trust) }))
@@ -244,9 +266,7 @@ export function createTestnet({
         throw new RangeError(`a safety net lasts 1 to ${LONGEST} ledgers`);
       }
       // Nobody in particular sends it, so the protocol asks for the owner's authorization apart.
-      const simulated = await server.simulateTransaction(
-        build(new Account(NOBODY, '0'), callOperation(call)),
-      );
+      const simulated = await simulate(build(new Account(NOBODY, '0'), callOperation(call)));
       if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
       const [entry, ...others] = simulated.result?.auth ?? [];
       if (!entry || others.length > 0) throw new NetError('it needs more than one signature');
@@ -284,9 +304,7 @@ export function createTestnet({
     /** Whether a safety net would work if somebody sent it now. */
     rehearse: async (entry: string): Promise<Rehearsal> => {
       const { expires, signed } = termsOf(entry);
-      const simulated = await server.simulateTransaction(
-        build(new Account(NOBODY, '0'), netOperation(entry)),
-      );
+      const simulated = await simulate(build(new Account(NOBODY, '0'), netOperation(entry)));
       if (!signed) return 'forged';
       if (!rpc.Api.isSimulationError(simulated)) return 'works';
       if (simulated.latestLedger >= expires) return 'expired';
@@ -365,6 +383,11 @@ const toBeSigned = (entry: xdr.SorobanAuthorizationEntry, expires: number): Unsi
     payload: toBase64(hash(preimage.toXdr())),
   };
 };
+
+function messageIn(thrown: unknown): string {
+  const { message } = (thrown ?? {}) as { message?: unknown };
+  return typeof message === 'string' ? message : 'the server did not answer';
+}
 
 const toAsset = (name: string): Asset => {
   const [code = '', issuer] = name.split(':');
