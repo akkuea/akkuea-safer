@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-label="The browser sends an address to the Safer server. The server reads the contracts of XOXNO and Blend through four public Stellar servers, in order, and answers with every figure.">
+<title>The browser sends an address to the Safer server. The server reads the contracts of XOXNO and Blend through four public Stellar servers, in order, and answers with every figure.</title>
+<rect x="0.75" y="0.75" width="958.5" height="558.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
+<rect x="24" y="24" width="200" height="512" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Your browser</text>
+<rect x="40" y="72" width="168" height="92" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="56" y="104" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Address</text>
+<text x="56" y="124" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">or a XOXNO account.</text>
+<text x="56" y="143" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">No wallet, no key.</text>
+<rect x="40" y="236" width="168" height="130" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="56" y="268" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">The pages</text>
+<text x="56" y="288" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">How far it can fall</text>
+<text x="56" y="307" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">What if prices move</text>
+<text x="56" y="326" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">What fixes it</text>
+<text x="56" y="345" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">What it would cost</text>
+<text x="40" y="420" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Works with no</text>
+<text x="40" y="439" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">account, in English</text>
+<text x="40" y="458" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">and Spanish.</text>
+<rect x="272" y="24" width="264" height="512" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="288" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Safer</text>
+<rect x="288" y="72" width="232" height="92" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="304" y="104" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Finds the loans</text>
+<text x="304" y="124" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">of that address, in both</text>
+<text x="304" y="143" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">protocols, up to ten accounts</text>
+<rect x="288" y="204" width="108" height="76" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="304" y="228" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">xoxno</text>
+<text x="304" y="248" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">reads its</text>
+<text x="304" y="267" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">accounts</text>
+<rect x="412" y="204" width="108" height="76" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="428" y="228" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">blend</text>
+<text x="428" y="248" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">reads its</text>
+<text x="428" y="267" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">positions</text>
+<rect x="288" y="320" width="232" height="76" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="304" y="344" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">One ledger</text>
+<text x="304" y="364" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">every figure of a loan is from</text>
+<text x="304" y="383" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">the same moment, or it restarts</text>
+<rect x="288" y="436" width="232" height="76" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="304" y="460" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Exact math</text>
+<text x="304" y="480" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">whole numbers, with the</text>
+<text x="304" y="499" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">contract's own rounding</text>
+<path d="M342 166L342 202" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M345.9 193.9L342 202L338.1 193.9z" fill="#fafafa"/>
+<path d="M466 166L466 202" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M469.9 193.9L466 202L462.1 193.9z" fill="#fafafa"/>
+<path d="M342 282L342 318" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M345.9 309.9L342 318L338.1 309.9z" fill="#fafafa"/>
+<path d="M466 282L466 318" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M469.9 309.9L466 318L462.1 309.9z" fill="#fafafa"/>
+<path d="M404 398L404 434" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M407.9 425.9L404 434L400.1 425.9z" fill="#fafafa"/>
+<rect x="568" y="24" width="184" height="512" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="584" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Public servers</text>
+<rect x="584" y="72" width="152" height="56" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="600" y="105" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">1. Gateway</text>
+<rect x="584" y="176" width="152" height="56" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="600" y="209" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">2. Ankr</text>
+<path d="M660 130L660 174" fill="none" stroke="#ff6431" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M663.9 165.9L660 174L656.1 165.9z" fill="#ff6431"/>
+<rect x="584" y="280" width="152" height="56" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="600" y="313" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">3. SorobanRPC</text>
+<path d="M660 234L660 278" fill="none" stroke="#ff6431" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M663.9 269.9L660 278L656.1 269.9z" fill="#ff6431"/>
+<rect x="584" y="384" width="152" height="56" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="600" y="417" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">4. Lightsail</text>
+<path d="M660 338L660 382" fill="none" stroke="#ff6431" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M663.9 373.9L660 382L656.1 373.9z" fill="#ff6431"/>
+<text x="584" y="474" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">The next one</text>
+<text x="584" y="493" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">when one fails</text>
+<rect x="784" y="24" width="152" height="512" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="800" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Stellar</text>
+<rect x="800" y="72" width="120" height="92" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="816" y="104" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">XOXNO</text>
+<text x="816" y="124" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">its controller</text>
+<text x="816" y="143" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">contract</text>
+<rect x="800" y="204" width="120" height="92" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="816" y="236" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Blend v2.1</text>
+<text x="816" y="256" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">its Fixed pool</text>
+<text x="816" y="275" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">contract</text>
+<rect x="800" y="336" width="120" height="92" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="816" y="368" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Oracles</text>
+<text x="816" y="388" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">the prices that</text>
+<text x="816" y="407" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">each one uses</text>
+<text x="800" y="474" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Read only:</text>
+<text x="800" y="493" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">nothing is signed</text>
+<path d="M210 118L286 118" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M277.9 114.1L286 118L277.9 121.9z" fill="#fafafa"/>
+<path d="M286 474L248 474L248 301L210 301" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M218.1 304.9L210 301L218.1 297.1z" fill="#fafafa"/>
+<path d="M522 358L552 358L552 100L582 100" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M573.9 96.1L582 100L573.9 103.9z" fill="#fafafa"/>
+<path d="M754 118L782 118" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M773.9 114.1L782 118L773.9 121.9z" fill="#fafafa"/>
+<path d="M754 250L782 250" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M773.9 246.1L782 250L773.9 253.9z" fill="#fafafa"/>
+<path d="M754 382L782 382" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M773.9 378.1L782 382L773.9 385.9z" fill="#fafafa"/>
+</svg>

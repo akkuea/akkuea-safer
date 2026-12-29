@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-label="A loan has room above the line where liquidation starts. When the price falls, it loses room. If nobody acts, others sell the collateral. With Safer, the borrower sees it coming and repays or adds collateral in time.">
+<title>A loan has room above the line where liquidation starts. When the price falls, it loses room. If nobody acts, others sell the collateral. With Safer, the borrower sees it coming and repays or adds collateral in time.</title>
+<rect x="0.75" y="0.75" width="958.5" height="398.5" rx="12" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="36" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">Today</text>
+<text x="36" y="72" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">The price can fall 20%</text>
+<text x="36" y="91" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">before liquidation starts.</text>
+<text x="270" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">The price falls 15%</text>
+<text x="270" y="72" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Three layers are gone.</text>
+<text x="270" y="91" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Nothing warns you.</text>
+<text x="504" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">Nobody acts</text>
+<text x="504" y="72" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Others sell the collateral</text>
+<text x="504" y="91" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">and keep part of it.</text>
+<text x="738" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">With Safer</text>
+<text x="738" y="72" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">You saw it coming, and repay</text>
+<text x="738" y="91" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">just enough to get room back.</text>
+<path d="M36 228h150L196 258H36z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M36 194h136L185 224H36z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M36 160h124L171 190H36z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M36 126h118L159 156H36z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M270 228h150L430 258H270z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M284 194h136L433 224H284z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M284 160h124L419 190H284z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M284 126h118L407 156H284z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M518 228h150L678 258H518z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M518 194h136L667 224H518z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M518 160h124L653 190H518z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M518 126h118L641 156H518z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M738 228h150L898 258H738z" stroke-linejoin="round" fill="#0a0a0a"/>
+<path d="M738 194h136L887 224H738z" stroke-linejoin="round" fill="#eeeeee" stroke="#858585" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M738 160h124L873 190H738z" stroke-linejoin="round" fill="#eeeeee" stroke="#858585" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M24 264L936 264" stroke="#c93400" stroke-width="4"/>
+<text x="36" y="292" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#c93400" text-anchor="start">Liquidation starts at this line</text>
+<path d="M36 344h16L54 358H36z" stroke-linejoin="round" fill="#0a0a0a"/>
+<text x="64" y="356" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Room left</text>
+<path d="M166 344h16L184 358H166z" stroke-linejoin="round" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="194" y="356" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Room lost</text>
+<path d="M296 344h16L314 358H296z" stroke-linejoin="round" fill="#eeeeee" stroke="#858585" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="324" y="356" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Room gained by repaying or adding collateral</text>
+<text x="924" y="356" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="end">One layer is a 5% move in price</text>
+</svg>

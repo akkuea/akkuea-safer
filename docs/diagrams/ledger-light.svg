@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="Safer reads a loan at ledger 100. Halfway, the first server fails, and the second answers the same question. Its answer is also about ledger 100, so it counts. An answer about ledger 101 would make the read start over.">
+<title>Safer reads a loan at ledger 100. Halfway, the first server fails, and the second answers the same question. Its answer is also about ledger 100, so it counts. An answer about ledger 101 would make the read start over.</title>
+<rect x="0.75" y="0.75" width="958.5" height="518.5" rx="12" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/>
+<path d="M150 76L150 420" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="60" y="32" width="180" height="44" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="150" y="59" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">Safer</text>
+<path d="M480 76L480 420" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="390" y="32" width="180" height="44" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="480" y="59" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">First server</text>
+<path d="M810 76L810 420" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="720" y="32" width="180" height="44" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="810" y="59" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">Next server</text>
+<path d="M156 122L474 122" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M465.9 118.1L474 122L465.9 125.9z" fill="#0a0a0a"/>
+<text x="315" y="113" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">Which ledger is the latest?</text>
+<path d="M474 162L156 162" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M164.1 165.9L156 162L164.1 158.1z" fill="#0a0a0a"/>
+<text x="315" y="153" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">Ledger 100</text>
+<path d="M156 212L474 212" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M465.9 208.1L474 212L465.9 215.9z" fill="#0a0a0a"/>
+<text x="315" y="203" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">What does this loan hold and owe?</text>
+<path d="M474 252L156 252" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M164.1 255.9L156 252L164.1 248.1z" fill="#0a0a0a"/>
+<text x="315" y="243" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">Its amounts, at ledger 100</text>
+<path d="M156 302L474 302" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M465.9 298.1L474 302L465.9 305.9z" fill="#0a0a0a"/>
+<text x="315" y="293" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">At what prices?</text>
+<path d="M474 342L156 342" fill="none" stroke="#c93400" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M164.1 345.9L156 342L164.1 338.1z" fill="#c93400"/>
+<text x="315" y="333" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#c93400" text-anchor="middle">No answer</text>
+<path d="M156 380L804 380" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M795.9 376.1L804 380L795.9 383.9z" fill="#0a0a0a"/>
+<text x="645" y="371" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">At what prices?</text>
+<path d="M804 416L156 416" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M164.1 419.9L156 416L164.1 412.1z" fill="#0a0a0a"/>
+<text x="645" y="407" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">The prices, at ledger 100</text>
+<rect x="36" y="444" width="430" height="52" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="52" y="475" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="start">Same ledger: the loan is complete</text>
+<rect x="494" y="444" width="430" height="52" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="510" y="475" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#c93400" text-anchor="start">Another ledger: start over, mix nothing</text>
+</svg>

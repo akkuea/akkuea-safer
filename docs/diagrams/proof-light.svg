@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="How Safer is checked. XOXNO publishes a health factor, and ours has to equal it in all 18 decimals. Blend publishes none, so we predict the most that somebody can borrow: the pool has to allow that amount and refuse one unit more.">
+<title>How Safer is checked. XOXNO publishes a health factor, and ours has to equal it in all 18 decimals. Blend publishes none, so we predict the most that somebody can borrow: the pool has to allow that amount and refuse one unit more.</title>
+<rect x="0.75" y="0.75" width="958.5" height="428.5" rx="12" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/>
+<rect x="24" y="24" width="444" height="382" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">XOXNO says how healthy a loan is</text>
+<rect x="48" y="76" width="180" height="88" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="64" y="106" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="start">Safer</text>
+<text x="64" y="126" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">works it out from the</text>
+<text x="64" y="145" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">amounts and prices</text>
+<rect x="264" y="76" width="180" height="88" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="280" y="106" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">The contract</text>
+<text x="280" y="126" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">answers from its own</text>
+<text x="280" y="145" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">arithmetic</text>
+<path d="M138 166L138 214" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M141.9 205.9L138 214L134.1 205.9z" fill="#0a0a0a"/>
+<path d="M354 166L354 214" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M357.9 205.9L354 214L350.1 205.9z" fill="#0a0a0a"/>
+<rect x="48" y="216" width="396" height="84" rx="8" fill="none" stroke="#858585" stroke-width="1.5"/>
+<text x="246" y="250" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">Equal in all 18 decimals?</text>
+<text x="246" y="276" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="middle">One digit off is a failure</text>
+<text x="246" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#0a0a0a" text-anchor="middle">40 of 40</text>
+<text x="246" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="middle">loans, half on mainnet</text>
+<rect x="492" y="24" width="444" height="382" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="508" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">Blend does not, so we ask it twice</text>
+<rect x="516" y="76" width="396" height="88" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="532" y="106" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="start">Safer predicts the most this loan can take</text>
+<text x="532" y="126" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">for one borrower on mainnet:</text>
+<text x="532" y="145" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">576.7177818 USDC</text>
+<path d="M606 166L606 214" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M609.9 205.9L606 214L602.1 205.9z" fill="#0a0a0a"/>
+<path d="M822 166L822 214" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M825.9 205.9L822 214L818.1 205.9z" fill="#0a0a0a"/>
+<rect x="516" y="216" width="180" height="84" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="532" y="253.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">576.7177818</text>
+<text x="532" y="273.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">The pool allows it</text>
+<rect x="732" y="216" width="180" height="84" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="748" y="254" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">576.7177819</text>
+<text x="748" y="274" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#c93400" text-anchor="start">The pool refuses it</text>
+<text x="714" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#0a0a0a" text-anchor="middle">32 of 32</text>
+<text x="714" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="middle">loans, 12 on mainnet</text>
+</svg>

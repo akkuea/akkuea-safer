@@ -1,0 +1,348 @@
+import { createPen, themes, type Pen } from './pen.ts';
+
+interface Diagram {
+  /** What it says, for whoever cannot see it. */
+  readonly title: string;
+  readonly size: readonly [width: number, height: number];
+  readonly draw: (pen: Pen) => void;
+}
+
+/** Four layers, from the bottom: how wide each is at its top and at its bottom. */
+const SHAPE = [
+  [150, 160],
+  [136, 149],
+  [124, 135],
+  [118, 123],
+] as const;
+const LAYER = 34;
+
+/** A stack that stands on the line at `ground`. The lost layers slip to the side. */
+function stack(
+  pen: Pen,
+  x: number,
+  ground: number,
+  { left, lost = 0, gained = 0 }: { left: number; lost?: number; gained?: number },
+) {
+  SHAPE.slice(0, left + lost + gained).forEach(([top, bottom], index) => {
+    const kind = index < left ? 'left' : index < left + lost ? 'lost' : 'gained';
+    const slip = kind === 'lost' ? 14 : 0;
+    pen.layer([x + slip, ground - (index + 1) * LAYER], [top, bottom, LAYER - 4], kind);
+  });
+}
+
+export const diagrams = {
+  idea: {
+    title:
+      'A loan has room above the line where liquidation starts. When the price falls, it loses room. If nobody acts, others sell the collateral. With Safer, the borrower sees it coming and repays or adds collateral in time.',
+    size: [960, 400],
+    draw: (pen) => {
+      const ground = 262;
+      const columns = [36, 270, 504, 738] as const;
+      const said = [
+        ['Today', 'The price can fall 20%', 'before liquidation starts.'],
+        ['The price falls 15%', 'Three layers are gone.', 'Nothing warns you.'],
+        ['Nobody acts', 'Others sell the collateral', 'and keep part of it.'],
+        ['With Safer', 'You saw it coming, and repay', 'just enough to get room back.'],
+      ] as const;
+      columns.forEach((x, index) => {
+        const [title = '', ...lines] = said[index] ?? [];
+        pen.text(x, 48, title, { size: 17, weight: 600 });
+        lines.forEach((line, row) => {
+          pen.text(x, 72 + row * 19, line, { size: 13, color: 'soft' });
+        });
+      });
+      stack(pen, columns[0], ground, { left: 4 });
+      stack(pen, columns[1], ground, { left: 1, lost: 3 });
+      stack(pen, columns[2], ground, { left: 0, lost: 4 });
+      stack(pen, columns[3], ground, { left: 1, gained: 2 });
+      pen.line([24, ground + 2], [936, ground + 2], 'signal', 4);
+      pen.text(36, ground + 30, 'Liquidation starts at this line', {
+        weight: 600,
+        color: 'signal',
+      });
+      const legend = [
+        ['left', 'Room left'],
+        ['lost', 'Room lost'],
+        ['gained', 'Room gained by repaying or adding collateral'],
+      ] as const;
+      legend.forEach(([kind, name], index) => {
+        const x = 36 + index * 130;
+        pen.layer([x, 344], [16, 18, 14], kind);
+        pen.text(x + 28, 356, name, { size: 13, color: 'soft' });
+      });
+      pen.text(924, 356, 'One layer is a 5% move in price', {
+        size: 13,
+        color: 'soft',
+        anchor: 'end',
+      });
+    },
+  },
+
+  system: {
+    title:
+      'The browser sends an address to the Safer server. The server reads the contracts of XOXNO and Blend through four public Stellar servers, in order, and answers with every figure.',
+    size: [960, 560],
+    draw: (pen) => {
+      pen.area([24, 24], [200, 512], 'Your browser');
+      pen.box([40, 72], [168, 92], 'Address', ['or a XOXNO account.', 'No wallet, no key.']);
+      pen.box([40, 236], [168, 130], 'The pages', [
+        'How far it can fall',
+        'What if prices move',
+        'What fixes it',
+        'What it would cost',
+      ]);
+      pen.text(40, 420, 'Works with no', { size: 13, color: 'soft' });
+      pen.text(40, 439, 'account, in English', { size: 13, color: 'soft' });
+      pen.text(40, 458, 'and Spanish.', { size: 13, color: 'soft' });
+
+      pen.area([272, 24], [264, 512], 'Safer');
+      pen.box([288, 72], [232, 92], 'Finds the loans', [
+        'of that address, in both',
+        'protocols, up to ten accounts',
+      ]);
+      pen.box([288, 204], [108, 76], 'xoxno', ['reads its', 'accounts']);
+      pen.box([412, 204], [108, 76], 'blend', ['reads its', 'positions']);
+      pen.box([288, 320], [232, 76], 'One ledger', [
+        'every figure of a loan is from',
+        'the same moment, or it restarts',
+      ]);
+      pen.box(
+        [288, 436],
+        [232, 76],
+        'Exact math',
+        ['whole numbers, with the', "contract's own rounding"],
+        { solid: true },
+      );
+      pen.arrow([
+        [342, 166],
+        [342, 202],
+      ]);
+      pen.arrow([
+        [466, 166],
+        [466, 202],
+      ]);
+      pen.arrow([
+        [342, 282],
+        [342, 318],
+      ]);
+      pen.arrow([
+        [466, 282],
+        [466, 318],
+      ]);
+      pen.arrow([
+        [404, 398],
+        [404, 434],
+      ]);
+
+      pen.area([568, 24], [184, 512], 'Public servers');
+      ['Gateway', 'Ankr', 'SorobanRPC', 'Lightsail'].forEach((name, index) => {
+        const y = 72 + index * 104;
+        pen.box([584, y], [152, 56], `${index + 1}. ${name}`, [], { dashed: index > 0 });
+        if (index > 0) {
+          pen.arrow(
+            [
+              [660, y - 46],
+              [660, y - 2],
+            ],
+            { color: 'signal', dashed: true },
+          );
+        }
+      });
+      pen.text(584, 474, 'The next one', { size: 13, color: 'signal' });
+      pen.text(584, 493, 'when one fails', { size: 13, color: 'signal' });
+
+      pen.area([784, 24], [152, 512], 'Stellar');
+      pen.box([800, 72], [120, 92], 'XOXNO', ['its controller', 'contract']);
+      pen.box([800, 204], [120, 92], 'Blend v2.1', ['its Fixed pool', 'contract']);
+      pen.box([800, 336], [120, 92], 'Oracles', ['the prices that', 'each one uses']);
+      pen.text(800, 474, 'Read only:', { size: 13, color: 'soft' });
+      pen.text(800, 493, 'nothing is signed', { size: 13, color: 'soft' });
+
+      pen.arrow([
+        [210, 118],
+        [286, 118],
+      ]);
+      pen.arrow([
+        [286, 474],
+        [248, 474],
+        [248, 301],
+        [210, 301],
+      ]);
+      pen.arrow([
+        [522, 358],
+        [552, 358],
+        [552, 100],
+        [582, 100],
+      ]);
+      pen.arrow([
+        [754, 118],
+        [782, 118],
+      ]);
+      pen.arrow([
+        [754, 250],
+        [782, 250],
+      ]);
+      pen.arrow([
+        [754, 382],
+        [782, 382],
+      ]);
+    },
+  },
+
+  ledger: {
+    title:
+      'Safer reads a loan at ledger 100. Halfway, the first server fails, and the second answers the same question. Its answer is also about ledger 100, so it counts. An answer about ledger 101 would make the read start over.',
+    size: [960, 520],
+    draw: (pen) => {
+      const [safer, first, second] = [150, 480, 810];
+      const lanes = [
+        [safer, 'Safer'],
+        [first, 'First server'],
+        [second, 'Next server'],
+      ] as const;
+      lanes.forEach(([x, name], index) => {
+        pen.line([x, 76], [x, 420], 'line', 1.5, true);
+        pen.rect([x - 90, 32], [180, 44], {
+          fill: index === 0 ? 'ink' : 'ground',
+          stroke: index === 0 ? 'ink' : 'edge',
+        });
+        pen.text(x, 59, name, {
+          weight: 600,
+          anchor: 'middle',
+          color: index === 0 ? 'ground' : 'ink',
+        });
+      });
+      const message = (from: number, to: number, y: number, said: string, fails = false) => {
+        const step = from < to ? 6 : -6;
+        pen.arrow(
+          [
+            [from + step, y],
+            [to - step, y],
+          ],
+          fails ? { color: 'signal', dashed: true } : { dashed: from > to },
+        );
+        const middle = to > first || from > first ? (first + second) / 2 : (from + to) / 2;
+        pen.text(middle, y - 9, said, {
+          size: 13,
+          anchor: 'middle',
+          color: fails ? 'signal' : 'ink',
+        });
+      };
+      message(safer, first, 122, 'Which ledger is the latest?');
+      message(first, safer, 162, 'Ledger 100');
+      message(safer, first, 212, 'What does this loan hold and owe?');
+      message(first, safer, 252, 'Its amounts, at ledger 100');
+      message(safer, first, 302, 'At what prices?');
+      message(first, safer, 342, 'No answer', true);
+      message(safer, second, 380, 'At what prices?');
+      message(second, safer, 416, 'The prices, at ledger 100');
+      pen.box([36, 444], [430, 52], 'Same ledger: the loan is complete', [], { solid: true });
+      pen.rect([494, 444], [430, 52], { stroke: 'signal' });
+      pen.text(510, 475, 'Another ledger: start over, mix nothing', {
+        weight: 600,
+        color: 'signal',
+      });
+    },
+  },
+
+  proof: {
+    title:
+      'How Safer is checked. XOXNO publishes a health factor, and ours has to equal it in all 18 decimals. Blend publishes none, so we predict the most that somebody can borrow: the pool has to allow that amount and refuse one unit more.',
+    size: [960, 430],
+    draw: (pen) => {
+      pen.area([24, 24], [444, 382], 'XOXNO says how healthy a loan is');
+      pen.box([48, 76], [180, 88], 'Safer', ['works it out from the', 'amounts and prices'], {
+        solid: true,
+      });
+      pen.box([264, 76], [180, 88], 'The contract', ['answers from its own', 'arithmetic']);
+      pen.arrow([
+        [138, 166],
+        [138, 214],
+      ]);
+      pen.arrow([
+        [354, 166],
+        [354, 214],
+      ]);
+      pen.rect([48, 216], [396, 84], { stroke: 'edge' });
+      pen.text(246, 250, 'Equal in all 18 decimals?', { weight: 600, anchor: 'middle' });
+      pen.text(246, 276, 'One digit off is a failure', {
+        size: 13,
+        color: 'soft',
+        anchor: 'middle',
+      });
+      pen.text(246, 350, '40 of 40', { size: 26, weight: 600, anchor: 'middle', mono: true });
+      pen.text(246, 376, 'loans, half on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
+
+      pen.area([492, 24], [444, 382], 'Blend does not, so we ask it twice');
+      pen.box(
+        [516, 76],
+        [396, 88],
+        'Safer predicts the most this loan can take',
+        ['for one borrower on mainnet:', '576.7177818 USDC'],
+        { solid: true },
+      );
+      pen.arrow([
+        [606, 166],
+        [606, 214],
+      ]);
+      pen.arrow([
+        [822, 166],
+        [822, 214],
+      ]);
+      pen.box([516, 216], [180, 84], '576.7177818', ['The pool allows it']);
+      pen.rect([732, 216], [180, 84], { stroke: 'signal' });
+      pen.text(748, 254, '576.7177819', { weight: 600 });
+      pen.text(748, 274, 'The pool refuses it', { size: 13, color: 'signal' });
+      pen.text(714, 350, '32 of 32', { size: 26, weight: 600, anchor: 'middle', mono: true });
+      pen.text(714, 376, 'loans, 12 on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
+    },
+  },
+
+  packages: {
+    title:
+      'The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend, and those use the exact math and the reader of contracts.',
+    size: [960, 372],
+    draw: (pen) => {
+      const levels = [
+        ['What people use', 28],
+        ['One adapter for each protocol', 142],
+        ['What both share', 256],
+      ] as const;
+      for (const [name, y] of levels) {
+        pen.rect([24, y], [912, 88], { fill: 'panel', stroke: 'line', radius: 12 });
+        pen.text(44, y + 49, name, { size: 13, weight: 600, color: 'soft' });
+      }
+      const wide: readonly [number, number] = [200, 60];
+      pen.box([264, 42], wide, 'web', ['pages and their server']);
+      pen.box([488, 42], wide, 'cli', ['one command']);
+      pen.box([712, 42], wide, 'verify', ['against the contracts']);
+      pen.box([264, 156], [312, 60], 'xoxno', ['accounts, rules, liquidations']);
+      pen.box([600, 156], [312, 60], 'blend', ['positions, rules, auctions']);
+      pen.box([264, 270], [312, 60], 'core', ['exact risk math, no network'], { solid: true });
+      pen.box([600, 270], [312, 60], 'soroban', ['reads contracts at one ledger'], { solid: true });
+      for (const x of [420, 756]) {
+        pen.arrow([
+          [x, 118],
+          [x, 154],
+        ]);
+        pen.arrow([
+          [x, 232],
+          [x, 268],
+        ]);
+      }
+    },
+  },
+} as const satisfies Record<string, Diagram>;
+
+/** Every file by its name, for each theme. */
+export function render(): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const [name, { title, size, draw }] of Object.entries<Diagram>(diagrams)) {
+    for (const [theme, colors] of Object.entries(themes)) {
+      const pen = createPen(colors);
+      draw(pen);
+      files.set(`${name}-${theme}.svg`, pen.finish(...size, title));
+    }
+  }
+  return files;
+}
