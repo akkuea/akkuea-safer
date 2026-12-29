@@ -88,6 +88,8 @@ test('leaves a net waiting, and sends it once health is below its limit', async 
     asset: 'USDC',
     amount: parseWad('100'),
   });
+  const tries = await ask({ do: 'misuse', net: waiting });
+  expect(tries.map(({ said }) => said === null)).toEqual([true, false, false, false]);
   const due = await signedNet('1.25');
   const sent = await ask({ do: 'look', net: due });
   expect(sent.state).toBe('sent');
@@ -150,7 +152,14 @@ describe('does only what the pages ask for', () => {
   test.each([
     ['nothing', null],
     ['something else', { do: 'withdraw' }],
-    ['a wrong owner', { do: 'practice', protocol: 'xoxno', owner: owner.replace(/.$/, '7') }],
+    [
+      'a wrong owner',
+      {
+        do: 'practice',
+        protocol: 'xoxno',
+        owner: owner.replace(/.$/, (last) => (last === '7' ? '6' : '7')),
+      },
+    ],
     ['no amount', { do: 'pay', kind: 'repay', ...amount, amount: 0n }],
     ['an amount that is not exact', { do: 'pay', kind: 'repay', ...amount, amount: 1.5 }],
     [
