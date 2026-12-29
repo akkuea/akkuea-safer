@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { parseArgs } from 'node:util';
+import { createTestnet } from '@akkuea/safer-actions';
 import { pools, readBlendAccount } from '@akkuea/safer-blend';
 import { parseWad, type LendingAccount } from '@akkuea/safer-core';
 import {
@@ -13,17 +14,20 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { renderReport } from './report.ts';
+import { watch } from './watch.ts';
 
-const usage = `Shows how close a lending position is to liquidation. Read-only.
+const usage = `Shows how close a lending position is to liquidation, and looks after a loan on testnet.
 
   safer xoxno <account number>
   safer blend <address>
+  safer watch <safety net>    sends a signed repayment when health falls below its limit
 
 Options
   --network <name>   testnet (default) or mainnet
   --rpc <url>        Stellar RPC server, public ones by default
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
+  --every <seconds>  how often to look at a loan, 15 by default
 `;
 
 class UsageError extends Error {}
@@ -68,6 +72,7 @@ async function run(argv: string[]): Promise<string> {
       pool: { type: 'string' },
       rpc: { type: 'string' },
       target: { type: 'string', default: '1.5' },
+      every: { type: 'string', default: '15' },
     },
   });
   if (values.help) return usage;
@@ -76,6 +81,15 @@ async function run(argv: string[]): Promise<string> {
     throw new UsageError(`unknown network: ${values.network}`);
   }
   const network = values.network;
+
+  if (positionals[0] === 'watch') {
+    const every = Number(values.every);
+    if (!(every >= 1)) throw new UsageError(`not a number of seconds: ${values.every}`);
+    return watch(createTestnet(), positionals[1] ?? '', {
+      every: every * 1000,
+      say: (line) => process.stdout.write(`${line}\n`),
+    });
+  }
 
   const { title, read } = chooseReader(positionals[0], positionals[1], network, values.pool);
   const { ledger, value } = await snapshot(

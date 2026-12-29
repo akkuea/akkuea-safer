@@ -1,60 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { parseWad } from '@akkuea/safer-core';
-import {
-  ContractError,
-  encode,
-  replay,
-  type ContractCall,
-  type Transport,
-} from '@akkuea/safer-soroban';
-import { positionTokens } from '@akkuea/safer-xoxno';
+import { encode, replay, type Transport } from '@akkuea/safer-soroban';
 import { scValToNative, xdr } from '@stellar/stellar-sdk';
 import { lookAfter, nextPracticeStep, readHealth, type NetTerms } from '../src/index.ts';
 import blend from '../../verify/test/fixtures/blend-testnet.json';
-import recording from '../../xoxno/test/fixtures/xoxno-127.json';
+import { network } from './network.ts';
 
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const loan = { protocol: 'xoxno', account: '127' } as const;
-const [positions = '', health = '', markets = ''] = Object.values(recording.calls);
-const parse = (text: string) => xdr.ScVal.fromXdr(text, 'base64');
-const items = (value: xdr.ScVal) => (value.type === 'scvVec' ? [...(value.vec ?? [])] : []);
-
-/** XOXNO on testnet, as far as somebody has got with a practice loan. */
-function network(progress: { xlm?: bigint; trusts?: boolean; supplied?: boolean; owes?: boolean }) {
-  const { xlm = 0n, trusts = false, supplied = false, owes = false } = progress;
-  const [collateral, debt] = items(parse(positions));
-  const answer = (call: ContractCall): xdr.ScVal => {
-    const { contract, method, args = [] } = call;
-    if (contract === positionTokens.testnet) {
-      return encode.u32(method === 'balance' ? (supplied ? 1 : 0) : 127);
-    }
-    switch (method) {
-      case 'balance':
-        if (contract !== XLM && !trusts) throw new ContractError(call, 1, 13, 'no trustline');
-        return encode.i128(xlm);
-      case 'get_account_positions':
-        return encode.vec([
-          collateral ?? encode.nothing,
-          (owes ? debt : undefined) ?? xdr.ScVal.scvMap([]),
-        ]);
-      case 'get_market_indexes_detailed': {
-        // One state for each market asked for: XLM comes first in the recording.
-        const asked = items(args[0] ?? encode.nothing).length;
-        return encode.vec(items(parse(markets)).slice(0, asked));
-      }
-      default:
-        return parse(health);
-    }
-  };
-  const transport: Transport = {
-    latestLedger: () => Promise.resolve(recording.ledger),
-    // eslint-disable-next-line @typescript-eslint/require-await -- so that a throw rejects
-    simulate: async (call) => ({ ledger: recording.ledger.sequence, value: answer(call) }),
-  };
-  return transport;
-}
-
 describe('the way to a practice loan', () => {
   const next = (progress: Parameters<typeof network>[0]) =>
     nextPracticeStep(network(progress), 'xoxno', NOBODY);
