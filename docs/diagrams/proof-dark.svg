@@ -18,8 +18,8 @@
 <rect x="48" y="216" width="396" height="84" rx="8" fill="none" stroke="#7a7a7a" stroke-width="1.5"/>
 <text x="246" y="250" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="middle">Equal in all 18 decimals?</text>
 <text x="246" y="276" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">One digit off is a failure</text>
-<text x="246" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#fafafa" text-anchor="middle">40 of 40</text>
-<text x="246" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">loans, half on mainnet</text>
+<text x="246" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#fafafa" text-anchor="middle">25 of 25</text>
+<text x="246" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">loans on mainnet</text>
 <rect x="492" y="24" width="444" height="382" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
 <text x="508" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Blend does not, so we ask it twice</text>
 <rect x="516" y="76" width="396" height="88" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
@@ -36,6 +36,6 @@
 <rect x="732" y="216" width="180" height="84" rx="8" fill="none" stroke="#ff6431" stroke-width="1.5"/>
 <text x="748" y="254" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">576.7177819</text>
 <text x="748" y="274" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">The pool refuses it</text>
-<text x="714" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#fafafa" text-anchor="middle">32 of 32</text>
-<text x="714" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">loans, 12 on mainnet</text>
+<text x="714" y="350" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="26" font-weight="600" fill="#fafafa" text-anchor="middle">12 of 12</text>
+<text x="714" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">loans on mainnet</text>
 </svg>

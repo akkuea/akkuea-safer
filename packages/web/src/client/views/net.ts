@@ -57,7 +57,9 @@ export function netPage(state: State): Html {
         isOver(look)
           ? look.state === 'expired'
             ? t.expired
-            : t.keptUsed
+            : cancelled === undefined
+              ? t.keptUsed
+              : t.cancelled
           : t.days(Math.floor(look.secondsLeft / 86_400)),
         isOver(look) ? '' : t.lastsNote,
       ],

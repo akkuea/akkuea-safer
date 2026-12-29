@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-label="How a safety net works. The borrower signs one repayment and keeps the loan, the money and the keys. Anyone can hold the signature and look at the loan. When health falls below the limit, they send it. Stellar checks it, and XOXNO or Blend takes the payment from the wallet of the borrower. Stellar refuses another amount, another loan, a second use, a late one and a cancelled one.">
+<title>How a safety net works. The borrower signs one repayment and keeps the loan, the money and the keys. Anyone can hold the signature and look at the loan. When health falls below the limit, they send it. Stellar checks it, and XOXNO or Blend takes the payment from the wallet of the borrower. Stellar refuses another amount, another loan, a second use, a late one and a cancelled one.</title>
+<rect x="0.75" y="0.75" width="958.5" height="518.5" rx="12" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/>
+<rect x="24" y="24" width="280" height="330" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">1. The borrower, today</text>
+<rect x="44" y="72" width="240" height="112" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="60" y="114" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="start">Signs one repayment</text>
+<text x="60" y="134" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">of this debt, this much,</text>
+<text x="60" y="153" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#d9d9d9" text-anchor="start">until this date</text>
+<rect x="44" y="228" width="240" height="106" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="60" y="257.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Keeps everything</text>
+<text x="60" y="277.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the loan stays where it is,</text>
+<text x="60" y="296.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the money in the wallet, and</text>
+<text x="60" y="315.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the key where it was</text>
+<rect x="340" y="24" width="280" height="330" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="356" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">2. Anyone who watches</text>
+<rect x="360" y="72" width="240" height="112" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="376" y="114" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Holds the signature</text>
+<text x="376" y="134" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">no key and no permission:</text>
+<text x="376" y="153" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">a page, a friend or a computer</text>
+<rect x="360" y="228" width="240" height="106" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="376" y="267" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Looks at the loan</text>
+<text x="376" y="287" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">as long as health is above</text>
+<text x="376" y="306" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the limit, nothing happens</text>
+<rect x="656" y="24" width="280" height="330" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="672" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">3. When health falls below it</text>
+<rect x="676" y="72" width="240" height="112" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="692" y="114" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Stellar checks it</text>
+<text x="692" y="134" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the signature has to fit the</text>
+<text x="692" y="153" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">payment, once and in time</text>
+<rect x="676" y="228" width="240" height="106" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="692" y="267" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">XOXNO or Blend</text>
+<text x="692" y="287" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">takes the payment from the</text>
+<text x="692" y="306" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">wallet, and health goes up</text>
+<path d="M286 128L358 128" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M349.9 124.1L358 128L349.9 131.9z" fill="#0a0a0a"/>
+<path d="M480 186L480 226" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M483.9 217.9L480 226L476.1 217.9z" fill="#0a0a0a"/>
+<path d="M602 281L638 281L638 128L674 128" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<path d="M665.9 124.1L674 128L665.9 131.9z" fill="#c93400"/>
+<path d="M796 186L796 226" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M799.9 217.9L796 226L792.1 217.9z" fill="#0a0a0a"/>
+<text x="24" y="396" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#c93400" text-anchor="start">Stellar refuses</text>
+<rect x="24" y="414" width="176" height="76" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="40" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Another amount</text>
+<text x="40" y="468" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">even one unit more</text>
+<rect x="208" y="414" width="176" height="76" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="224" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Another loan</text>
+<text x="224" y="468" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">or another contract</text>
+<rect x="392" y="414" width="176" height="76" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="408" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">A second time</text>
+<text x="408" y="468" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">it pays once</text>
+<rect x="576" y="414" width="176" height="76" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="592" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Too late</text>
+<text x="592" y="468" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">after its date</text>
+<rect x="760" y="414" width="176" height="76" rx="8" fill="none" stroke="#c93400" stroke-width="1.5"/>
+<text x="776" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Once cancelled</text>
+<text x="776" y="468" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">by its owner</text>
+</svg>

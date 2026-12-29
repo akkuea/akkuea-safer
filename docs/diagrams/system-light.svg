@@ -80,8 +80,8 @@
 <text x="816" y="368" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="start">Oracles</text>
 <text x="816" y="388" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the prices that</text>
 <text x="816" y="407" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">each one uses</text>
-<text x="800" y="474" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Read only:</text>
-<text x="800" y="493" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">nothing is signed</text>
+<text x="800" y="474" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">Mainnet:</text>
+<text x="800" y="493" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">it only reads</text>
 <path d="M210 118L286 118" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
 <path d="M277.9 114.1L286 118L277.9 121.9z" fill="#0a0a0a"/>
 <path d="M286 474L248 474L248 301L210 301" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>

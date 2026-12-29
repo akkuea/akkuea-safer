@@ -79,6 +79,7 @@ export const es: Messages = {
     compared: 'Comparado con los propios contratos',
     comparedMainnet: 'Préstamos en mainnet que coinciden',
     comparedTestnet: 'Préstamos de prueba que coinciden',
+    comparedMainnetOn: 'todos los que hallamos el 29 de diciembre de 2026',
     comparedOn: '25 y 28 de diciembre de 2026',
     comparedText:
       'Coincidir un día es evidencia, no una garantía. Los protocolos cambian sus reglas.',
@@ -333,7 +334,7 @@ export const es: Messages = {
     accepted: 'El contrato lo aceptaría',
     acceptedText: 'El préstamo existe y la billetera tiene el dinero.',
     short: 'Esa billetera no tiene suficiente',
-    shortText: 'El contrato lo aceptaría cuando el dinero esté ahí.',
+    shortText: 'Todavía no puede pagar esta cantidad.',
     wouldRefuse: 'El contrato lo rechazaría',
     wouldRefuseText: (code) => `Respondió con un error${code}.`,
     rehearsedAt: (ledger) =>

@@ -2,7 +2,8 @@
 /**
  * Compares Safer's numbers with the contracts' own, on positions that somebody really holds.
  *
- *   bun run verify [--network testnet|mainnet] [--only xoxno|blend] [--rpc <url>] [--out <directory>]
+ *   bun run verify [--network testnet|mainnet] [--only xoxno|blend] [--sample <number>|all]
+ *                  [--rpc <url>] [--out <directory>]
  *
  * Writes a report, and a recording of every position that differs and of the most complex one of
  * each protocol. Neither says who holds a position. Fails when a number differs, or when a protocol
@@ -38,13 +39,12 @@ import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
 import { targets } from './targets.ts';
 import { readPriceUpdates } from './price-updates.ts';
 
-/** Positions to compare on each protocol. */
-const SAMPLE = 20;
-
 const { values } = parseArgs({
   options: {
     network: { type: 'string', default: 'testnet' },
     only: { type: 'string' },
+    // Positions to compare on each protocol.
+    sample: { type: 'string', default: '20' },
     rpc: { type: 'string' },
     out: { type: 'string', default: 'verification' },
   },
@@ -56,6 +56,8 @@ const { only } = values;
 if (only !== undefined && only !== 'xoxno' && only !== 'blend') {
   throw new Error(`unknown protocol: ${only}`);
 }
+const sample = values.sample === 'all' ? Infinity : Number(values.sample);
+if (!(sample >= 1)) throw new Error(`not a number of positions: ${values.sample}`);
 const target = targets[values.network];
 const url = values.rpc ?? target.rpcUrl;
 const tries: number[] = [];
@@ -119,7 +121,7 @@ async function save<T extends Row>(
 async function compareXoxno(): Promise<Row[]> {
   const { controller } = target;
   const results = [];
-  for (const { id, group } of choose(await findXoxnoAccounts(rpc, controller), SAMPLE)) {
+  for (const { id, group } of choose(await findXoxnoAccounts(rpc, controller), sample)) {
     const result = await record(id, async (view) => {
       const account = await readXoxnoAccount(view, { controller, account: id });
       const health = healthFactor(account.position);
@@ -132,7 +134,7 @@ async function compareXoxno(): Promise<Row[]> {
 
 async function compareBlend(): Promise<BlendRow[]> {
   const results = [];
-  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, target), SAMPLE)) {
+  for (const { user, pool, group } of choose(await findBlendBorrowers(rpc, url, target), sample)) {
     const result = await record(user, async (view, ledger) => {
       const state = await readBlendState(view, ledger, pool, user);
       const account = toLendingAccount(state);

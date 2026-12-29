@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { createPosition, parseWad } from '@akkuea/safer-core';
 import type { Answer } from '@akkuea/safer-blend';
-import { judgeBlend, judgeXoxno, renderComparison, type BlendRow } from '../src/comparison.ts';
+import {
+  debts,
+  judgeBlend,
+  judgeXoxno,
+  renderComparison,
+  type BlendRow,
+} from '../src/comparison.ts';
 
 const row = (health: string, reported?: string) => ({
   group: 'spoke 1',
@@ -76,4 +82,16 @@ describe('the whole run', () => {
     expect(text).toContain('- no usable price for A');
     expect(text).toContain('| XLM | Reflector | 60 s | 3 | 300 s | 300 s | 600 s |');
   });
+});
+
+test('sums debts without saying whose they are', () => {
+  const owing = (amount: string) => {
+    const value = parseWad(amount);
+    const leg = { market: 'A', asset: 'A', amount: value, value, weighted: value };
+    const position = createPosition({ collateral: [], debt: [leg] });
+    const { account, ...rest } = row('1.5');
+    return { ...rest, account: { ...account, position } };
+  };
+  expect(debts([owing('10'), owing('970'), owing('20')])).toEqual(['$1000', '97.0%', '$20']);
+  expect(debts([])).toEqual(['$0', '0.0%', '$0']);
 });

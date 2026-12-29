@@ -91,6 +91,7 @@ const en = {
     compared: 'Compared with the contracts themselves',
     comparedMainnet: 'Mainnet loans that matched',
     comparedTestnet: 'Test network loans that matched',
+    comparedMainnetOn: 'every one we found on 29 December 2026',
     comparedOn: '25 and 28 December 2026',
     comparedText: 'A match on one day is evidence, not a guarantee. Protocols change their rules.',
     seeMethod: 'See the method',
@@ -345,7 +346,7 @@ const en = {
     accepted: 'The contract would take it',
     acceptedText: 'It has the loan and the wallet has the money.',
     short: 'That wallet does not have enough',
-    shortText: 'The contract would take it once the money is there.',
+    shortText: 'It cannot pay this amount yet.',
     wouldRefuse: 'The contract would refuse it',
     wouldRefuseText: (code: string) => `It answered with an error${code}.`,
     rehearsedAt: (ledger: string) =>

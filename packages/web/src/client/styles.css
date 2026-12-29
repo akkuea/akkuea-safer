@@ -1301,6 +1301,9 @@ safer-drawing .unsure .starts {
 }
 
 /* ---------- safety nets ---------- */
+.protocols > :only-child {
+  grid-column: 1 / -1;
+}
 .narrow {
   max-width: 44em;
 }

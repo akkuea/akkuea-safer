@@ -102,7 +102,7 @@ export function home(state: State): Html {
         <h2>${t.compared}</h2>
         <div class="column">
           ${figures([
-            [t.comparedMainnet, '32 / 32', t.comparedOn],
+            [t.comparedMainnet, '37 / 37', t.comparedMainnetOn],
             [t.comparedTestnet, '40 / 40', t.comparedOn],
           ])}
           <p class="soft">

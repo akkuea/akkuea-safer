@@ -1,5 +1,5 @@
 import type { Answer, LimitCheck } from '@akkuea/safer-blend';
-import { formatWad, type LendingAccount } from '@akkuea/safer-core';
+import { formatWad, total, WAD, type LendingAccount } from '@akkuea/safer-core';
 import type { LedgerInfo } from '@akkuea/safer-soroban';
 import type { PriceUpdates } from './price-updates.ts';
 
@@ -106,6 +106,19 @@ export function renderComparison(results: Results): { text: string; passed: bool
           ),
         ]
       : []),
+    '## What they owe',
+    'Together, so that nobody can tell whose a loan is.',
+    table(
+      ['Protocol', 'Loans', 'Debt', 'Largest', 'Half of them owe less than'],
+      (
+        [
+          ['XOXNO', results.xoxno],
+          ['Blend', results.blend],
+        ] as const
+      ).flatMap(([name, rows]) =>
+        rows && rows.length > 0 ? [[name, String(rows.length), ...debts(rows)]] : [],
+      ),
+    ),
     ...(skipped.length > 0
       ? [`## Skipped: ${skipped.length}`, skipped.map((reason) => `- ${reason}`).join('\n')]
       : []),
@@ -136,6 +149,19 @@ const tally = (rows: readonly { verdict: Verdict }[]) => {
   const count = (verdict: Verdict) => rows.filter((row) => row.verdict === verdict).length;
   return `${count('match')} match, ${count('mismatch')} differ, ${count('inconclusive')} inconclusive`;
 };
+
+/** The debt of all of them, the share of the largest, and the one in the middle. */
+export function debts(rows: readonly Row[]): string[] {
+  const owed = rows
+    .map(({ account }) => total(account.position.debt, 'value'))
+    .toSorted((a, b) => (a < b ? -1 : 1));
+  const all = owed.reduce((sum, debt) => sum + debt, 0n);
+  const largest = owed.at(-1) ?? 0n;
+  const middle = owed[Math.floor(owed.length / 2)] ?? 0n;
+  const share = all === 0n ? 0n : (largest * 100n * WAD) / all;
+  const usd = (value: bigint) => `$${formatWad(value, 0)}`;
+  return [usd(all), `${formatWad(share, 1)}%`, usd(middle)];
+}
 
 const priceAges = ({ ledger, account }: Row) =>
   account.prices.map(({ observedAt }) => `${ledger.closedAt - observedAt} s`).join(', ');

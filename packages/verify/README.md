@@ -4,12 +4,16 @@ Compares Safer's numbers with the contracts' own, on positions that somebody rea
 [The results](../../docs/verification.md) are in the documentation.
 
 ```bash
+bun run judge                                   # every claim of the README, in about 90 seconds
 bun run verify                                  # testnet
 bun run verify --network mainnet --only blend   # one protocol
+bun run verify --network mainnet --sample all   # every loan that it finds, and what they owe together
 bun run verify:web --network mainnet            # does the web app find them?
 bun run verify:rpc                              # how much do the public servers take?
 ```
 
+- **`judge` is for somebody in a hurry.** It prints PASS or FAIL for each claim, with a ledger or a transaction to
+  look up. On testnet it opens its own loans, with free test money and keys that it forgets.
 - **It picks the hard ones.** It looks at many positions, then compares those closest to liquidation
   and the most varied.
 - **XOXNO** publishes a health factor, so ours has to equal it in all 18 decimals.
@@ -22,5 +26,5 @@ The run fails when a number differs or when a protocol had nothing to compare. I
 network answered for each position that differs and for the most complex one that does not, which is
 where the fixtures of the tests come from.
 
-Mainnet takes about ten minutes, because it asks a public server and goes slowly. On GitHub it only
+Mainnet takes a few minutes, because it asks a public server and goes slowly. On GitHub it only
 runs by hand: Actions, verify, Run workflow.

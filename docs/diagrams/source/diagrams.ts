@@ -155,8 +155,8 @@ export const diagrams = {
       pen.box([800, 72], [120, 92], 'XOXNO', ['its controller', 'contract']);
       pen.box([800, 204], [120, 92], 'Blend v2.1', ['its Fixed pool', 'contract']);
       pen.box([800, 336], [120, 92], 'Oracles', ['the prices that', 'each one uses']);
-      pen.text(800, 474, 'Read only:', { size: 13, color: 'soft' });
-      pen.text(800, 493, 'nothing is signed', { size: 13, color: 'soft' });
+      pen.text(800, 474, 'Mainnet:', { size: 13, color: 'soft' });
+      pen.text(800, 493, 'it only reads', { size: 13, color: 'soft' });
 
       pen.arrow([
         [210, 118],
@@ -245,6 +245,86 @@ export const diagrams = {
     },
   },
 
+  net: {
+    title:
+      'How a safety net works. The borrower signs one repayment and keeps the loan, the money and the keys. Anyone can hold the signature and look at the loan. When health falls below the limit, they send it. Stellar checks it, and XOXNO or Blend takes the payment from the wallet of the borrower. Stellar refuses another amount, another loan, a second use, a late one and a cancelled one.',
+    size: [960, 520],
+    draw: (pen) => {
+      pen.area([24, 24], [280, 330], '1. The borrower, today');
+      pen.box(
+        [44, 72],
+        [240, 112],
+        'Signs one repayment',
+        ['of this debt, this much,', 'until this date'],
+        {
+          solid: true,
+        },
+      );
+      pen.box([44, 228], [240, 106], 'Keeps everything', [
+        'the loan stays where it is,',
+        'the money in the wallet, and',
+        'the key where it was',
+      ]);
+
+      pen.area([340, 24], [280, 330], '2. Anyone who watches');
+      pen.box([360, 72], [240, 112], 'Holds the signature', [
+        'no key and no permission:',
+        'a page, a friend or a computer',
+      ]);
+      pen.box([360, 228], [240, 106], 'Looks at the loan', [
+        'as long as health is above',
+        'the limit, nothing happens',
+      ]);
+
+      pen.area([656, 24], [280, 330], '3. When health falls below it');
+      pen.box([676, 72], [240, 112], 'Stellar checks it', [
+        'the signature has to fit the',
+        'payment, once and in time',
+      ]);
+      pen.box([676, 228], [240, 106], 'XOXNO or Blend', [
+        'takes the payment from the',
+        'wallet, and health goes up',
+      ]);
+
+      pen.arrow([
+        [286, 128],
+        [358, 128],
+      ]);
+      pen.arrow([
+        [480, 186],
+        [480, 226],
+      ]);
+      pen.arrow(
+        [
+          [602, 281],
+          [638, 281],
+          [638, 128],
+          [674, 128],
+        ],
+        { color: 'signal' },
+      );
+      pen.arrow([
+        [796, 186],
+        [796, 226],
+      ]);
+
+      pen.text(24, 396, 'Stellar refuses', { weight: 600, color: 'signal' });
+      const refused = [
+        ['Another amount', 'even one unit more'],
+        ['Another loan', 'or another contract'],
+        ['A second time', 'it pays once'],
+        ['Too late', 'after its date'],
+        ['Once cancelled', 'by its owner'],
+      ] as const;
+      refused.forEach(([name, why], index) => {
+        const x = 24 + index * 184;
+        pen.rect([x, 414], [176, 76], { stroke: 'signal' });
+        pen.text(x + 16, 448, name, { weight: 600 });
+        pen.text(x + 16, 468, why, { size: 13, color: 'soft' });
+      });
+    },
+  },
+
   proof: {
     title:
       'How Safer is checked. XOXNO publishes a health factor, and ours has to equal it in all 18 decimals. Blend publishes none, so we predict the most that somebody can borrow: the pool has to allow that amount and refuse one unit more.',
@@ -270,8 +350,8 @@ export const diagrams = {
         color: 'soft',
         anchor: 'middle',
       });
-      pen.text(246, 350, '40 of 40', { size: 26, weight: 600, anchor: 'middle', mono: true });
-      pen.text(246, 376, 'loans, half on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
+      pen.text(246, 350, '25 of 25', { size: 26, weight: 600, anchor: 'middle', mono: true });
+      pen.text(246, 376, 'loans on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
 
       pen.area([492, 24], [444, 382], 'Blend does not, so we ask it twice');
       pen.box(
@@ -293,19 +373,19 @@ export const diagrams = {
       pen.rect([732, 216], [180, 84], { stroke: 'signal' });
       pen.text(748, 254, '576.7177819', { weight: 600 });
       pen.text(748, 274, 'The pool refuses it', { size: 13, color: 'signal' });
-      pen.text(714, 350, '32 of 32', { size: 26, weight: 600, anchor: 'middle', mono: true });
-      pen.text(714, 376, 'loans, 12 on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
+      pen.text(714, 350, '12 of 12', { size: 26, weight: 600, anchor: 'middle', mono: true });
+      pen.text(714, 376, 'loans on mainnet', { size: 13, color: 'soft', anchor: 'middle' });
     },
   },
 
   packages: {
     title:
-      'The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend, and those use the exact math and the reader of contracts.',
+      'The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend and the package that signs on testnet. Those use the exact math and the reader of contracts.',
     size: [960, 372],
     draw: (pen) => {
       const levels = [
         ['What people use', 28],
-        ['One adapter for each protocol', 142],
+        ['What knows each protocol', 142],
         ['What both share', 256],
       ] as const;
       for (const [name, y] of levels) {
@@ -316,8 +396,9 @@ export const diagrams = {
       pen.box([264, 42], wide, 'web', ['pages and their server']);
       pen.box([488, 42], wide, 'cli', ['one command']);
       pen.box([712, 42], wide, 'verify', ['against the contracts']);
-      pen.box([264, 156], [312, 60], 'xoxno', ['accounts, rules, liquidations']);
-      pen.box([600, 156], [312, 60], 'blend', ['positions, rules, auctions']);
+      pen.box([264, 156], wide, 'xoxno', ['accounts, liquidations']);
+      pen.box([488, 156], wide, 'blend', ['positions, auctions']);
+      pen.box([712, 156], wide, 'actions', ['safety nets, on testnet']);
       pen.box([264, 270], [312, 60], 'core', ['exact risk math, no network'], { solid: true });
       pen.box([600, 270], [312, 60], 'soroban', ['reads contracts at one ledger'], { solid: true });
       for (const x of [420, 756]) {
