@@ -57,7 +57,7 @@ test('answers questions in one function', async () => {
   expect(refused.headers.get('cache-control')).toBe('no-store');
   expect((await ask('1'.repeat(100_000))).status).toBe(400);
   expect((await fetch(new URL('/api/loans', site))).status).toBe(405);
-  for (const path of ['/api/testnet/loans', '/api/act']) {
+  for (const path of ['/api/check', '/api/testnet/loans', '/api/act']) {
     const reply = await fetch(new URL(path, site), { method: 'POST', body: '{}' });
     expect([reply.status, await reply.text()]).toEqual([400, '{"error":"invalid"}']);
   }

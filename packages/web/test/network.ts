@@ -1,4 +1,10 @@
-import { encode, replay, type Recording, type Transport } from '@akkuea/safer-soroban';
+import {
+  ContractError,
+  encode,
+  replay,
+  type Recording,
+  type Transport,
+} from '@akkuea/safer-soroban';
 import { positionTokens } from '@akkuea/safer-xoxno';
 import { xdr } from '@stellar/stellar-sdk';
 import blend from '../../verify/test/fixtures/blend-mainnet.json';
@@ -61,6 +67,10 @@ export function recordedNetwork(): Transport & { calls: string[] } {
         recordings.map((recording) => replay(recording).simulate(call)),
       );
       const found = tries.find((result) => result.status === 'fulfilled');
+      const refusal = tries.find(
+        (result) => result.status === 'rejected' && result.reason instanceof ContractError,
+      );
+      if (refusal?.status === 'rejected') throw refusal.reason;
       if (!found) throw new Error(`not recorded: ${call.method} on ${call.contract}`);
       return { ledger: sequence, value: found.value.value };
     },

@@ -337,6 +337,32 @@ export const es: Messages = {
       'Safer solo lee. Esto lo haces en el protocolo, con tu propia billetera. Aquí no se cuentan las comisiones ni el saldo de tu billetera.',
   },
 
+  check: {
+    title: 'No tienes que creernos',
+    xoxno:
+      'Pregúntale al contrato de XOXNO la salud de este préstamo, y mírala junto a la nuestra.',
+    blend:
+      'Blend no publica la salud, pero rechaza todo lo que deje un préstamo por debajo de su límite. Así que decimos lo máximo que dejaría salir de este, y le preguntamos por eso y por una unidad más. No se firma ni se envía nada.',
+    ask: 'Preguntar al contrato',
+    again: 'Preguntar otra vez',
+    asking: 'Preguntando…',
+    contract: 'El contrato',
+    borrow: 'Pedir',
+    withdraw: 'Retirar',
+    allowed: 'Lo permite',
+    refused: 'Lo rechaza',
+    unclear: 'Otra regla lo frenó',
+    equal: 'Iguales en los 18 decimales.',
+    exact: 'Nuestro límite es exacto, hasta la última unidad.',
+    different: 'Son distintos. No confíes en nuestro número.',
+    inconclusive: 'La respuesta no dice nada sobre la salud.',
+    nothing: 'Este préstamo no deja nada que preguntarle al contrato.',
+    when: (ledger, seconds) =>
+      `Los dos son del ledger ${ledger}, y la respuesta tardó ${seconds} segundos.`,
+    failed: 'El contrato no respondió',
+    failedText: 'La red puede estar ocupada. Intenta de nuevo en unos segundos.',
+  },
+
   practice: {
     title: 'Abre un préstamo con dinero de prueba',
     lead: 'Un préstamo real en la red de pruebas de Stellar, en los contratos de XOXNO o de Blend. El dinero es gratis y no vale nada. Los contratos y las firmas son reales.',

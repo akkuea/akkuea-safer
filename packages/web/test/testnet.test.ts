@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parseWad } from '@akkuea/safer-core';
-import { ActError, ask, fetchLoans, LookupError } from '../src/client/api.ts';
+import { ActError, ask, checkLoan, fetchLoans, LookupError } from '../src/client/api.ts';
 import { exampleLookup } from '../src/client/example.ts';
 import { firstPlan } from '../src/client/risk.ts';
 import {
   isOver,
+  loanOf,
   openPractice,
   payNow,
   problemOf,
@@ -113,7 +114,8 @@ describe('the server', () => {
     expect(await fetchLoans('7')).toEqual(lookup);
     await fetchLoans('testnet/7');
     await ask({ do: 'look', net: 'x' });
-    expect(asked).toEqual(['/api/loans', '/api/testnet/loans', '/api/act']);
+    await checkLoan({ network: 'mainnet', loan: loanOf(onXoxno), owner: null });
+    expect(asked).toEqual(['/api/loans', '/api/testnet/loans', '/api/act', '/api/check']);
   });
 
   test('says what went wrong, in words that the page knows', async () => {
@@ -127,6 +129,8 @@ describe('the server', () => {
     expect(await failing()).toEqual({ why: 'unreachable' });
     const error: unknown = await fetchLoans('7').catch((e: unknown) => e);
     expect((error as LookupError).failure).toBe('unreachable');
+    const check = { network: 'mainnet', loan: loanOf(onXoxno), owner: null } as const;
+    expect(await checkLoan(check).catch(() => 'no')).toBe('no');
     globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
     expect(await failing()).toEqual({ why: 'unreachable' });
   });

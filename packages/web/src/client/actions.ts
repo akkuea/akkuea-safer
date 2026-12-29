@@ -78,6 +78,7 @@ export function visit(state: State, route: Route): State {
     route,
     trial: noTrial,
     work: null,
+    check: null,
     watched:
       route.page === 'net'
         ? { net: route.net, look: null, lookedAt: 0, busy: true, problem: null, copied: null }

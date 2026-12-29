@@ -2,6 +2,7 @@ import { createTestnet } from '@akkuea/safer-actions';
 import { connect, networks } from '@akkuea/safer-soroban';
 import { createApp, type Asset } from './app.ts';
 import type { Config } from './config.ts';
+import { createChecker } from './check.ts';
 import { createDesk } from './desk.ts';
 import { createReader } from './reader.ts';
 
@@ -26,6 +27,10 @@ export function createService(
   const testnet = createTestnet();
   return createApp({
     read: createReader(transport, network, { atOnce: readsAtOnce }),
+    check: createChecker({
+      testnet: testnet.reads,
+      mainnet: network === 'mainnet' ? transport : connect(networks.mainnet),
+    }),
     testnet: { read: createReader(testnet.reads, 'testnet'), act: createDesk(testnet) },
     assets,
     onError: (error) => {

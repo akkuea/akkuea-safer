@@ -20,7 +20,7 @@ import {
   type LoanId,
   type SafetyNet,
 } from '@akkuea/safer-actions';
-import { readBlendState, readBlendPool, toLendingAccount } from '@akkuea/safer-blend';
+import { checkLimit, readBlendState, readBlendPool, toLendingAccount } from '@akkuea/safer-blend';
 import { formatWad, healthFactor, parseWad, WAD } from '@akkuea/safer-core';
 import {
   anyLedger,
@@ -34,7 +34,6 @@ import {
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { Keypair } from '@stellar/stellar-sdk';
 import { judgeBlend } from './comparison.ts';
-import { checkLimit } from './limit.ts';
 
 const begin = performance.now();
 let failures = 0;

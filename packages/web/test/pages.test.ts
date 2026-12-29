@@ -7,6 +7,7 @@ import { EXAMPLE, parseRoute, type Route } from '../src/client/route.ts';
 import { calm, noTrial, type Reading, type State, type Watched } from '../src/client/state.ts';
 import type { KeptNet } from '../src/client/testnet.ts';
 import { page } from '../src/client/views/shell.ts';
+import type { Check } from '../src/shared/check.ts';
 import type { Lookup } from '../src/shared/loans.ts';
 import { NOBODY } from './network.ts';
 import { nets } from './practice.ts';
@@ -108,7 +109,39 @@ const practising = { what: 'practice', protocol: 'xoxno', done: [], signing: fal
 const done = [{ step: 'fund' }, { step: 'trust', hash: 'abc' }] as const;
 const no = { why: 'refused', said: 'Error(Contract, #10)' } as const;
 
+const blendCheck: Check = {
+  protocol: 'blend',
+  ledger: 66_237_390,
+  action: 'borrow',
+  asset: 'USDC',
+  decimals: 7,
+  limit: 576_7177818n,
+  atLimit: 'allowed',
+  pastLimit: 'refused',
+};
+const xoxnoCheck: Check = {
+  protocol: 'xoxno',
+  ledger: 7,
+  safer: 11n * 10n ** 17n,
+  contract: 11n * 10n ** 17n,
+};
+const checked = (check: Check) => hard('open', { check: { status: 'done', check, took: 1234 } });
+
 const everyPage: [string, State][] = [
+  ['asking a contract', hard('open', { check: { status: 'busy' } })],
+  [
+    'a contract that does not answer',
+    hard('open', { check: { status: 'failed', failure: 'busy' } }),
+  ],
+  ['equal to the contract', checked(xoxnoCheck)],
+  ['different from the contract', checked({ ...xoxnoCheck, contract: 1n })],
+  ['an exact limit', checked(blendCheck)],
+  [
+    'an unclear limit',
+    checked({ ...blendCheck, action: 'withdraw', atLimit: 'unclear', decimals: 0 }),
+  ],
+  ['nothing to ask a contract', checked({ protocol: 'none', ledger: 7 })],
+
   ['practice', stateAt({ page: 'practice' })],
   ['practice, starting', stateAt({ page: 'practice' }, { work: practising })],
   [
@@ -403,4 +436,12 @@ describe('on testnet', () => {
     const later = { ...watching({ look: nets.used }), nets: [{ ...kept, hash: 'abc' }] };
     expect(page(later).text).toContain('/testnet/tx/abc');
   });
+});
+
+test('a comparison shows every digit, and says so when it fails', () => {
+  expect(words(checked(xoxnoCheck))).toContain('Equal in all 18 decimals. Both from ledger 7');
+  expect(words(checked({ ...xoxnoCheck, contract: 1n }))).toContain('Do not rely on our number');
+  const exact = words(checked(blendCheck));
+  expect(exact).toContain('Borrow 576.7177818 USDC Allowed');
+  expect(exact).toContain('Borrow 576.7177819 USDC Refused');
 });

@@ -1,8 +1,9 @@
-import { StrKey } from '@stellar/stellar-sdk';
 import { parse, stringify } from '../shared/json.ts';
 import { parseQuery, queryText } from '../shared/query.ts';
 import type { ActFailure } from '../shared/testnet.ts';
-import { InvalidAsk, RefusedAsk, type Desk } from './desk.ts';
+import { InvalidAsk, isAddress } from './asks.ts';
+import type { Checker } from './check.ts';
+import { RefusedAsk, type Desk } from './desk.ts';
 import type { Reader } from './reader.ts';
 
 export interface Asset {
@@ -15,6 +16,8 @@ export interface AppOptions {
   readonly read: Reader;
   /** The loans of testnet, and everything that signs there. Without it, nothing signs. */
   readonly testnet?: { readonly read: Reader; readonly act: Desk };
+  /** Compares a loan with its contract when somebody asks to see it. */
+  readonly check?: Checker;
   /** The pages and what they load, by path. */
   readonly assets: ReadonlyMap<string, Asset>;
   /** Lookups to answer at once. The rest are told to come back. */
@@ -51,7 +54,8 @@ export const HEADERS = {
 const LOANS = '/api/loans';
 const TESTNET_LOANS = '/api/testnet/loans';
 const ACT = '/api/act';
-export const QUESTIONS: readonly string[] = [LOANS, TESTNET_LOANS, ACT];
+const CHECK = '/api/check';
+export const QUESTIONS: readonly string[] = [LOANS, CHECK, TESTNET_LOANS, ACT];
 
 const STATUS: Record<ActFailure, number> = {
   invalid: 400,
@@ -67,7 +71,16 @@ export const LONGEST_BODY = 32 * 1024;
 
 /** Answers requests for the pages, for the loans of an address, and for what to sign on testnet. */
 export function createApp(options: AppOptions): (request: Request) => Promise<Response> {
-  const { read, testnet, assets, most = 20, patience = 45_000, keep = 5_000, onError } = options;
+  const {
+    read,
+    check,
+    testnet,
+    assets,
+    most = 20,
+    patience = 45_000,
+    keep = 5_000,
+    onError,
+  } = options;
   let working = 0;
 
   /** Works for a visitor, unless too many others wait already. */
@@ -107,22 +120,23 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
     };
   };
 
-  const acting =
-    (act: Desk) =>
+  const doing =
+    (work: (ask: unknown) => Promise<unknown>) =>
     async (text: string): Promise<Response> => {
       const ask = text.length > LONGEST_BODY ? undefined : parseJson(text);
       if (ask === undefined) return fail('invalid');
       if (working >= most) return fail('busy');
-      return respond(start(() => act(ask).then(stringify)));
+      return respond(start(() => work(ask).then(stringify)));
     };
 
   // Whoever just paid wants to see it, so nobody gets an earlier answer on testnet.
   const questions = new Map([
     [LOANS, lookUps(read, keep)],
+    ...(check ? [[CHECK, doing(check)] as const] : []),
     ...(testnet
       ? ([
           [TESTNET_LOANS, lookUps(testnet.read, 0)],
-          [ACT, acting(testnet.act)],
+          [ACT, doing(testnet.act)],
         ] as const)
       : []),
   ]);
@@ -149,9 +163,6 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
     });
   };
 }
-
-const isAddress = (text: string) =>
-  StrKey.isValidEd25519PublicKey(text) || StrKey.isValidContract(text);
 
 const json = (body: string, status = 200) =>
   new Response(body, {

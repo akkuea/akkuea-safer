@@ -1412,3 +1412,9 @@ code {
     transition: none;
   }
 }
+.proof {
+  margin-bottom: 12px;
+}
+.proof .number {
+  font-size: 16px;
+}

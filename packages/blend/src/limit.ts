@@ -1,6 +1,7 @@
-import { toLendingAccount, type BlendState, type Reserve } from '@akkuea/safer-blend';
 import { mulDiv, total } from '@akkuea/safer-core';
 import { ContractError, encode, type View } from '@akkuea/safer-soroban';
+import { toLendingAccount } from './account.ts';
+import type { BlendState, Reserve } from './state.ts';
 
 /**
  * Blend does not publish a health factor, but it enforces one: after a borrow or a withdrawal the

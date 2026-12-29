@@ -1,5 +1,6 @@
 import type { Failure, Lookup } from '../shared/loans.ts';
 import type { ActFailure, AnswerTo, Ask } from '../shared/testnet.ts';
+import type { Check, CheckAsk } from '../shared/check.ts';
 import { parse, stringify } from '../shared/json.ts';
 import { splitSubject, type Subject } from './route.ts';
 
@@ -45,6 +46,13 @@ export async function fetchLoans(of: Subject): Promise<Lookup> {
   const { testnet, query } = splitSubject(of);
   const { ok, answer } = await post(testnet ? '/api/testnet/loans' : '/api/loans', query);
   if (ok) return answer as Lookup;
+  throw new LookupError(failureIn((answer as { error?: unknown } | null | undefined)?.error));
+}
+
+/** Asks the contract of a loan what it says, next to what we say. Throws a {@link LookupError}. */
+export async function checkLoan(what: CheckAsk): Promise<Check> {
+  const { ok, answer } = await post('/api/check', stringify(what));
+  if (ok) return answer as Check;
   throw new LookupError(failureIn((answer as { error?: unknown } | null | undefined)?.error));
 }
 

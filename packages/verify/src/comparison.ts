@@ -1,6 +1,6 @@
+import type { Answer, LimitCheck } from '@akkuea/safer-blend';
 import { formatWad, type LendingAccount } from '@akkuea/safer-core';
 import type { LedgerInfo } from '@akkuea/safer-soroban';
-import type { Answer, LimitCheck } from './limit.ts';
 import type { PriceUpdates } from './price-updates.ts';
 
 /** A position that was compared. The report numbers them and does not say whose they are. */

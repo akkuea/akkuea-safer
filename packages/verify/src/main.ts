@@ -11,7 +11,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readBlendState, toLendingAccount } from '@akkuea/safer-blend';
+import { checkLimit, readBlendState, toLendingAccount } from '@akkuea/safer-blend';
 import { healthFactor, PriceUnavailableError } from '@akkuea/safer-core';
 import {
   decode,
@@ -35,7 +35,6 @@ import {
   type Verdict,
 } from './comparison.ts';
 import { findBlendBorrowers, findXoxnoAccounts } from './discover.ts';
-import { checkLimit } from './limit.ts';
 import { targets } from './targets.ts';
 import { readPriceUpdates } from './price-updates.ts';
 

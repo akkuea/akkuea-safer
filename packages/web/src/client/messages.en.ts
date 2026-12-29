@@ -349,6 +349,31 @@ const en = {
       'Safer only reads. You do this in the protocol, with your own wallet. Fees and your wallet balance are not counted here.',
   },
 
+  check: {
+    title: 'Do not take our word for it',
+    xoxno: 'Ask the contract of XOXNO for the health of this loan, and see it next to ours.',
+    blend:
+      'Blend publishes no health, but it refuses anything that leaves a loan below its limit. So we say the most that it would let out of this one, and ask it about that and about one unit more. Nothing is signed or sent.',
+    ask: 'Ask the contract',
+    again: 'Ask again',
+    asking: 'Asking…',
+    contract: 'The contract',
+    borrow: 'Borrow',
+    withdraw: 'Withdraw',
+    allowed: 'Allowed',
+    refused: 'Refused',
+    unclear: 'Another rule stopped it',
+    equal: 'Equal in all 18 decimals.',
+    exact: 'Our limit is exact, to the last unit.',
+    different: 'They are different. Do not rely on our number.',
+    inconclusive: 'The answer says nothing about health.',
+    nothing: 'This loan leaves nothing to ask the contract about.',
+    when: (ledger: string, seconds: string) =>
+      `Both from ledger ${ledger}, asked in ${seconds} seconds.`,
+    failed: 'The contract did not answer',
+    failedText: 'The network may be busy. Try again in a few seconds.',
+  },
+
   practice: {
     title: 'Open a loan with test money',
     lead: 'A real loan on the test network of Stellar, in the contracts of XOXNO or Blend. The money is free and worth nothing. The contracts and the signatures are real.',

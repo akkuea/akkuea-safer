@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { pools, readBlendState, type BlendState, type Reserve } from '@akkuea/safer-blend';
 import { ContractError, replay, snapshot, type View } from '@akkuea/safer-soroban';
 import { checkLimit, isHealthy, limitOf, take } from '../src/limit.ts';
-import { NOBODY } from '../src/anonymize.ts';
-import mainnet from './fixtures/blend-mainnet.json';
-import testnet from './fixtures/blend-testnet.json';
+import { pools } from '../src/deployments.ts';
+import { readBlendState, type BlendState, type Reserve } from '../src/state.ts';
+import mainnet from '../../verify/test/fixtures/blend-mainnet.json';
+import testnet from '../../verify/test/fixtures/blend-testnet.json';
 
 const POOL = 'CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -115,7 +115,7 @@ describe('checkLimit', () => {
     'predicts to one unit where the pool stopped on $network',
     async ({ recording, pool, limit }) => {
       const { value } = await snapshot(replay(recording), async (view, ledger) =>
-        checkLimit(view, pool.pool, NOBODY, await readBlendState(view, ledger, pool, NOBODY)),
+        checkLimit(view, pool.pool, USER, await readBlendState(view, ledger, pool, USER)),
       );
       expect(value).toMatchObject({
         action: 'borrow',

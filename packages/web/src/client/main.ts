@@ -1,15 +1,16 @@
 import { stringify, parse } from '../shared/json.ts';
 import { act, input, openLoan, search, visit } from './actions.ts';
-import { ask, fetchLoans, LookupError } from './api.ts';
+import { ask, checkLoan, fetchLoans, LookupError } from './api.ts';
 import { DrawingElement } from './drawing-element.ts';
 import { exampleLookup } from './example.ts';
 import type { Language } from './messages.en.ts';
 import { morph } from './morph.ts';
 import { firstPlan } from './risk.ts';
-import { EXAMPLE, hrefOf, onTestnet, parseRoute, subjectOf } from './route.ts';
+import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from './route.ts';
 import { calm, nameOf, noTrial, type State } from './state.ts';
 import {
   isOver,
+  loanOf,
   openPractice,
   payNow,
   problemOf,
@@ -235,6 +236,29 @@ async function look(): Promise<void> {
   }
 }
 
+/** Asks the contract of the loan on screen, and says how long that took. */
+async function check(): Promise<void> {
+  const loan = openLoan(state);
+  const { reading, route } = state;
+  if (!loan || reading?.status !== 'ready') return;
+  const { query } = splitSubject(reading.of);
+  const begin = performance.now();
+  update({ ...state, check: { status: 'busy' } });
+  const checking = await checkLoan({
+    network: reading.lookup.network,
+    loan: loanOf(loan),
+    owner: /^\d+$/.test(query) ? null : query,
+  }).then(
+    (seen) => ({ status: 'done', check: seen, took: performance.now() - begin }) as const,
+    (error: unknown) =>
+      ({
+        status: 'failed',
+        failure: error instanceof LookupError ? error.failure : 'unreachable',
+      }) as const,
+  );
+  if (state.route === route) update({ ...state, check: checking });
+}
+
 async function copyNet(what: string): Promise<void> {
   const { watched } = state;
   if (!watched) return;
@@ -261,6 +285,7 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   pay: () => carryOut('pay'),
   'sign-net': () => carryOut('net'),
   look,
+  check,
   'copy-net': copyNet,
 };
 

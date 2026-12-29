@@ -25,6 +25,7 @@ import {
 import { hrefOf } from '../route.ts';
 import { canSign, nameOf, protocolOf, siteOf, type Shown, type State } from '../state.ts';
 import type { Work } from '../testnet.ts';
+import { checkPanel } from './check.ts';
 import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
 import { height, moveText, triggerPanel } from './overview.ts';
@@ -66,7 +67,8 @@ export function loanPage(shown: Shown, loan: ValuedLoan, state: State): Html {
       share: (WAD * BigInt(trial.move)) / 1000n,
       price: chosen ? priceAfter(loan, chosen, trial.move) : 0n,
     })}
-    ${triggerPanel(shown, [loan])} ${valuedHoldings(m, loan, shown.elapsed)}`;
+    ${triggerPanel(shown, [loan])} ${valuedHoldings(m, loan, shown.elapsed)}
+    ${!shown.isExample && checkPanel(m, loan, state.check)}`;
 }
 
 const ageNow = ({ elapsed }: Shown, loan: ValuedLoan, asset: string) =>

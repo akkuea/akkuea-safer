@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createPosition, parseWad } from '@akkuea/safer-core';
-import type { Answer } from '../src/limit.ts';
+import type { Answer } from '@akkuea/safer-blend';
 import { judgeBlend, judgeXoxno, renderComparison, type BlendRow } from '../src/comparison.ts';
 
 const row = (health: string, reported?: string) => ({

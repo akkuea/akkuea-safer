@@ -10,22 +10,17 @@ import {
   signNet,
   signTransaction,
   termsOf,
-  type LoanId,
   type Payment,
   type Testnet,
 } from '@akkuea/safer-actions';
 import { rescale } from '@akkuea/safer-core';
 import { anyLedger, decode, readTokenNames, shorten, type View } from '@akkuea/safer-soroban';
 import { StrKey } from '@stellar/stellar-sdk';
+import { invalid, object, readLoanId } from './asks.ts';
 import { loanIdOf, type Ask, type Answers } from '../shared/testnet.ts';
 
-/** Does what the pages ask for on testnet. Throws {@link InvalidAsk} or {@link RefusedAsk}. */
+/** Does what the pages ask for on testnet. Throws an `InvalidAsk` or a {@link RefusedAsk}. */
 export type Desk = (ask: unknown) => Promise<Answers[keyof Answers]>;
-
-/** Not a question that the pages would ask. */
-export class InvalidAsk extends Error {
-  override readonly name = 'InvalidAsk';
-}
 
 /** The network or the protocol said no, and this is what it said. */
 export class RefusedAsk extends Error {
@@ -191,24 +186,6 @@ function readAsk(asked: unknown): Ask {
   }
 }
 
-function readLoanId(value: unknown): LoanId {
-  const { protocol, account, pool } = object(value);
-  if (protocol === 'xoxno' && typeof account === 'string' && /^\d{1,10}$/.test(account)) {
-    return { protocol, account };
-  }
-  if (protocol === 'blend' && typeof pool === 'string' && StrKey.isValidContract(pool)) {
-    return { protocol, pool };
-  }
-  return invalid('loan');
-}
-
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const isBase64 = (value: unknown): value is string =>
   typeof value === 'string' && BASE64.test(value);
-
-const object = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-
-const invalid = (what: string): never => {
-  throw new InvalidAsk(what);
-};

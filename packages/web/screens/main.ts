@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { createApp } from '../src/server/app.ts';
 import { buildAssets } from '../src/server/assets.ts';
+import { createChecker } from '../src/server/check.ts';
 import { createReader, type Reader } from '../src/server/reader.ts';
 import { NOBODY, recordedNetwork } from '../test/network.ts';
 import { nets, practiceNetwork } from '../test/practice.ts';
@@ -33,7 +34,12 @@ const read: Reader = (query) => {
 const server = Bun.serve({
   port: 0,
   idleTimeout: 60,
-  fetch: createApp({ read, testnet: practiceNetwork(), assets: await buildAssets() }),
+  fetch: createApp({
+    read,
+    check: createChecker({ mainnet: recordedNetwork(), testnet: recordedNetwork() }),
+    testnet: practiceNetwork(),
+    assets: await buildAssets(),
+  }),
 });
 
 const blend = 'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
@@ -136,6 +142,18 @@ async function walk(page: Page) {
   await page.type('100');
   await check('typing is not interrupted', "document.querySelector('#amount').value === '100'");
   await check('the plan follows', says('1.10'));
+
+  for (const [name, loan] of [
+    ['xoxno', 'xoxno-0'],
+    ['blend', blend],
+  ] as const) {
+    await page.go(`#/at/${NOBODY}/${loan}`);
+    await page.until("document.querySelector('[data-action=check]')");
+    await page.click('[data-action="check"]');
+    await check(`${name} agrees`, "document.querySelector('.verdict')");
+    report('walk', await page.faults());
+    await Bun.write(`${OUT}/walk-check-${name}.jpg`, await page.picture());
+  }
 
   await page.go('#/practice');
   await page.click('[data-value="practice xoxno"]');

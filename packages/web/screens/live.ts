@@ -42,6 +42,9 @@ try {
       `document.querySelector('[data-action="sign-net"]') || document.querySelector('.notice.warning')`,
       120_000,
     );
+    await page.click('[data-action="check"]');
+    await page.until("document.querySelector('.verdict')", 60_000);
+    console.log(await page.evaluate("document.querySelector('.verdict').textContent"));
     await picture(`${protocol}-loan`);
     await page.click('[data-action="net-limit"][data-value="1250000000000000000"]');
     await page.click('[data-action="sign-net"]');

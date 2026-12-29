@@ -1,4 +1,5 @@
 import { parseWad } from '@akkuea/safer-core';
+import type { Check } from '../shared/check.ts';
 import type { Failure, Loan, Lookup } from '../shared/loans.ts';
 import type { NetLook } from '../shared/testnet.ts';
 import { en, type Language, type Messages } from './messages.en.ts';
@@ -36,6 +37,8 @@ export interface State {
   readonly trial: Trial;
   /** Change of each price in the scenario, in hundredths. */
   readonly scenario: Readonly<Record<string, number>>;
+  /** How comparing the loan on screen with its contract went. */
+  readonly check: Checking | null;
   /** Who signs on testnet. The key itself is never here. */
   readonly wallet: Pick<Signer, 'kind' | 'address'> | null;
   readonly work: Work | null;
@@ -47,14 +50,21 @@ export interface State {
   readonly watched: Watched | null;
 }
 
+export type Checking =
+  | { readonly status: 'busy' }
+  | { readonly status: 'failed'; readonly failure: Failure }
+  /** With how long it took, in milliseconds. */
+  | { readonly status: 'done'; readonly check: Check; readonly took: number };
+
 export interface Wish {
   readonly limit: bigint;
   readonly days: number;
 }
 export const firstWish: Wish = { limit: parseWad('1.10'), days: 7 };
 
-/** How everything about testnet starts. */
+/** How everything that asks for more than a lookup starts. */
 export const calm = {
+  check: null,
   wallet: null,
   work: null,
   wish: firstWish,

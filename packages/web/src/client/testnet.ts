@@ -1,3 +1,4 @@
+import type { LoanId } from '@akkuea/safer-actions';
 import type { ActFailure, Ask, AnswerTo, NetLook, Protocol } from '../shared/testnet.ts';
 import type { ValuedLoan } from '../shared/loans.ts';
 import { ActError, ask as askServer } from './api.ts';
@@ -96,7 +97,7 @@ export async function openPractice(
 }
 
 /** What the protocols call a loan, from what the page knows of it. */
-const loanOf = ({ source }: ValuedLoan) =>
+export const loanOf = ({ source }: ValuedLoan): LoanId =>
   source.protocol === 'xoxno'
     ? { protocol: source.protocol, account: source.account }
     : { protocol: source.protocol, pool: source.pool };
