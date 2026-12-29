@@ -26,3 +26,15 @@ export function readLoanId(value: unknown): LoanId {
   }
   return invalid('loan');
 }
+
+/** An amount as a wad. More than this is no amount of anything. */
+export const readAmount = (value: unknown): bigint =>
+  typeof value === 'bigint' && value > 0n && value < 10n ** 36n ? value : invalid('amount');
+
+export const readMarket = (value: unknown): string =>
+  typeof value === 'string' && /^(hub\d{1,9}:)?C[A-Z2-7]{55}$/.test(value)
+    ? value
+    : invalid('market');
+
+/** XOXNO writes a market as `hub1:C…`, and Blend as the asset alone. */
+export const assetOf = (market: string): string => market.replace(/^hub\d+:/, '');

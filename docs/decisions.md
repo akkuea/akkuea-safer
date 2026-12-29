@@ -136,6 +136,15 @@ stranger could send a repayment that the borrower had signed before:
 Sending either of them again was refused, because Stellar keeps the number of every signature that was
 used. A net that lasted 500,000 ledgers, about 29 days, was accepted, and one of 3,110,000 was not.
 
+Two more things had to be true, and we tried them on both protocols too:
+
+- **It can be cancelled.** Stellar takes a number once, whatever it signs. So the owner signs the number of
+  the net again, on a payment of nothing to themselves. After `7fd7216edae24dfdf590a0af844e442d2ef7094dc89bb9ab96b863a0336c29b7`
+  on XOXNO and `354726e603a45e9a87328910e35a84f31de64dbe77cbd62cdfce77f4c07d2a86` on Blend, the net was refused.
+- **It cannot pay too much.** With 100 XLM owed, a net for 150 closed the debt and the rest stayed with the
+  borrower: `861c700712730546c8a9d9733188f8d13a9c86eb224251e03c3a8e0aa8cfcd6e` and
+  `f6d64231c3ca9b5c38a756ace0c66ac94e717e0946a53b9000e6af34d22b1a85`.
+
 So the borrower keeps the loan, the money and the keys, and nobody has to trust a contract of ours.
 
 It costs what a contract could do. The health limit is not enforced on the network, the amount is fixed
@@ -143,8 +152,12 @@ when it is signed, and the money has to wait in the wallet. [Risks](risks.md) sa
 
 ## 13. Payments run on testnet only
 
-Reading is on mainnet, and everything that signs is on testnet. The package that builds payments has no
-way to reach mainnet: no address, no server and no setting for it.
+Reading is on mainnet, and everything that signs is on testnet. The code that signs and sends knows only
+testnet, and no setting changes that.
+
+On mainnet a payment can be rehearsed. We ask the network to simulate it on the contract that has the real
+loan, as if its owner had signed, and it throws the result away. So people can see today that it would work
+for them, without signing anything.
 
 A wrong number on a page costs trust. A wrong payment costs money, and nobody but its author has read this
 code yet. Before it reaches mainnet, a second person reviews it, as the [rules](../CONTRIBUTING.md) ask.

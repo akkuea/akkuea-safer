@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { parseWad } from '@akkuea/safer-core';
-import { ActError, ask, checkLoan, fetchLoans, LookupError } from '../src/client/api.ts';
+import { ActError, ask, checkLoan, fetchLoans, LookupError, rehearse } from '../src/client/api.ts';
 import { exampleLookup } from '../src/client/example.ts';
 import { firstPlan } from '../src/client/risk.ts';
 import {
+  cancelNet,
   isOver,
   loanOf,
   openPractice,
@@ -79,13 +80,16 @@ test('pays a plan now, and signs one for later', async () => {
   expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
   const wish = { limit: parseWad('1.25'), days: 14 };
   expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('sent');
-  expect(told).toBe(2);
+  expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
+  expect(told).toBe(3);
   const { market, amount } = plan;
   expect(asked).toMatchObject([
     { do: 'pay', kind: 'repay', loan: { protocol: 'xoxno', account: '127' }, market, amount },
     { do: 'send', signature: 'signed', owner: 'GABC' },
     { do: 'net', loan: { protocol: 'blend', pool: 'C' }, market, amount, days: 14 },
     { do: 'seal', signature: 'signed', limit: wish.limit },
+    { do: 'cancel', net: 'waiting' },
+    { do: 'drop', signature: 'signed' },
   ]);
 });
 
@@ -131,6 +135,8 @@ describe('the server', () => {
     expect((error as LookupError).failure).toBe('unreachable');
     const check = { network: 'mainnet', loan: loanOf(onXoxno), owner: null } as const;
     expect(await checkLoan(check).catch(() => 'no')).toBe('no');
+    const plan = { kind: 'repay', market: 'C', amount: 1n } as const;
+    expect(await rehearse({ ...check, ...plan }).catch(() => 'no')).toBe('no');
     globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
     expect(await failing()).toEqual({ why: 'unreachable' });
   });

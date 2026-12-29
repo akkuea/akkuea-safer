@@ -28,6 +28,10 @@ export type Ask =
       readonly owner: string;
       readonly signature: string | null;
     }
+  /** What to sign to make a safety net worthless. */
+  | { readonly do: 'cancel'; readonly net: string }
+  /** Sends that, signed. */
+  | { readonly do: 'drop'; readonly unsigned: UnsignedNet; readonly signature: string }
   /** Looks at the loan of a safety net, and sends the net if it is time. */
   | { readonly do: 'look'; readonly net: string };
 
@@ -76,6 +80,8 @@ export interface Answers {
   readonly net: UnsignedNet;
   readonly seal: { readonly net: string };
   readonly send: { readonly hash: string };
+  readonly cancel: UnsignedNet;
+  readonly drop: { readonly hash: string };
   readonly look: NetLook;
 }
 

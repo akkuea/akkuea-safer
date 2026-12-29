@@ -15,14 +15,15 @@ below your limit. Nobody can use it for anything else, but it has limits of its 
 1. **You can still be liquidated.** The price can fall faster than the oracle updates, or your limit can
    be too close. The network, the protocol or whoever watches the loan can be down.
 2. **Somebody has to watch.** A signature does nothing by itself. If nobody is looking when health falls,
-   nothing happens.
+   nothing happens. [Three ways to have somebody watch](watching.md).
 3. **The money must be in your wallet.** The net pays from there. If you spend it, or if your wallet falls
    below its minimum balance, the payment fails.
 4. **The limit is a promise and not a rule of the network.** Stellar checks what is paid, to whom, from
    whom and until when. It does not check your health. So whoever holds the net could send it early. The
    worst that it can do is to repay your own debt sooner than you wanted.
-5. **You cannot take it back for free.** A net stops working when it is used or when it expires. Before
-   that, you can move the money out of the wallet that pays.
+5. **Cancelling it takes a transaction.** A net stops working when it is used, when it expires, or when you
+   cancel it. To cancel, you sign the same number again on a payment of nothing, and that has to reach a
+   ledger before anybody sends the net. Deleting your copy cancels nothing.
 6. **Nobody pays you back.** Safer does not insure positions or refund losses.
 
 It stays on testnet until somebody other than its author has reviewed it.

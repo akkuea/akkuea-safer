@@ -341,6 +341,15 @@ const en = {
     before: 'Before',
     after: 'After',
     go: (protocol: string) => `Go to ${protocol}`,
+    rehearse: 'Rehearse it',
+    accepted: 'The contract would take it',
+    acceptedText: 'It has the loan and the wallet has the money.',
+    short: 'That wallet does not have enough',
+    shortText: 'The contract would take it once the money is there.',
+    wouldRefuse: 'The contract would refuse it',
+    wouldRefuseText: (code: string) => `It answered with an error${code}.`,
+    rehearsedAt: (ledger: string) =>
+      `We asked it at ledger ${ledger}, and nothing was signed or sent.`,
     repayNow: 'Repay now',
     addNow: 'Add it now',
     done: 'Paid',
@@ -422,8 +431,12 @@ const en = {
     sent: 'It repaid the loan',
     sentText: (paid: string, place: string) =>
       `Health was below the limit, so ${paid} went from the wallet of the borrower to ${place}. Safer sent it without having any key.`,
-    used: 'Already used',
+    used: 'Already used, or cancelled',
     usedText: 'Stellar takes each signature once, so nobody can send it again.',
+    cancel: 'Cancel it',
+    cancelled: 'Cancelled',
+    cancelledText:
+      'Its owner used up the number in the signature, so Stellar refuses it, whoever still has a copy.',
     expired: 'It expired',
     expiredText: 'Nobody can send it any more. Whoever owes can sign another one.',
     short: 'The wallet does not have enough',
@@ -449,6 +462,7 @@ const en = {
     promises: [
       ['Pay this debt', 'That amount, to that loan, from the wallet of the borrower. Once.'],
       ['Nothing else', 'It cannot take money out, borrow or change the loan.'],
+      ['Until you cancel it', 'Only you can, and then every copy is worthless.'],
       [
         'Send it early',
         'Stellar checks the payment and not your health, so the limit is a promise of whoever watches.',

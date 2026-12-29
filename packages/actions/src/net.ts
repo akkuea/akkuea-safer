@@ -1,6 +1,6 @@
 import { pools } from '@akkuea/safer-blend';
 import { formatWad, parseWad } from '@akkuea/safer-core';
-import type { ContractCall } from '@akkuea/safer-soroban';
+import { encode, type ContractCall } from '@akkuea/safer-soroban';
 import { controllers, marketId } from '@akkuea/safer-xoxno';
 import { Address, inspectAuthEntry, scValToNative, StrKey, xdr } from '@stellar/stellar-sdk';
 import { BLEND_REQUEST, type LoanId } from './payment.ts';
@@ -96,6 +96,29 @@ export function termsOf(entry: string): NetTerms {
     return refuse('it moves something other than the repayment');
   }
   return { ...paid, owner, expires: signatureExpirationLedger ?? 0, signed, call };
+}
+
+/** The contract of XLM on testnet. */
+export const LUMENS = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+
+/** A payment of nothing from somebody to themselves. */
+export const nothingFor = (owner: string): xdr.InvokeContractArgs =>
+  new xdr.InvokeContractArgs({
+    contractAddress: new Address(LUMENS).toScAddress(),
+    functionName: 'transfer',
+    args: [encode.address(owner), encode.address(owner), encode.i128(0n)],
+  });
+
+/** Whether an authorization does nothing but use up its number, which is how a net is cancelled. */
+export function isCancel(entry: string): boolean {
+  const { address, invocation } = inspect(entry);
+  const made = invocation.function;
+  return (
+    address !== null &&
+    made.type === 'sorobanAuthorizedFunctionTypeContractFn' &&
+    invocation.subInvocations.length === 0 &&
+    made.contractFn.toXdr('base64') === nothingFor(address).toXdr('base64')
+  );
 }
 
 function inspect(entry: string) {

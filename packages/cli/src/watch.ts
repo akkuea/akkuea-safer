@@ -14,12 +14,13 @@ const NOT_NOW: Partial<Record<Look['state'], string>> = {
 
 /**
  * Looks at a loan again and again, and sends its safety net when health falls below the limit. Returns
- * what happened in the end. A look that fails is not the end: the next one may work.
+ * what happened in the end. A look that fails is not the end: the next one may work. With `once` it looks
+ * a single time, for whoever has something else that repeats it.
  */
 export async function watch(
   testnet: Pick<Testnet, 'reads' | 'rehearse' | 'sendNet'>,
   text: string,
-  { every, say }: { every: number; say: (line: string) => void },
+  { every, say, once = false }: { every: number; say: (line: string) => void; once?: boolean },
 ): Promise<string> {
   const net = netFromText(text);
   const { loan, units, expires } = termsOf(net.entry);
@@ -40,8 +41,11 @@ export async function watch(
       const end = OVER[look.state];
       if (end !== undefined) return `${end}\n`;
       const problem = NOT_NOW[look.state];
-      say(`Health ${health}${problem === undefined ? '' : `, but ${problem}`}`);
+      const line = `Health ${health}${problem === undefined ? '' : `, but ${problem}`}`;
+      if (once) return `${line}\n`;
+      say(line);
     } catch (error) {
+      if (once) throw error;
       say(`Could not look: ${error instanceof Error ? error.message : String(error)}`);
     }
     await sleep(every);

@@ -93,6 +93,17 @@ test('leaves a net waiting, and sends it once health is below its limit', async 
   expect((await ask({ do: 'look', net: due })).state).toBe('used');
 });
 
+test('makes a net worthless when its owner asks', async () => {
+  const net = await signedNet('1.10');
+  const unsigned = await ask({ do: 'cancel', net });
+  const { hash } = await ask({ do: 'drop', unsigned, signature: sign(unsigned.payload) });
+  expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  expect((await ask({ do: 'look', net })).state).toBe('used');
+  const other = await ask({ do: 'net', days: 7, ...amount });
+  const wrong = desk({ do: 'drop', unsigned: other, signature: sign(other.payload) });
+  expect(await wrong.catch((error: unknown) => error)).toBeInstanceOf(RefusedAsk);
+});
+
 test('passes on what the network said when it refuses', async () => {
   fake.fails = 'at once';
   const { xdr, payload } = await ask({ do: 'pay', kind: 'repay', ...amount });

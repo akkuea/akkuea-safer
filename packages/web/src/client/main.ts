@@ -1,6 +1,7 @@
 import { stringify, parse } from '../shared/json.ts';
+import type { Lookup, ValuedLoan } from '../shared/loans.ts';
 import { act, input, openLoan, search, visit } from './actions.ts';
-import { ask, checkLoan, fetchLoans, LookupError } from './api.ts';
+import { ask, checkLoan, fetchLoans, LookupError, rehearse } from './api.ts';
 import { DrawingElement } from './drawing-element.ts';
 import { exampleLookup } from './example.ts';
 import type { Language } from './messages.en.ts';
@@ -9,6 +10,7 @@ import { firstPlan } from './risk.ts';
 import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from './route.ts';
 import { calm, nameOf, noTrial, type State } from './state.ts';
 import {
+  cancelNet,
   isOver,
   loanOf,
   openPractice,
@@ -241,14 +243,9 @@ async function check(): Promise<void> {
   const loan = openLoan(state);
   const { reading, route } = state;
   if (!loan || reading?.status !== 'ready') return;
-  const { query } = splitSubject(reading.of);
   const begin = performance.now();
   update({ ...state, check: { status: 'busy' } });
-  const checking = await checkLoan({
-    network: reading.lookup.network,
-    loan: loanOf(loan),
-    owner: /^\d+$/.test(query) ? null : query,
-  }).then(
+  const checking = await checkLoan(whichLoan(loan, reading)).then(
     (seen) => ({ status: 'done', check: seen, took: performance.now() - begin }) as const,
     (error: unknown) =>
       ({
@@ -258,6 +255,49 @@ async function check(): Promise<void> {
   );
   if (state.route === route) update({ ...state, check: checking });
 }
+
+/** Cancels the safety net on screen, which only its owner can. */
+async function cancel(): Promise<void> {
+  const { watched } = state;
+  if (!watched || !signer) return;
+  const { net } = watched;
+  const what = 'cancel';
+  update({ ...state, work: { what, signing: false } });
+  try {
+    const cancelled = await cancelNet(signer, net, () => {
+      update({ ...state, work: { what, signing: true } });
+    });
+    keep(state.nets.map((kept) => (kept.net === net ? { ...kept, cancelled } : kept)));
+    update({ ...state, work: null });
+    await look();
+  } catch (error) {
+    update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
+  }
+}
+
+/** Asks the contract what it would say to the plan on screen. */
+async function rehearsePlan(): Promise<void> {
+  const loan = openLoan(state);
+  const { reading, route, trial } = state;
+  const plan = loan && (trial.plan ?? firstPlan(loan.position));
+  if (!loan || !plan || reading?.status !== 'ready') return;
+  const { kind, market, amount } = plan;
+  update({ ...state, rehearsal: { status: 'busy' } });
+  const rehearsal = await rehearse({ ...whichLoan(loan, reading), kind, market, amount }).then(
+    (rehearsed) => ({ status: 'done', rehearsed }) as const,
+    () => ({ status: 'failed' }) as const,
+  );
+  if (state.route === route && state.trial === trial) update({ ...state, rehearsal });
+}
+
+const whichLoan = (loan: ValuedLoan, { of, lookup }: { of: string; lookup: Lookup }) => {
+  const { query } = splitSubject(of);
+  return {
+    network: lookup.network,
+    loan: loanOf(loan),
+    owner: /^\d+$/.test(query) ? null : query,
+  };
+};
 
 async function copyNet(what: string): Promise<void> {
   const { watched } = state;
@@ -286,6 +326,8 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   'sign-net': () => carryOut('net'),
   look,
   check,
+  cancel,
+  rehearse: rehearsePlan,
   'copy-net': copyNet,
 };
 

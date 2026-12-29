@@ -66,14 +66,21 @@ export function blendCall(
   };
 }
 
-/** The protocol's own call for a payment. */
-export async function callFor(view: View, payment: Payment): Promise<ContractCall> {
+/**
+ * The protocol's own call for a payment. On mainnet it is only good to ask what the contract would say,
+ * because nothing in this package signs or sends there.
+ */
+export async function callFor(
+  view: View,
+  payment: Payment,
+  network: keyof typeof controllers = 'testnet',
+): Promise<ContractCall> {
   const { kind, loan, owner, market, units } = payment;
   if (units <= 0n) throw new Error('nothing to pay');
   if (loan.protocol === 'blend') {
     return blendCall(loan.pool, owner, [{ type: BLEND_REQUEST[kind], asset: market, units }]);
   }
-  const controller = controllers.testnet;
+  const controller = controllers[network];
   const account = BigInt(loan.account);
   const [person, id] = [encode.address(owner), encode.u64(account)];
   const amounts = xoxnoAmounts(market, units);

@@ -27,7 +27,7 @@ export type Work =
       readonly problem?: Problem;
     }
   | {
-      readonly what: 'pay' | 'net';
+      readonly what: 'pay' | 'net' | 'cancel';
       readonly signing: boolean;
       readonly problem?: Problem;
       /** The transaction that paid. */
@@ -51,6 +51,8 @@ export interface KeptNet {
   readonly asset: string;
   /** The transaction that used it, if this browser saw it. */
   readonly hash?: string;
+  /** The transaction that cancelled it. */
+  readonly cancelled?: string;
 }
 
 export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;
@@ -131,6 +133,20 @@ export async function signAhead(
   const signature = await signer.authorization(unsigned);
   const { net } = await ask({ do: 'seal', unsigned, signature, limit });
   return net;
+}
+
+/** Makes a safety net worthless, for whoever has it. Returns the transaction. */
+export async function cancelNet(
+  signer: Signer,
+  net: string,
+  tell: () => void,
+  ask: Asker = askServer,
+): Promise<string> {
+  const unsigned = await ask({ do: 'cancel', net });
+  tell();
+  const signature = await signer.authorization(unsigned);
+  const { hash } = await ask({ do: 'drop', unsigned, signature });
+  return hash;
 }
 
 export const signerOf = (kind: Signer['kind']): Promise<Signer> =>

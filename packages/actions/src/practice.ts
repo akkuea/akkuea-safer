@@ -10,6 +10,7 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, positionTokens, readXoxnoAccountsOf } from '@akkuea/safer-xoxno';
 import { readLoan } from './loan.ts';
+import { LUMENS } from './net.ts';
 import { BLEND_REQUEST, blendCall, hubOf, xoxnoAmounts, type LoanId } from './payment.ts';
 
 /** The next thing to sign on the way to a practice loan, or the loan. */
@@ -19,18 +20,17 @@ export type PracticeStep =
   | { readonly step: 'supply' | 'borrow'; readonly call: ContractCall }
   | { readonly step: 'done'; readonly loan: LoanId };
 
-/** The XLM of testnet, and the dollars that each protocol lends there. They are worth nothing. */
-const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+/** The dollars that each protocol lends on testnet. They are worth nothing. */
 const PLACES = {
   xoxno: {
-    collateral: `hub1:${XLM}`,
+    collateral: `hub1:${LUMENS}`,
     debt: 'hub1:CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA',
     dollars: 'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
     /** What a borrowed dollar counts as, in thousandths. */
     weight: 1000n,
   },
   blend: {
-    collateral: XLM,
+    collateral: LUMENS,
     debt: 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU',
     dollars: 'USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56',
     weight: 1053n,
@@ -69,7 +69,7 @@ export async function nextPracticeStep(
       throw error;
     }
   };
-  if (!(await holds(XLM))) return { step: 'fund' };
+  if (!(await holds(LUMENS))) return { step: 'fund' };
   if ((await holds(protocol === 'xoxno' ? hubOf(debt).asset : debt)) === null) {
     return { step: 'trust', trust: dollars };
   }

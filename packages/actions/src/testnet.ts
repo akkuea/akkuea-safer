@@ -13,6 +13,7 @@ import {
   buildAuthorizationEntryPreimage,
   Contract,
   hash,
+  inspectAuthEntry,
   Keypair,
   Operation,
   rpc,
@@ -20,7 +21,7 @@ import {
   xdr,
   type Transaction,
 } from '@stellar/stellar-sdk';
-import { NetError, termsOf, type NetTerms } from './net.ts';
+import { isCancel, NetError, nothingFor, termsOf, type NetTerms } from './net.ts';
 
 /** Something to sign: in full, for a wallet that shows it, and the 32 bytes that a key signs. */
 export interface ToSign {
@@ -48,7 +49,7 @@ export interface Receipt {
 /** What would happen if somebody sent a safety net now. */
 export type Rehearsal =
   | 'works'
-  /** Somebody already sent it. */
+  /** Somebody already sent it, or its owner cancelled it. */
   | 'used'
   | 'expired'
   /** The owner's wallet does not hold what it promised to pay. */
@@ -174,6 +175,16 @@ export function createTestnet({
   // Transactions of one account go one after another.
   const inTurn = requestQueue({ atOnce: 1, attempts: 1 });
 
+  /** Sends an authorization of somebody else, and pays the fee. */
+  const sendFor = (entry: string): Promise<Receipt> =>
+    inTurn(async () => {
+      const key = await feePayer();
+      const source = await server.getAccount(key.publicKey());
+      const transaction = await complete(build(source, netOperation(entry)));
+      transaction.sign(key);
+      return send(transaction);
+    });
+
   return {
     reads,
 
@@ -214,14 +225,27 @@ export function createTestnet({
       if (!entry || others.length > 0) throw new NetError('it needs more than one signature');
       const text = entry.toXdr('base64');
       if (termsOf(text).owner !== owner) throw new NetError('it would be signed by somebody else');
-      const expires = simulated.latestLedger + ledgers;
-      const preimage = buildAuthorizationEntryPreimage(entry, expires, passphrase);
-      return {
-        entry: text,
+      return toBeSigned(entry, simulated.latestLedger + ledgers);
+    },
+
+    /**
+     * Prepares the way back. Stellar takes the number in a signature once, whatever it signs. So the
+     * owner signs the number of the safety net again, on a payment of nothing to themselves, and once
+     * that is in a ledger the net is worthless.
+     */
+    prepareCancel: (entry: string): UnsignedNet => {
+      const { owner, expires } = termsOf(entry);
+      const { credentials } = xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64');
+      const rootInvocation = new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+          nothingFor(owner),
+        ),
+        subInvocations: [],
+      });
+      return toBeSigned(
+        new xdr.SorobanAuthorizationEntry({ credentials, rootInvocation }),
         expires,
-        xdr: preimage.toXdr('base64'),
-        payload: toBase64(hash(preimage.toXdr())),
-      };
+      );
     },
 
     /** Whether a safety net would work if somebody sent it now. */
@@ -240,16 +264,26 @@ export function createTestnet({
     /** Sends a safety net, and pays the fee. */
     sendNet: async (entry: string): Promise<Receipt & { readonly terms: NetTerms }> => {
       const terms = termsOf(entry);
-      return inTurn(async () => {
-        const key = await feePayer();
-        const source = await server.getAccount(key.publicKey());
-        const transaction = await complete(build(source, netOperation(entry)));
-        transaction.sign(key);
-        return { ...(await send(transaction)), terms };
-      });
+      return { ...(await sendFor(entry)), terms };
+    },
+
+    /** Sends what {@link signNet} made of a cancellation, and pays the fee. */
+    sendCancel: async (entry: string): Promise<Receipt> => {
+      if (!isCancel(entry)) throw new NetError('this does not cancel a safety net');
+      return sendFor(entry);
     },
   };
 }
+
+const toBeSigned = (entry: xdr.SorobanAuthorizationEntry, expires: number): UnsignedNet => {
+  const preimage = buildAuthorizationEntryPreimage(entry, expires, passphrase);
+  return {
+    entry: entry.toXdr('base64'),
+    expires,
+    xdr: preimage.toXdr('base64'),
+    payload: toBase64(hash(preimage.toXdr())),
+  };
+};
 
 const toAsset = (name: string): Asset => {
   const [code = '', issuer] = name.split(':');
@@ -269,15 +303,16 @@ export function signTransaction(prepared: string, address: string, signature: st
   return transaction.toXdr();
 }
 
-/** Puts the owner's signature on a safety net. It has to be right, or this throws. */
+/** Puts the owner's signature on a safety net, or on its cancellation. A wrong one throws. */
 export async function signNet(
   { entry, expires }: Pick<UnsignedNet, 'entry' | 'expires'>,
   signature: string,
 ): Promise<string> {
-  const { owner } = termsOf(entry);
+  const authorization = xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64');
+  const { address } = inspectAuthEntry(authorization);
   const signed = await authorizeEntry(
-    xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64'),
-    () => Promise.resolve({ signature: fromBase64(signature), publicKey: owner }),
+    authorization,
+    () => Promise.resolve({ signature: fromBase64(signature), publicKey: address ?? '' }),
     expires,
     passphrase,
   );

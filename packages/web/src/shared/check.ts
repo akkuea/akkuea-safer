@@ -40,3 +40,19 @@ export function agrees(check: Check): boolean | null {
   if (atLimit === 'refused' || pastLimit === 'allowed') return false;
   return atLimit === 'allowed' && pastLimit === 'refused' ? true : null;
 }
+
+/** Asks what a contract would say to a payment, without a signature. */
+export interface RehearseAsk extends CheckAsk {
+  readonly kind: 'repay' | 'add';
+  readonly market: string;
+  /** As a wad, whatever the decimals of the token. */
+  readonly amount: bigint;
+}
+
+export interface Rehearsed {
+  /** `short` when the wallet of the owner does not hold what it would pay. */
+  readonly answer: 'accepted' | 'short' | 'refused';
+  readonly ledger: number;
+  /** The number of the error, when the contract gave one. */
+  readonly code: number | null;
+}

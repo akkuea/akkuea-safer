@@ -24,6 +24,9 @@ import { checkLimit, readBlendState, readBlendPool, toLendingAccount } from '@ak
 import { formatWad, healthFactor, parseWad, WAD } from '@akkuea/safer-core';
 import {
   anyLedger,
+  ContractError,
+  decode,
+  encode,
   connect,
   networks,
   RpcError,
@@ -31,7 +34,7 @@ import {
   withFallback,
   type Transport,
 } from '@akkuea/safer-soroban';
-import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
+import { controllers, positionTokens, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { Keypair } from '@stellar/stellar-sdk';
 import { judgeBlend } from './comparison.ts';
 
@@ -82,6 +85,49 @@ await claim('Our health factor equals the one of XOXNO, in all 18 decimals', asy
   }
   insist(seen.length === 5, `found only ${seen.length} loans`);
   return seen;
+});
+
+await claim('The contract on mainnet would take a repayment of a real loan', async () => {
+  const view = anyLedger(mainnet);
+  let tried = 0;
+  for await (const { account, value } of mainnetLoans(mainnet)) {
+    const [debt] = value.position.debt;
+    if (!debt) continue;
+    const owner = await view(
+      {
+        contract: positionTokens.mainnet,
+        method: 'owner_of',
+        args: [encode.u32(Number(account))],
+      },
+      decode.address,
+    );
+    const call = await callFor(
+      view,
+      {
+        kind: 'repay',
+        loan: { protocol: 'xoxno', account: account.toString() },
+        owner,
+        market: debt.market,
+        units: 100_000n,
+      },
+      'mainnet',
+    );
+    const ledger = await mainnet.simulate(call).then(
+      (seen) => seen.ledger,
+      (error: unknown) => {
+        // A wallet without that token cannot repay with it.
+        if (error instanceof ContractError) return null;
+        throw error;
+      },
+    );
+    if (ledger !== null) {
+      return [
+        `account ${account}, 0.01 of its debt, at ledger ${ledger}. A simulation: nothing sent`,
+      ];
+    }
+    insist(++tried < 15, 'no wallet of 15 loans holds what it owes');
+  }
+  throw new Error('no loan was read');
 });
 
 await claim('A loan is still read when the first server dies halfway', async () => {
@@ -213,6 +259,25 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
       ];
     },
   );
+
+  await claim('Its owner can cancel one, and then nobody can send it', async () => {
+    const { account } = await readLoan(testnet.reads, loan, owner);
+    const [debt] = account.position.debt;
+    insist(debt !== undefined, 'nothing is owed');
+    const payment = { kind: 'repay', loan, owner, market: debt.market, units: 10n ** 7n } as const;
+    const call = await callFor(anyLedger(testnet.reads), payment);
+    const unsigned = await testnet.prepareNet(owner, call, DAY);
+    const other = await signNet(unsigned, sign(borrower, unsigned.payload));
+    const before = await testnet.rehearse(other);
+    insist(before === 'works', `before, it ${before}`);
+    const cancel = testnet.prepareCancel(other);
+    const { hash } = await testnet.sendCancel(
+      await signNet(cancel, sign(borrower, cancel.payload)),
+    );
+    const after = await testnet.rehearse(other);
+    insist(after === 'used', `after, it is ${after}`);
+    return [explorer(hash)];
+  });
 
   await claim('Nobody can use it again', async () => {
     const again = await testnet.rehearse(entry);

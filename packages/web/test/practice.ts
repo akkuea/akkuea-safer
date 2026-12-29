@@ -42,6 +42,9 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
  */
 export function practiceNetwork(): { readonly read: Reader; readonly act: Desk } {
   const steps = new Map<string, number>();
+  let cancelled = false;
+  /** Whoever signed a net here. */
+  let owner = '';
   const toSign = { xdr: 'AAAA', payload: 'AAAA' };
 
   const read: Reader = (query) => {
@@ -69,13 +72,21 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
       case 'pay':
         return toSign;
       case 'net':
+        owner = ask.owner;
         return { ...toSign, entry: 'AAAA', expires: 1 };
       case 'seal':
         return { net: ask.limit > 1_200000000000000000n ? 'sent' : 'waiting' };
+      case 'cancel':
+        return { ...toSign, entry: 'AAAA', expires: 1 };
+      case 'drop':
+        cancelled = true;
+        return { hash: HASH };
       case 'send':
         return { hash: HASH };
       case 'look':
-        return nets[ask.net as NetLook['state']];
+        return cancelled && ask.net === 'waiting'
+          ? nets.used
+          : { ...nets[ask.net as NetLook['state']], ...(owner && { owner }) };
     }
   };
   return { read, act };

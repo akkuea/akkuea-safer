@@ -12,11 +12,12 @@ import {
   termsOf,
   type Payment,
   type Testnet,
+  type UnsignedNet,
 } from '@akkuea/safer-actions';
 import { rescale } from '@akkuea/safer-core';
 import { anyLedger, decode, readTokenNames, shorten, type View } from '@akkuea/safer-soroban';
 import { StrKey } from '@stellar/stellar-sdk';
-import { invalid, object, readLoanId } from './asks.ts';
+import { assetOf, invalid, object, readAmount, readLoanId, readMarket } from './asks.ts';
 import { loanIdOf, type Ask, type Answers } from '../shared/testnet.ts';
 
 /** Does what the pages ask for on testnet. Throws an `InvalidAsk` or a {@link RefusedAsk}. */
@@ -66,6 +67,12 @@ export function createDesk(testnet: Testnet): Desk {
         const entry = await signNet(ask.unsigned, ask.signature);
         return { net: netToText({ limit: ask.limit, entry }) };
       }
+      case 'cancel':
+        return testnet.prepareCancel(netFromText(ask.net).entry);
+      case 'drop': {
+        const { hash } = await testnet.sendCancel(await signNet(ask.unsigned, ask.signature));
+        return { hash };
+      }
       case 'send': {
         const { xdr, owner, signature } = ask;
         const signed = signature === null ? xdr : signTransaction(xdr, owner, signature);
@@ -110,9 +117,6 @@ export function createDesk(testnet: Testnet): Desk {
   };
 }
 
-/** XOXNO writes a market as `hub1:C…`, and Blend as the asset alone. */
-const assetOf = (market: string) => market.replace(/^hub\d+:/, '');
-
 const decimalsOf = (view: View, asset: string) =>
   view({ contract: asset, method: 'decimals' }, decode.u32);
 
@@ -123,10 +127,6 @@ function readAsk(asked: unknown): Ask {
     const value = said[name];
     return typeof value === 'string' && pattern.test(value) ? value : invalid(name);
   };
-  const amountOf = (name: string): bigint => {
-    const value = said[name];
-    return typeof value === 'bigint' && value > 0n && value < 10n ** 36n ? value : invalid(name);
-  };
   const owner = () => {
     const value = text('owner', /^G[A-Z2-7]{55}$/);
     return StrKey.isValidEd25519PublicKey(value) ? value : invalid('owner');
@@ -134,8 +134,8 @@ function readAsk(asked: unknown): Ask {
   const amount = () => ({
     loan: readLoanId(said['loan']),
     owner: owner(),
-    market: text('market', /^(hub\d{1,9}:)?C[A-Z2-7]{55}$/),
-    amount: amountOf('amount'),
+    market: readMarket(said['market']),
+    amount: readAmount(said['amount']),
   });
 
   switch (said['do']) {
@@ -154,24 +154,21 @@ function readAsk(asked: unknown): Ask {
       }
       return { do: 'net', days, ...amount() };
     }
-    case 'seal': {
-      const { entry, expires, xdr, payload } = object(said['unsigned']);
-      if (
-        !isBase64(entry) ||
-        !isBase64(xdr) ||
-        !isBase64(payload) ||
-        typeof expires !== 'number' ||
-        !Number.isInteger(expires)
-      ) {
-        return invalid('unsigned');
-      }
+    case 'seal':
       return {
         do: 'seal',
-        unsigned: { entry, expires, xdr, payload },
+        unsigned: readUnsigned(said['unsigned']),
         signature: text('signature', BASE64),
-        limit: amountOf('limit'),
+        limit: readAmount(said['limit']),
       };
-    }
+    case 'cancel':
+      return { do: 'cancel', net: text('net', NET) };
+    case 'drop':
+      return {
+        do: 'drop',
+        unsigned: readUnsigned(said['unsigned']),
+        signature: text('signature', BASE64),
+      };
     case 'send':
       return {
         do: 'send',
@@ -180,12 +177,20 @@ function readAsk(asked: unknown): Ask {
         signature: said['signature'] === null ? null : text('signature', BASE64),
       };
     case 'look':
-      return { do: 'look', net: text('net', /^[\w.=-]+$/) };
+      return { do: 'look', net: text('net', NET) };
     default:
       return invalid('do');
   }
 }
 
+function readUnsigned(value: unknown): UnsignedNet {
+  const { entry, expires, xdr, payload } = object(value);
+  return isBase64(entry) && isBase64(xdr) && isBase64(payload) && Number.isInteger(expires)
+    ? { entry, expires: Number(expires), xdr, payload }
+    : invalid('unsigned');
+}
+
+const NET = /^[\w.=-]+$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const isBase64 = (value: unknown): value is string =>
   typeof value === 'string' && BASE64.test(value);

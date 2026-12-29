@@ -329,6 +329,15 @@ export const es: Messages = {
     before: 'Antes',
     after: 'Después',
     go: (protocol) => `Ir a ${protocol}`,
+    rehearse: 'Ensayarlo',
+    accepted: 'El contrato lo aceptaría',
+    acceptedText: 'El préstamo existe y la billetera tiene el dinero.',
+    short: 'Esa billetera no tiene suficiente',
+    shortText: 'El contrato lo aceptaría cuando el dinero esté ahí.',
+    wouldRefuse: 'El contrato lo rechazaría',
+    wouldRefuseText: (code) => `Respondió con un error${code}.`,
+    rehearsedAt: (ledger) =>
+      `Le preguntamos en el ledger ${ledger}, y no se firmó ni se envió nada.`,
     repayNow: 'Pagar ahora',
     addNow: 'Agregarla ahora',
     done: 'Pagado',
@@ -411,8 +420,12 @@ export const es: Messages = {
     sent: 'Pagó el préstamo',
     sentText: (paid, place) =>
       `La salud estaba debajo del límite, así que ${paid} pasaron de la billetera de quien debe a ${place}. Safer lo envió sin tener ninguna llave.`,
-    used: 'Ya se usó',
+    used: 'Ya se usó, o se canceló',
     usedText: 'Stellar acepta cada firma una sola vez, así que nadie puede enviarla de nuevo.',
+    cancel: 'Cancelarla',
+    cancelled: 'Cancelada',
+    cancelledText:
+      'Quien la firmó gastó el número de la firma, así que Stellar la rechaza, tenga quien tenga una copia.',
     expired: 'Venció',
     expiredText: 'Ya nadie puede enviarla. Quien debe puede firmar otra.',
     short: 'La billetera no tiene suficiente',
@@ -440,6 +453,7 @@ export const es: Messages = {
         'Esa cantidad, a ese préstamo, desde la billetera de quien debe. Una vez.',
       ],
       ['Nada más', 'No puede sacar dinero, pedir prestado ni cambiar el préstamo.'],
+      ['Hasta que la canceles', 'Solo tú puedes, y entonces ninguna copia sirve.'],
       [
         'Enviarla antes',
         'Stellar revisa el pago y no tu salud, así que el límite es una promesa de quien vigila.',

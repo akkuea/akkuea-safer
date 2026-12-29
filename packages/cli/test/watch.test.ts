@@ -67,3 +67,12 @@ test('does not take something else for a safety net', async () => {
     'not a safety net',
   );
 });
+
+test('looks a single time when something else repeats it', async () => {
+  const reads = network({ owes: true });
+  const text = netToText({ limit: parseWad('1.1'), entry });
+  const look = (rehearse: Testnet['rehearse']) =>
+    watch({ reads, rehearse } as Testnet, text, { every: 1, once: true, say: () => undefined });
+  expect(await look(() => Promise.resolve('works'))).toBe('Health 1.1203\n');
+  expect(await look(() => Promise.reject(new Error('down'))).catch(String)).toContain('down');
+});

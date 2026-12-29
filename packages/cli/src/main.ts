@@ -28,6 +28,7 @@ Options
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
   --every <seconds>  how often to look at a loan, 15 by default
+  --once             look a single time, for something else to repeat
 `;
 
 class UsageError extends Error {}
@@ -73,6 +74,7 @@ async function run(argv: string[]): Promise<string> {
       rpc: { type: 'string' },
       target: { type: 'string', default: '1.5' },
       every: { type: 'string', default: '15' },
+      once: { type: 'boolean', default: false },
     },
   });
   if (values.help) return usage;
@@ -87,6 +89,7 @@ async function run(argv: string[]): Promise<string> {
     if (!(every >= 1)) throw new UsageError(`not a number of seconds: ${values.every}`);
     return watch(createTestnet(), positionals[1] ?? '', {
       every: every * 1000,
+      once: values.once,
       say: (line) => process.stdout.write(`${line}\n`),
     });
   }

@@ -1,7 +1,7 @@
 import { mulDiv, WAD } from '@akkuea/safer-core';
 import type { NetLook } from '../../shared/testnet.ts';
 import { amount, health } from '../format.ts';
-import { html, type Html } from '../html.ts';
+import { html, trusted, type Html } from '../html.ts';
 import { hrefOf, onTestnet } from '../route.ts';
 import { messagesOf, type State } from '../state.ts';
 import { isOver } from '../testnet.ts';
@@ -13,7 +13,8 @@ import { problemNotice, transaction } from './practice.ts';
 export function netPage(state: State): Html {
   const m = messagesOf(state);
   const t = m.net;
-  const { watched, nets, now } = state;
+  const { watched, nets, now, wallet, work } = state;
+  const cancelling = work?.what === 'cancel' ? work : null;
   const look = watched?.look ?? null;
   const problem = watched?.problem ?? null;
   if (!watched || !look) {
@@ -23,14 +24,16 @@ export function netPage(state: State): Html {
     </div>`;
   }
 
-  const hash = look.hash ?? nets.find(({ net }) => net === watched.net)?.hash;
+  const kept = nets.find(({ net }) => net === watched.net);
+  const cancelled = look.state === 'used' ? kept?.cancelled : undefined;
+  const hash = look.hash ?? cancelled ?? kept?.hash;
   const paid = `${amount(look.amount, 2)} ${look.asset}`;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
   const [title, text] = {
     waiting: [t.waiting, t.waitingText(health(look.limit), paid, place)],
     sent: [t.sent, t.sentText(paid, place)],
-    used: [t.used, t.usedText],
+    used: cancelled === undefined ? [t.used, t.usedText] : [t.cancelled, t.cancelledText],
     expired: [t.expired, t.expiredText],
     short: [t.short, t.shortText(paid)],
     refused: [t.refused, t.refusedText],
@@ -72,6 +75,18 @@ export function netPage(state: State): Html {
           ${icon('again')} ${t.lookNow}
         </button>`
       }
+      ${
+        !isOver(look) &&
+        wallet?.address === look.owner &&
+        html`<button
+          type="button"
+          class="button"
+          data-action="cancel"
+          ${cancelling && !cancelling.problem && trusted('disabled')}
+        >
+          ${cancelling && !cancelling.problem ? m.practice.working : t.cancel}
+        </button>`
+      }
     </div>
     <p class="small soft" role="status">
       ${
@@ -83,6 +98,7 @@ export function netPage(state: State): Html {
       }
     </p>
     ${problem && problemNotice(m, problem)}
+    ${cancelling?.problem && problemNotice(m, cancelling.problem)}
     <div class="protocols">
       ${panel(t.can, null, reasons(t.promises))}
       ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place)))}

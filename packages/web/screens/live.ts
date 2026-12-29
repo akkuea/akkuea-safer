@@ -52,6 +52,38 @@ try {
     await picture(`${protocol}-net`);
     console.log(`${protocol}: ${Math.round((performance.now() - begin) / 1000)} s`, await links());
   }
+
+  // A net that waits, and that its owner takes back.
+  await page.evaluate('history.back()');
+  await page.until(`document.querySelector('[data-action="sign-net"]')`, 60_000);
+  await page.click('[data-action="net-limit"][data-value="1050000000000000000"]');
+  await page.click('[data-action="sign-net"]');
+  await page.until(says('Waiting, and watching'), 60_000);
+  await picture('waiting');
+  await page.click('[data-action="cancel"]');
+  await page.until(says('Its owner used up the number'), 60_000);
+  await picture('cancelled');
+  console.log('cancelled', await links());
+
+  // A real loan on mainnet, whose contract is asked and nothing more.
+  await page.go('#/at/1/xoxno-1');
+  await page.until("!document.querySelector('.skeleton')", 60_000);
+  for (let account = 2; account < 40; account++) {
+    if (
+      await page.evaluate(
+        "Boolean(document.querySelector('[data-action=rehearse]:not([disabled])'))",
+      )
+    )
+      break;
+    await page.go(`#/at/${account}/xoxno-${account}`);
+    await page.until("!document.querySelector('.skeleton')", 60_000);
+  }
+  await page.click('[data-action="rehearse"]');
+  await page.until(says('nothing was signed or sent'), 60_000);
+  await page.click('[data-action="check"]');
+  await page.until("document.querySelector('.verdict')", 60_000);
+  await picture('mainnet');
+  console.log('mainnet', await page.evaluate("document.querySelector('.verdict').textContent"));
 } catch (error) {
   await picture('stopped');
   console.error(error, await page.evaluate('document.body.innerText'));

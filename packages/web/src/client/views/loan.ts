@@ -23,7 +23,15 @@ import {
   type Trigger,
 } from '../risk.ts';
 import { hrefOf } from '../route.ts';
-import { canSign, nameOf, protocolOf, siteOf, type Shown, type State } from '../state.ts';
+import {
+  canSign,
+  nameOf,
+  protocolOf,
+  siteOf,
+  type Rehearsal,
+  type Shown,
+  type State,
+} from '../state.ts';
 import type { Work } from '../testnet.ts';
 import { checkPanel } from './check.ts';
 import { costPanel } from './cost.ts';
@@ -254,7 +262,7 @@ function planPanel(
   loan: ValuedLoan,
   chosen: Trigger | undefined,
   plan: Plan,
-  { wallet, work }: State,
+  { wallet, work, rehearsal }: State,
 ): Html {
   const { m } = shown;
   const t = m.plan;
@@ -343,8 +351,20 @@ function planPanel(
         ${levelOf(loan) === 'unsure' && html`<p class="small">${t.oldPrice}</p>`}
       </div>
       ${
-        site !== null &&
-        html`<div class="buttons">${outLink(site, t.go(protocolOf(loan)), 'button main')}</div>`
+        !shown.isExample &&
+        !canSign(shown, wallet) &&
+        html`<div class="buttons">
+            ${site !== null && outLink(site, t.go(protocolOf(loan)), 'button main')}
+            <button
+              type="button"
+              class="button"
+              data-action="rehearse"
+              ${(rehearsal?.status === 'busy' || plan.amount === 0n) && trusted('disabled')}
+            >
+              ${rehearsal?.status === 'busy' ? m.check.asking : t.rehearse}
+            </button>
+          </div>
+          <div aria-live="polite">${rehearsal && rehearsed(m, rehearsal)}</div>`
       }
       ${
         canSign(shown, wallet) &&
@@ -367,8 +387,27 @@ function planPanel(
 const isBusy = (work: Work | null) =>
   work !== null && work.what !== 'practice' && !work.problem && work.hash === undefined;
 
+/** What the contract said to a payment that nobody signed. */
+function rehearsed({ plan: t, check }: Messages, rehearsal: Rehearsal): Html {
+  if (rehearsal.status !== 'done') {
+    if (rehearsal.status === 'busy') return html``;
+    return notice(check.failed, check.failedText, 'warning');
+  }
+  const { answer, ledger, code } = rehearsal.rehearsed;
+  const [title = '', text = ''] = {
+    accepted: [t.accepted, t.acceptedText],
+    short: [t.short, t.shortText],
+    refused: [t.wouldRefuse, t.wouldRefuseText(code === null ? '' : ` (${code})`)],
+  }[answer];
+  return notice(
+    title,
+    `${text} ${t.rehearsedAt(String(ledger))}`,
+    answer === 'accepted' ? 'info' : 'warning',
+  );
+}
+
 /** How a payment or a signature is going. */
-function outcomeOf(m: Messages, work: Extract<Work, { what: 'pay' | 'net' }>): Html {
+function outcomeOf(m: Messages, work: Exclude<Work, { what: 'practice' }>): Html {
   if (work.problem) return problemNotice(m, work.problem);
   if (work.hash !== undefined) {
     return notice(m.plan.done, outLink(transaction(work.hash), m.net.seeTransaction, ''));
@@ -450,7 +489,9 @@ function netPanel(
             html`<li>
               <a class="loan-link" href="${hrefOf({ page: 'net', net: kept.net })}"
                 >${t.keptLine(health(kept.limit), `${amount(kept.amount, 2)} ${kept.asset}`)}</a
-              ><span class="small soft">${kept.hash === undefined ? t.kept : t.keptUsed}</span>
+              ><span class="small soft"
+                >${kept.cancelled !== undefined ? t.cancelled : kept.hash === undefined ? t.kept : t.keptUsed}</span
+              >
             </li>`,
         )}
       </ul>`

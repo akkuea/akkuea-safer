@@ -2,7 +2,7 @@ import { parse, stringify } from '../shared/json.ts';
 import { parseQuery, queryText } from '../shared/query.ts';
 import type { ActFailure } from '../shared/testnet.ts';
 import { InvalidAsk, isAddress } from './asks.ts';
-import type { Checker } from './check.ts';
+import type { Checker, Rehearser } from './check.ts';
 import { RefusedAsk, type Desk } from './desk.ts';
 import type { Reader } from './reader.ts';
 
@@ -18,6 +18,8 @@ export interface AppOptions {
   readonly testnet?: { readonly read: Reader; readonly act: Desk };
   /** Compares a loan with its contract when somebody asks to see it. */
   readonly check?: Checker;
+  /** Asks a contract what it would say to a payment, without a signature. */
+  readonly rehearse?: Rehearser;
   /** The pages and what they load, by path. */
   readonly assets: ReadonlyMap<string, Asset>;
   /** Lookups to answer at once. The rest are told to come back. */
@@ -55,7 +57,8 @@ const LOANS = '/api/loans';
 const TESTNET_LOANS = '/api/testnet/loans';
 const ACT = '/api/act';
 const CHECK = '/api/check';
-export const QUESTIONS: readonly string[] = [LOANS, CHECK, TESTNET_LOANS, ACT];
+const REHEARSE = '/api/rehearse';
+export const QUESTIONS: readonly string[] = [LOANS, CHECK, REHEARSE, TESTNET_LOANS, ACT];
 
 const STATUS: Record<ActFailure, number> = {
   invalid: 400,
@@ -74,6 +77,7 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
   const {
     read,
     check,
+    rehearse,
     testnet,
     assets,
     most = 20,
@@ -133,6 +137,7 @@ export function createApp(options: AppOptions): (request: Request) => Promise<Re
   const questions = new Map([
     [LOANS, lookUps(read, keep)],
     ...(check ? [[CHECK, doing(check)] as const] : []),
+    ...(rehearse ? [[REHEARSE, doing(rehearse)] as const] : []),
     ...(testnet
       ? ([
           [TESTNET_LOANS, lookUps(testnet.read, 0)],

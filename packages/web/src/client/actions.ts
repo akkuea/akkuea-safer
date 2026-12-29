@@ -79,6 +79,7 @@ export function visit(state: State, route: Route): State {
     trial: noTrial,
     work: null,
     check: null,
+    rehearsal: null,
     watched:
       route.page === 'net'
         ? { net: route.net, look: null, lookedAt: 0, busy: true, problem: null, copied: null }
@@ -99,7 +100,8 @@ function withTrial(state: State, change: (loan: ValuedLoan, plan: Plan) => Parti
   const loan = openLoan(state);
   const plan = state.trial.plan ?? (loan && firstPlan(loan.position));
   if (!loan || !plan) return state;
-  return { ...state, trial: { ...state.trial, ...change(loan, plan) } };
+  // What the contract said was about the plan before.
+  return { ...state, rehearsal: null, trial: { ...state.trial, ...change(loan, plan) } };
 }
 
 function replan({ position }: ValuedLoan, plan: Plan, action: string, value: string): Plan {

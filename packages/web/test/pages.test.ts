@@ -128,6 +128,17 @@ const xoxnoCheck: Check = {
 const checked = (check: Check) => hard('open', { check: { status: 'done', check, took: 1234 } });
 
 const everyPage: [string, State][] = [
+  ['rehearsing', hard('open', { rehearsal: { status: 'busy' } })],
+  ['rehearsing without an answer', hard('open', { rehearsal: { status: 'failed' } })],
+  ...(['accepted', 'short', 'refused'] as const).map((answer): [string, State] => [
+    `rehearsed: ${answer}`,
+    hard('open', {
+      rehearsal: {
+        status: 'done',
+        rehearsed: { answer, ledger: 7, code: answer === 'refused' ? 1205 : null },
+      },
+    }),
+  ]),
   ['asking a contract', hard('open', { check: { status: 'busy' } })],
   [
     'a contract that does not answer',
@@ -166,6 +177,18 @@ const everyPage: [string, State][] = [
     `net ${name}`,
     watching({ look }),
   ]),
+  [
+    'net, cancelling',
+    { ...watching({ look: nets.waiting }), wallet, work: { what: 'cancel', signing: true } },
+  ],
+  [
+    'net, not cancelled',
+    {
+      ...watching({ look: nets.waiting }),
+      wallet,
+      work: { what: 'cancel', signing: false, problem: no },
+    },
+  ],
   ['net, first look', watching({ busy: true })],
   ['net, looking again', watching({ look: nets.waiting, busy: true, copied: 'address' })],
   ['net, out of reach', watching({ look: nets.waiting, problem: { why: 'unreachable' } })],
@@ -444,4 +467,20 @@ test('a comparison shows every digit, and says so when it fails', () => {
   const exact = words(checked(blendCheck));
   expect(exact).toContain('Borrow 576.7177818 USDC Allowed');
   expect(exact).toContain('Borrow 576.7177819 USDC Refused');
+});
+
+test('what the contract said about a plan goes away with the plan', () => {
+  const rehearsed = { answer: 'accepted', ledger: 7, code: null } as const;
+  const asked = hard('open', { rehearsal: { status: 'done', rehearsed } });
+  expect(words(asked)).toContain('The contract would take it');
+  expect(input(asked, 'amount', '5').rehearsal).toBeNull();
+});
+
+test('only its owner can cancel a net, and then the page says so', () => {
+  const waiting = watching({ look: nets.waiting });
+  expect(page(waiting).text).not.toContain('data-action="cancel"');
+  expect(page({ ...waiting, wallet }).text).toContain('data-action="cancel"');
+  const after = { ...watching({ look: nets.used }), nets: [{ ...kept, cancelled: 'def' }] };
+  expect(words(after)).toContain('Its owner used up the number');
+  expect(page(after).text).toContain('/testnet/tx/def');
 });

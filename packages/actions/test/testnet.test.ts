@@ -78,6 +78,19 @@ test('sends a net once, from an account that is not the borrower', async () => {
   expect(await testnet.sendNet(entry).catch(String)).toContain('ExistingValue');
 });
 
+test('cancels a net with the number in its signature', async () => {
+  const entry = await signedNet();
+  const cancel = testnet.prepareCancel(entry);
+  const signed = await signNet(cancel, sign(cancel.payload));
+  await testnet.sendCancel(signed);
+  expect(fake.sent).toHaveLength(1);
+  expect(fake.sent[0]).toMatchObject({ method: 'transfer' });
+  expect(await testnet.rehearse(entry)).toBe('used');
+  // It moves nothing, so it is no net, and a net does not pass for one.
+  expect(() => termsOf(signed)).toThrow();
+  expect(await testnet.sendCancel(entry).catch(String)).toContain('does not cancel');
+});
+
 test('says why a net would not work', async () => {
   const entry = await signedNet();
   fake.refusal = 'HostError: Error(Contract, #10)\n\nEvent log';
