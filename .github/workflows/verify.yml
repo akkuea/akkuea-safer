@@ -55,10 +55,11 @@ jobs:
         run: bun run verify --network "$NETWORK" ${ONLY:+--only "$ONLY"} ${RPC:+--rpc "$RPC"}
       - if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: cat verification/comparison.md >> "$GITHUB_STEP_SUMMARY"
-      # The first account, whoever holds it, and also when it is empty.
+      # The first account on testnet, whoever holds it, and also when it is empty. Not on mainnet, because
+      # anybody can read this log and the loan is somebody's.
       - name: Try the command
-        if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
-        run: bun run safer xoxno 1 --network "$NETWORK"
+        if: always() && inputs.network == 'testnet' && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
+        run: bun run safer xoxno 1 --network testnet
       - name: Show the recordings, which do not say who holds a position
         if: always() && contains(fromJSON('["", "xoxno", "blend"]'), inputs.only)
         run: tail -v -n +1 verification/*.json
