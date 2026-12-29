@@ -38,7 +38,27 @@ The same run says how much those 37 loans owe, together, so that nobody can tell
 | Blend    | 12    | $23,825,961 | 99.7%                | $756                       |
 
 One account owes nearly all the debt on Blend. So the total says little about how many people borrow, and
-Safer is not built for that account. For Blend these are the borrowers who moved something in the last week.
+Safer is not built for that account.
+
+XOXNO numbers its accounts, so those are all of them. Blend keeps no list, so its 12 are the borrowers who used
+the pool in the last seven days. They owe 99.6% of the $23,916,348 that the pool was owed in that minute. The
+rest, about $90,000, is owed by people who had not touched their loans for a week, and we did not read those.
+
+## Who could use a safety net today
+
+A safety net pays from the wallet of the borrower. So we looked in those 37 wallets for what each loan owes,
+and for what it holds as collateral, and asked the contract on mainnet whether it would take that. These are the
+loans whose health it would lift by a tenth or more:
+
+| Protocol | Loans | By repaying | By adding collateral | By one or the other |
+| -------- | ----- | ----------- | -------------------- | ------------------- |
+| XOXNO    | 25    | 8           | 3                    | 8                   |
+| Blend    | 12    | 2           | 2                    | 3                   |
+
+So for 10 of 37 it would work today, and the others would have to set money aside first. We thought of a safety
+net that adds collateral too. It would help one more loan of the 37, so we left it out.
+
+These are simulations, on 29 December 2026: nothing was signed or sent. We publish no list of the loans.
 
 ## What the mainnet sample covers
 
@@ -52,19 +72,34 @@ up to two collaterals and two debts. The lowest health was 1.18.
 
 ## The safety net
 
-`bun run judge` opens a loan on each protocol, on testnet with free test money, and checks what we say
-about safety nets: that one waits, that nobody can change it, that a stranger can send it and it only repays
-the loan, that its owner can cancel it, and that it works once. On 29 December 2026 all 16 claims held, in 88
-seconds. `bun run screens:live` does the same from the web app, in a real browser. These are some of the
-transactions that they left on testnet:
+`bun run judge` opens two equal loans on each protocol, on testnet with free test money, and signs a safety
+net for one of them. Then it checks what we say:
 
-| What happened                      | On XOXNO                                                           | On Blend                                                           |
-| ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| A stranger sent the borrower's net | `36bf4b064528d21ca0b57cff254d688d7f52ea0294ac3e9f567fe769fc0a87b0` | `699a2514caaf0db40be5c7bbdbdf856ae8cd02b91c9073c67e7ebd5d75946782` |
-| The owner cancelled one            | `7fd7216edae24dfdf590a0af844e442d2ef7094dc89bb9ab96b863a0336c29b7` | `7c675b1d21b87f5b57b86d7f60ed55b63098f7940a3404be6e9d361734efa356` |
-| A net for more than was owed       | `861c700712730546c8a9d9733188f8d13a9c86eb224251e03c3a8e0aa8cfcd6e` | `f6d64231c3ca9b5c38a756ace0c66ac94e717e0946a53b9000e6af34d22b1a85` |
+- it waits while the loan is healthy, and expires;
+- Stellar refuses a copy with another amount, another loan or another borrower;
+- when both loans fall, two strangers send it at the same time and it pays once, and the other loan stays down;
+- nobody can use it again, and its owner can cancel one.
 
-What nobody has tried: a net on mainnet, a fast fall with many people sending at once, and signing with the
+On Blend it also lets a loan fall below 1, by interest alone, opens its liquidation, and has the safety net call
+that off. On 29 December 2026 all 23 claims held, in 261 seconds. `bun run screens:live` does the same from the web
+app, in a real browser. The run left these on testnet:
+
+| What happened                         | On XOXNO                                                           | On Blend                                                           |
+| ------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| The owner made health fall            | `cd373809062a4e17f9bf5e776dbbfc69abe02add883d2096d4c22dac482f6c51` | `51ad88fc53d9d44162fbe997f36a7e9d0baa8166194ec611528465301a7cd3df` |
+| A stranger sent the net               | `d5d49602db2a3743818b579382212729c740d93f3a3c705aa88b4b8b1abe4e19` | `234ea5e3a6615a8dfb9adebdd25516ed72a0785dd9a78f48e75fae92c728e5fd` |
+| The other loan fell, and stayed down  | `0f0dd52cab051b18fcd47e789fc9bf8a200e5be9c7ef89380bce81a2d33043b6` | `1971bc7ae42ced4b3ecbe0e4a0b3c9a62d96aa6c4a4e453ffa2cb825787cf164` |
+| The owner cancelled one               | `f9b026b1cc1c25b5c71a459857ec7bcc11a59afb74f35abb91edcf7a9b065a69` | `a7abbd21dda7cd1e71f98881cb894fcd29f3460d7009322bbc6816fdbeeac238` |
+| A net for more than was owed, earlier | `861c700712730546c8a9d9733188f8d13a9c86eb224251e03c3a8e0aa8cfcd6e` | `f6d64231c3ca9b5c38a756ace0c66ac94e717e0946a53b9000e6af34d22b1a85` |
+
+And the liquidation on Blend: opened in `0b48f32fb7f64e02b66ecd6c752683015107b36c4071bc10d35d1ebee2f02c88`, and
+called off in `73b552ff908b5ca9ee82012b8d56f140decda904c53b95db8ff646b326bb8b74`, with health going from 0.999999
+to 1.1539.
+
+The loans fall because collateral is taken out or because of interest. Nobody can move a price on testnet, so a
+fast fall of the market is not tried.
+
+What nobody has tried: a net on mainnet, many people sending at once, and signing with the
 Varial extension itself. We follow the messages in its source, and test them against a stand-in.
 
 ## What a liquidation costs
@@ -109,7 +144,7 @@ uses, and that Safer shows, lags the market by minutes.**
 ## Repeat it
 
 ```bash
-bun run judge                                     # every claim, in about 90 seconds
+bun run judge                                     # 23 claims, in about five minutes
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```
 

@@ -164,3 +164,20 @@ code yet. Before it reaches mainnet, a second person reviews it, as the [rules](
 
 It costs the people who need it today. They can read their loan here, and act in the interface of the
 protocol.
+
+## 14. Two signatures with one number, for a liquidation that has begun
+
+Blend refuses any call of a borrower that leaves a liquidation open, with error 1212. So a plain repayment is
+worth nothing in the minutes when it matters most. The pool does take a repayment that calls the auction off in
+the same call, as long as health ends above 1.
+
+One signature cannot be both. The second call fails when there is no auction to call off, and the first one when
+there is. So on Blend the borrower signs both, and we give both the same number. Stellar takes a number once: when
+one of them is used, or cancelled, the other is worthless too.
+
+We tried it on testnet with a loan that fell below 1 by interest alone. The auction was opened in
+`0b48f32fb7f64e02b66ecd6c752683015107b36c4071bc10d35d1ebee2f02c88`, and the net called it off in
+`73b552ff908b5ca9ee82012b8d56f140decda904c53b95db8ff646b326bb8b74`.
+
+It costs a second question in a wallet, and it only helps on Blend. XOXNO liquidates in a single transaction, so
+there is nothing to call off.

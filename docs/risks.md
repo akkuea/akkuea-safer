@@ -21,9 +21,14 @@ below your limit. Nobody can use it for anything else, but it has limits of its 
 4. **The limit is a promise and not a rule of the network.** Stellar checks what is paid, to whom, from
    whom and until when. It does not check your health. So whoever holds the net could send it early. The
    worst that it can do is to repay your own debt sooner than you wanted.
-5. **Cancelling it takes a transaction.** A net stops working when it is used, when it expires, or when you
+5. **The amount is fixed when you sign.** If your debt grows or prices fall further, it may not be enough. If
+   you owe less by then, it pays what is left. Sign another one when your loan changes much.
+6. **A liquidation can still win.** On Blend a net works after a liquidation has been opened, as long as nobody
+   has finished it and the payment brings health above 1. If not, the contract refuses it, and your money stays in
+   your wallet. On XOXNO a liquidation is a single transaction, so a net has to arrive before it.
+7. **Cancelling it takes a transaction.** A net stops working when it is used, when it expires, or when you
    cancel it. To cancel, you sign the same number again on a payment of nothing, and that has to reach a
    ledger before anybody sends the net. Deleting your copy cancels nothing.
-6. **Nobody pays you back.** Safer does not insure positions or refund losses.
+8. **Nobody pays you back.** Safer does not insure positions or refund losses.
 
 It stays on testnet until somebody other than its author has reviewed it.

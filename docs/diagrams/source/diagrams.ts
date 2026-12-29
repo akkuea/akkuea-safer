@@ -1,4 +1,4 @@
-import { createPen, themes, type Pen } from './pen.ts';
+import { createPen, themes, type Color, type Pen } from './pen.ts';
 
 interface Diagram {
   /** What it says, for whoever cannot see it. */
@@ -411,6 +411,93 @@ export const diagrams = {
           [x, 268],
         ]);
       }
+    },
+  },
+  rescue: {
+    title:
+      'Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. Its safety net repays, calls that off, and health goes up to 1.15.',
+    size: [960, 430],
+    draw: (pen) => {
+      const area = (x: number, title: string) => {
+        pen.rect([x, 24], [444, 382], { fill: 'panel', stroke: 'line', radius: 12 });
+        pen.text(x + 20, 54, title, { weight: 600 });
+      };
+      /** Where a health goes on the page, when 1 is at the bottom. */
+      const at = (health: number, scale: number) => 336 - (health - 1) * scale;
+      const path = (
+        points: readonly (readonly [number, number])[],
+        color: Color,
+        width: number,
+        dashed = false,
+      ) => {
+        points.slice(1).forEach((to, index) => {
+          pen.line(points[index] ?? to, to, color, width, dashed);
+        });
+      };
+
+      area(24, 'Two equal loans fall, and one has a safety net');
+      const left = (health: number) => at(health, 540);
+      pen.line([44, left(1)], [448, left(1)], 'signal', 2);
+      pen.text(44, left(1) + 22, 'Below 1, liquidation can start', { size: 13, color: 'signal' });
+      pen.line([44, left(1.2)], [448, left(1.2)], 'edge', 1.5, true);
+      pen.text(44, left(1.2) - 8, 'The limit: 1.20', { size: 13, color: 'soft' });
+      path(
+        [
+          [232, left(1.045)],
+          [340, left(1.045)],
+        ],
+        'edge',
+        3,
+        true,
+      );
+      path(
+        [
+          [44, left(1.3)],
+          [160, left(1.3)],
+          [232, left(1.045)],
+          [264, left(1.045)],
+          [300, left(1.393)],
+          [340, left(1.393)],
+        ],
+        'ink',
+        3,
+      );
+      pen.text(44, left(1.3) - 10, '1.30', { weight: 600, mono: true });
+      pen.text(350, left(1.393) + 1, '1.39', { weight: 600, mono: true });
+      pen.text(350, left(1.393) + 20, 'with a net', { size: 13, color: 'soft' });
+      pen.text(350, left(1.045) - 6, '1.045', { weight: 600, mono: true });
+      pen.text(350, left(1.045) + 12, 'without one', { size: 13, color: 'soft' });
+
+      area(492, 'A liquidation that has begun, on Blend');
+      const right = (health: number) => at(health, 1200);
+      pen.line([512, right(1)], [916, right(1)], 'signal', 2);
+      pen.text(512, right(1) + 44, 'Interest brings it to 0.999999, and', {
+        size: 13,
+        color: 'signal',
+      });
+      pen.text(512, right(1) + 62, 'somebody opens its liquidation', { size: 13, color: 'signal' });
+      path(
+        [
+          [512, right(1.03)],
+          [700, right(0.99)],
+          [740, right(0.99)],
+          [776, right(1.154)],
+          [830, right(1.154)],
+        ],
+        'ink',
+        3,
+      );
+      pen.text(840, right(1.154) + 5, '1.15', { weight: 600, mono: true });
+      pen.text(512, right(1.154) - 2, 'One signature, made', { size: 13, color: 'soft' });
+      pen.text(512, right(1.154) + 16, 'before, repays and', { size: 13, color: 'soft' });
+      pen.text(512, right(1.154) + 34, 'calls it off', { size: 13, color: 'soft' });
+      pen.arrow(
+        [
+          [650, right(1.154) + 8],
+          [752, right(1.08)],
+        ],
+        { color: 'edge' },
+      );
     },
   },
 } as const satisfies Record<string, Diagram>;

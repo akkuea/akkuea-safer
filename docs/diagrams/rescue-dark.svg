@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" role="img" aria-label="Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. Its safety net repays, calls that off, and health goes up to 1.15.">
+<title>Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. Its safety net repays, calls that off, and health goes up to 1.15.</title>
+<rect x="0.75" y="0.75" width="958.5" height="428.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
+<rect x="24" y="24" width="444" height="382" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="44" y="54" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Two equal loans fall, and one has a safety net</text>
+<path d="M44 336L448 336" stroke="#ff6431" stroke-width="2"/>
+<text x="44" y="358" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">Below 1, liquidation can start</text>
+<path d="M44 228.00000000000003L448 228.00000000000003" stroke="#7a7a7a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="44" y="220.00000000000003" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">The limit: 1.20</text>
+<path d="M232 311.70000000000005L340 311.70000000000005" stroke="#7a7a7a" stroke-width="3" stroke-dasharray="4 4"/>
+<path d="M44 173.99999999999997L160 173.99999999999997" stroke="#fafafa" stroke-width="3"/>
+<path d="M160 173.99999999999997L232 311.70000000000005" stroke="#fafafa" stroke-width="3"/>
+<path d="M232 311.70000000000005L264 311.70000000000005" stroke="#fafafa" stroke-width="3"/>
+<path d="M264 311.70000000000005L300 123.78" stroke="#fafafa" stroke-width="3"/>
+<path d="M300 123.78L340 123.78" stroke="#fafafa" stroke-width="3"/>
+<text x="44" y="163.99999999999997" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">1.30</text>
+<text x="350" y="124.78" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">1.39</text>
+<text x="350" y="143.78" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">with a net</text>
+<text x="350" y="305.70000000000005" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">1.045</text>
+<text x="350" y="323.70000000000005" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">without one</text>
+<rect x="492" y="24" width="444" height="382" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="512" y="54" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">A liquidation that has begun, on Blend</text>
+<path d="M512 336L916 336" stroke="#ff6431" stroke-width="2"/>
+<text x="512" y="380" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">Interest brings it to 0.999999, and</text>
+<text x="512" y="398" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">somebody opens its liquidation</text>
+<path d="M512 300L700 348" stroke="#fafafa" stroke-width="3"/>
+<path d="M700 348L740 348" stroke="#fafafa" stroke-width="3"/>
+<path d="M740 348L776 151.2000000000001" stroke="#fafafa" stroke-width="3"/>
+<path d="M776 151.2000000000001L830 151.2000000000001" stroke="#fafafa" stroke-width="3"/>
+<text x="840" y="156.2000000000001" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">1.15</text>
+<text x="512" y="149.2000000000001" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">One signature, made</text>
+<text x="512" y="167.2000000000001" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">before, repays and</text>
+<text x="512" y="185.2000000000001" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">calls it off</text>
+<path d="M650 159.2000000000001L752 239.99999999999991" fill="none" stroke="#7a7a7a" stroke-width="1.5"/>
+<path d="M748.1 231.9L752 239.99999999999991L743.2 238.0z" fill="#7a7a7a"/>
+</svg>
