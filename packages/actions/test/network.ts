@@ -14,8 +14,10 @@ export function network(progress: {
   trusts?: boolean;
   supplied?: boolean;
   owes?: boolean;
+  /** Dollars that each group of XOXNO has already lent, of the 10,000 that it may. */
+  lent?: Record<number, bigint>;
 }) {
-  const { xlm = 0n, trusts = false, supplied = false, owes = false } = progress;
+  const { xlm = 0n, trusts = false, supplied = false, owes = false, lent = {} } = progress;
   const [collateral, debt] = items(parse(positions));
   const answer = (call: ContractCall): xdr.ScVal => {
     const { contract, method, args = [] } = call;
@@ -26,6 +28,14 @@ export function network(progress: {
       case 'balance':
         if (contract !== XLM && !trusts) throw new ContractError(call, 1, 13, 'no trustline');
         return encode.i128(xlm);
+      case 'get_spoke_asset':
+        return encode.struct({ borrow_cap: encode.i128(10_000n * 10n ** 7n) });
+      case 'get_spoke_usage': {
+        const spoke = args[0]?.type === 'scvU32' ? args[0].u32 : 0;
+        return encode.struct({
+          borrowed_scaled_ray: encode.i128((lent[spoke] ?? 0n) * 10n ** 27n),
+        });
+      }
       case 'get_account_positions':
         return encode.vec([
           collateral ?? encode.nothing,

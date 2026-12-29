@@ -4,6 +4,7 @@ import { ActError, ask, checkLoan, fetchLoans, LookupError, rehearse } from '../
 import { exampleLookup } from '../src/client/example.ts';
 import { firstPlan } from '../src/client/risk.ts';
 import {
+  aMoment,
   cancelNet,
   isOver,
   loanOf,
@@ -74,16 +75,24 @@ test('opens a practice loan, one signature at a time', async () => {
 
 test('tries a step again when somebody else got in the way, and not forever', async () => {
   const failing = (times: number) => {
-    const { asker } = server();
     let left = times;
-    return ((what: Ask) =>
-      what.do === 'send' && left-- > 0
-        ? Promise.reject(new ActError('refused', 'FAILED'))
-        : asker(what)) as unknown as Asker;
+    let isOpen = false;
+    const toSign = { xdr: 'AAAA', payload: 'AAAA' };
+    return ((what: Ask) => {
+      if (what.do === 'practice') {
+        return Promise.resolve(
+          isOpen ? { step: 'done', loan: 'xoxno-127' } : { step: 'supply', toSign },
+        );
+      }
+      if (left-- > 0) return Promise.reject(new ActError('refused', 'FAILED'));
+      isOpen = true;
+      return Promise.resolve({ hash: HASH });
+    }) as unknown as Asker;
   };
   const nothing = () => undefined;
-  expect(await openPractice(signer, 'xoxno', nothing, failing(2))).toBe('xoxno-127');
-  const failed = await openPractice(signer, 'xoxno', nothing, failing(3)).catch(problemOf);
+  const now = () => aMoment(0);
+  expect(await openPractice(signer, 'xoxno', nothing, failing(5), now)).toBe('xoxno-127');
+  const failed = await openPractice(signer, 'xoxno', nothing, failing(6), now).catch(problemOf);
   expect(failed).toEqual({ why: 'refused', said: 'FAILED' });
 });
 

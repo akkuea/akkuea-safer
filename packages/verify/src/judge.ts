@@ -309,6 +309,9 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
     insist(after === 'used', `after, it is ${after}`);
     return [explorer(hash)];
   });
+
+  // So that the test markets can lend to whoever comes next.
+  await Promise.all([borrower.settle(loan), twin.settle(other)]).catch(() => undefined);
 }
 
 await checkProtocol('xoxno', 'XOXNO');

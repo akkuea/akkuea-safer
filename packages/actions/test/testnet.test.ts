@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { pools } from '@akkuea/safer-blend';
 import { parseWad } from '@akkuea/safer-core';
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair, xdr } from '@stellar/stellar-sdk';
 import {
   callFor,
   checkNet,
@@ -167,6 +167,30 @@ test('waits for an account that friendbot promised, and says when it cannot have
   // The next try starts over.
   fake.friendbotIsDown = false;
   expect((await testnet.sendNet(entry)).hash).not.toBe('');
+});
+
+test('sends a net again when it fails in a ledger, and not forever', async () => {
+  await testnet.sendNet(await signedNet());
+  const entry = await signedNet();
+  fake.fails = 'the first time';
+  await testnet.sendNet(entry);
+  expect(fake.sent).toHaveLength(3);
+  const other = await signedNet();
+  fake.fails = 'in a ledger';
+  expect(await testnet.sendNet(other).catch(String)).toContain('FAILED');
+  expect(fake.sent).toHaveLength(7);
+});
+
+test('asks for more than a call needs now, because others use the same market', async () => {
+  await testnet.fund(owner);
+  const { xdr: text } = await testnet.prepare(owner, await callFor(noView, repay));
+  const { tx } = xdr.TransactionEnvelope.fromXdr(text, 'base64').value as xdr.TransactionV1Envelope;
+  if (tx.ext.type !== 'sorobanData') throw new Error('it calls no contract');
+  const { resources, resourceFee } = tx.ext.value;
+  expect([resources.instructions, resources.diskReadBytes, resources.writeBytes]).toEqual([
+    1_300, 130, 13,
+  ]);
+  expect(resourceFee).toBe(130n);
 });
 
 test('says when the network refuses a transaction, and when it fails', async () => {

@@ -119,7 +119,7 @@ export function fakeTestnet() {
     friendbotIsEarly: false,
     friendbotIsDown: false,
     /** Whether the network refuses a transaction, or takes it and it fails. */
-    fails: null as 'at once' | 'in a ledger' | null,
+    fails: null as 'at once' | 'in a ledger' | 'the first time' | null,
   };
   const results = new Map<string, { envelope: string }>();
 
@@ -156,7 +156,11 @@ export function fakeTestnet() {
         return {
           ...base,
           minResourceFee: '100',
-          transactionData: new SorobanDataBuilder().build().toXdr('base64'),
+          transactionData: new SorobanDataBuilder()
+            .setResources(1_000, 100, 10)
+            .setResourceFee(100)
+            .build()
+            .toXdr('base64'),
           results: [
             {
               xdr: xdr.ScVal.scvVoid().toXdr('base64'),
@@ -170,7 +174,7 @@ export function fakeTestnet() {
         const id = Buffer.from(opened.hash()).toString('hex');
         if (state.fails === 'at once')
           return { status: 'ERROR', hash: id, latestLedger: state.ledger };
-        for (const entry of auth) state.used.add(nonceOf(entry));
+        if (!state.fails) for (const entry of auth) state.used.add(nonceOf(entry));
         state.sent.push({ source: opened.source, method: call ? String(call.functionName) : '' });
         results.set(id, { envelope: transaction });
         return { status: 'PENDING', hash: id, latestLedger: state.ledger };
@@ -178,8 +182,10 @@ export function fakeTestnet() {
       getTransaction: ({ hash: id = '' }) => {
         const found = results.get(id);
         if (!found) return { status: 'NOT_FOUND', latestLedger: state.ledger };
+        const status = state.fails ? 'FAILED' : 'SUCCESS';
+        if (state.fails === 'the first time') state.fails = null;
         return {
-          status: state.fails ? 'FAILED' : 'SUCCESS',
+          status,
           ledger: ++state.ledger,
           latestLedger: state.ledger,
           envelopeXdr: found.envelope,

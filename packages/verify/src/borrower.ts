@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   callFor,
   fallOf,
@@ -14,7 +15,7 @@ import {
   type Testnet,
   type UnsignedNet,
 } from '@akkuea/safer-actions';
-import { anyLedger, type ContractCall } from '@akkuea/safer-soroban';
+import { anyLedger, decode, encode, type ContractCall } from '@akkuea/safer-soroban';
 import { Keypair } from '@stellar/stellar-sdk';
 
 /** Somebody on testnet with a key made here, who does what a person does in the web app. */
@@ -38,18 +39,38 @@ export function createBorrower(testnet: Testnet) {
     open: async (protocol: LoanId['protocol']): Promise<{ loan: LoanId; hash: string }> => {
       let hash = '';
       let failures = 0;
-      for (let step = 0; step < 8; step++) {
+      for (let step = 0; step < 12; step++) {
         const next = await nextPracticeStep(testnet.reads, protocol, owner);
         if (next.step === 'done') return { loan: next.loan, hash };
         try {
           if (next.step === 'fund') await testnet.fund(owner);
           else ({ hash } = await act('call' in next ? next.call : next));
         } catch (error) {
-          // XOXNO numbers its accounts, so one of two that open in the same ledger has to try again.
-          if (!(error instanceof SendError) || ++failures > 2) throw error;
+          // XOXNO numbers its accounts, so one of two that open in the same ledger has to try again. If
+          // both waited the same, they would meet again.
+          if (!(error instanceof SendError) || ++failures > 5) throw error;
+          await sleep(Math.random() * 6_000);
         }
       }
       throw new Error('the loan did not open');
+    },
+
+    /**
+     * Repays with all that the wallet holds of what it owes. The test markets lend a limited amount, and
+     * these keys are forgotten, so whatever is not repaid now stays lent for good.
+     */
+    settle: async (loan: LoanId): Promise<void> => {
+      const { account } = await readLoan(testnet.reads, loan, owner);
+      const [debt] = account.position.debt;
+      if (!debt) return;
+      const view = anyLedger(testnet.reads);
+      const units = await view(
+        { contract: debt.asset, method: 'balance', args: [encode.address(owner)] },
+        decode.i128,
+      );
+      if (units === 0n) return;
+      const { market } = debt;
+      await act(await callFor(view, { kind: 'repay', loan, owner, market, units }));
     },
 
     /** Takes collateral out until health is low. */

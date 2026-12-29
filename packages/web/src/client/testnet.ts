@@ -78,12 +78,19 @@ async function signAndSend(
   return hash;
 }
 
+/** Somebody else got in the way. Two who wait the same would meet again, so nobody does. */
+export const aMoment = (most = 6_000): Promise<void> =>
+  new Promise((done) => {
+    setTimeout(done, Math.random() * most);
+  });
+
 /** Goes through the steps of a practice loan, and returns the loan. Safe to start again midway. */
 export async function openPractice(
   signer: Signer,
   protocol: Protocol,
   tell: (done: readonly StepDone[], signing: boolean) => void,
   ask: Asker = askServer,
+  pause: () => Promise<void> = aMoment,
 ): Promise<string> {
   let done: readonly StepDone[] = [];
   let failures = 0;
@@ -99,9 +106,11 @@ export async function openPractice(
         done = [...done, { step: next.step, hash }];
       } catch (error) {
         // XOXNO numbers its accounts, so one of two people in the same ledger has to try again.
-        if (!(error instanceof ActError && error.failure === 'refused') || ++failures > 2) {
+        if (!(error instanceof ActError && error.failure === 'refused') || ++failures > 5) {
           throw error;
         }
+        tell(done, false);
+        await pause();
       }
     }
     tell(done, false);

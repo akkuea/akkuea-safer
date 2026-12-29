@@ -391,7 +391,7 @@ export const es: Messages = {
     steps: {
       fund: 'Recibir dinero de prueba',
       trust: 'Permitir que la cuenta tenga dólares',
-      supply: 'Dejar 4,000 XLM como garantía',
+      supply: 'Dejar 400 XLM como garantía',
       borrow: 'Pedir dólares, hasta una salud de 1.30',
     },
     see: 'Verlo en Stellar',

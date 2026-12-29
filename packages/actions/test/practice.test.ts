@@ -28,6 +28,17 @@ describe('the way to a practice loan', () => {
     expect(await next({ ...all, owes: true })).toEqual({ step: 'done', loan });
   });
 
+  test('goes to a group of XOXNO that can still lend', async () => {
+    const groupFor = async (lent: Record<number, bigint>) => {
+      const step = await next({ xlm: 1n, trusts: true, lent });
+      return step.step === 'supply' ? step.call.args?.[2]?.value : step.step;
+    };
+    expect(await groupFor({})).toBe(1);
+    expect(await groupFor({ 1: 9_950n })).toBe(2);
+    expect(await groupFor({ 1: 9_950n, 2: 10_000n })).toBe(3);
+    expect(await groupFor({ 1: 10_000n, 2: 10_000n, 3: 10_000n })).toBe(1);
+  });
+
   test('borrows enough to be interesting, and no more', async () => {
     const step = await next({ xlm: 1n, trusts: true, supplied: true });
     if (step.step !== 'borrow') throw new Error(step.step);
@@ -82,7 +93,7 @@ describe('the way to a practice loan', () => {
     const first = await nextOnBlend(false);
     if (first.step !== 'supply') throw new Error(first.step);
     expect(scValToNative(first.call.args?.[3] ?? encode.nothing)).toEqual([
-      { address: XLM, amount: 4_000_0000000n, request_type: 2 },
+      { address: XLM, amount: 400_0000000n, request_type: 2 },
     ]);
   });
 });

@@ -7,8 +7,10 @@ import {
   encode,
   type ContractCall,
   type Transport,
+  type View,
 } from '@akkuea/safer-soroban';
 import { controllers, positionTokens, readXoxnoAccountsOf } from '@akkuea/safer-xoxno';
+import type { xdr } from '@stellar/stellar-sdk';
 import { readLoan } from './loan.ts';
 import { LUMENS } from './net.ts';
 import { BLEND_REQUEST, blendCall, hubOf, xoxnoAmounts, type LoanId } from './payment.ts';
@@ -37,10 +39,15 @@ const PLACES = {
   },
 } as const;
 
-/** The group of XOXNO's assets that has both. */
-const SPOKE = 1;
-/** Of the 10,000 XLM that a new account gets on testnet, so that it can have a loan in each protocol. */
-const SUPPLY = 4_000n * 10n ** 7n;
+/** The groups of XOXNO's assets that have both. Each lends a limited amount of dollars. */
+const SPOKES = [1, 2, 3] as const;
+/** What a group has to have left to lend, with 7 decimals. A few times what a practice loan takes. */
+const ROOM = 100n * 10n ** 7n;
+/**
+ * Of the 10,000 XLM that a new account gets on testnet. Little, because the test markets are small and
+ * everybody shares them, and more than the least that XOXNO asks for.
+ */
+const SUPPLY = 400n * 10n ** 7n;
 /** Healthy, and near enough for a fall to matter. */
 const HEALTH = parseWad('1.30');
 /** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
@@ -82,7 +89,8 @@ export async function nextPracticeStep(
     const { accounts } = await readXoxnoAccountsOf(view, positionTokens.testnet, owner);
     const newest = accounts.at(-1);
     if (newest === undefined) {
-      const args = [person, encode.u64(0n), encode.u32(SPOKE), xoxnoAmounts(collateral, SUPPLY)];
+      const spoke = encode.u32(await spokeWithRoom(view, debt));
+      const args = [person, encode.u64(0n), spoke, xoxnoAmounts(collateral, SUPPLY)];
       return { step: 'supply', call: { contract: controllers.testnet, method: 'supply', args } };
     }
     loan = { protocol, account: newest.toString() };
@@ -114,6 +122,23 @@ export async function nextPracticeStep(
           ],
         };
   return { step: 'borrow', call };
+}
+
+/** The first group that can still lend. When none can, the first one says so better than we would. */
+async function spokeWithRoom(view: View, market: string): Promise<number> {
+  const { hub, asset } = hubOf(market);
+  const key = encode.struct({ hub_id: encode.u32(hub), asset: encode.address(asset) });
+  for (const spoke of SPOKES) {
+    const ask = <T>(method: string, read: (value: xdr.ScVal) => T) =>
+      view({ contract: controllers.testnet, method, args: [encode.u32(spoke), key] }, read);
+    const [{ borrow_cap }, { borrowed_scaled_ray }] = await Promise.all([
+      ask('get_spoke_asset', decode.struct({ borrow_cap: decode.i128 })),
+      ask('get_spoke_usage', decode.struct({ borrowed_scaled_ray: decode.i128 })),
+    ]);
+    // From 27 decimals to 7. Interest is not in it, so it is a little less than what is owed.
+    if (borrow_cap - borrowed_scaled_ray / 10n ** 20n > ROOM) return spoke;
+  }
+  return SPOKES[0];
 }
 
 /**

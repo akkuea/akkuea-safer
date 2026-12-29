@@ -23,8 +23,8 @@ const [POOL] = pools.testnet;
 const LUMENS = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 const DOLLARS = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
 const DOLLARS_NAME = 'USDC:GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56';
-/** What the net repays: 300 XLM. */
-const UNITS = 300n * 10n ** 7n;
+/** What the net repays: 30 XLM. */
+const UNITS = 30n * 10n ** 7n;
 /** How long to wait for interest to bring the loan below 1. */
 const PATIENCE = 15 * 60_000;
 
@@ -54,15 +54,10 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
     lender.open('blend'),
     testnet.fund(owner).then(() => borrower.act({ trust: DOLLARS_NAME })),
   ]);
-  const dollars = await view(
-    { contract: DOLLARS, method: 'balance', args: [encode.address(lender.owner)] },
-    decode.i128,
-  );
-  await lender.act({
-    contract: DOLLARS,
-    method: 'transfer',
-    args: [encode.address(lender.owner), encode.address(owner), encode.i128(dollars)],
-  });
+  const dollarsOf = (address: string) =>
+    view({ contract: DOLLARS, method: 'balance', args: [encode.address(address)] }, decode.i128);
+  const dollars = await dollarsOf(lender.owner);
+  await lender.act(sendDollars(lender.owner, owner, dollars));
 
   const { add, borrow } = BLEND_REQUEST;
   await borrower.act(
@@ -97,6 +92,20 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
   const look = await lookAfter(testnet, net);
   if (look.state !== 'sent' || !look.calledOff) throw new Error(`the net is ${look.state}`);
   if (look.after !== null && look.after < parseWad('1.05')) throw new Error('it is still low');
+  const settle = async () => {
+    // More than it owes, so that nothing is left, and the dollars go back to where they came from.
+    const { repay, take } = BLEND_REQUEST;
+    await borrower.act(
+      blendCall(POOL, owner, [
+        { type: repay, asset: LUMENS, units: 2n * most },
+        { type: take, asset: DOLLARS, units: 2n * dollars },
+      ]),
+    );
+    const back = await dollarsOf(owner);
+    await borrower.act(sendDollars(owner, lender.owner, back));
+    await lender.settle(loan);
+  };
+  await settle().catch(() => undefined);
   return {
     borrowed: borrowed.hash,
     auction: auction.hash,
@@ -106,6 +115,12 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
     waited,
   };
 }
+
+const sendDollars = (from: string, to: string, units: bigint): ContractCall => ({
+  contract: DOLLARS,
+  method: 'transfer',
+  args: [encode.address(from), encode.address(to), encode.i128(units)],
+});
 
 /** The call that opens a liquidation, with the share of the loan that Blend finds fair. */
 async function auctionOf({ reads }: Testnet, owner: string): Promise<ContractCall> {

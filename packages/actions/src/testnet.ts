@@ -71,6 +71,9 @@ export class SendError extends Error {
   override readonly name = 'SendError';
 }
 
+/** It got into a ledger and failed there. Nothing changed, so it can be sent again. */
+class FailedInLedger extends SendError {}
+
 const { passphrase, servers } = networks.testnet;
 
 /** About 30 days. Protocols of ours refused a signature that lasted 180. */
@@ -80,6 +83,14 @@ export const DAY = 17_280;
 
 /** What to offer for a place in the ledger, in stroops. Test money. */
 const FEE = '100000';
+/**
+ * What to ask for of each resource, as a percentage of what the network says that a call needs. It says so
+ * for the state of that moment, and a call that goes over by a single instruction fails. When health
+ * falls, other people move the same market in the same ledger.
+ */
+const MARGIN = 130n;
+/** How often to send a safety net that fails in a ledger, before giving up. */
+const TRIES = 4;
 /** Seconds in which a transaction has to be in a ledger. */
 const PATIENCE = 180;
 
@@ -119,7 +130,7 @@ export function createTestnet({
   const complete = async (transaction: Transaction): Promise<Transaction> => {
     const simulated = await server.simulateTransaction(transaction);
     if (rpc.Api.isSimulationError(simulated)) throw new SendError(firstLine(simulated.error));
-    return rpc.assembleTransaction(transaction, simulated).build();
+    return rpc.assembleTransaction(transaction, withMargin(simulated)).build();
   };
 
   const send = async (transaction: Transaction): Promise<Receipt> => {
@@ -132,7 +143,7 @@ export function createTestnet({
       sleepStrategy: () => pause,
     });
     if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-      throw new SendError(`transaction ${sent.hash}: ${done.status}`);
+      throw new FailedInLedger(`transaction ${sent.hash}: ${done.status}`);
     }
     return { hash: sent.hash, ledger: done.ledger, value: done.returnValue ?? null };
   };
@@ -186,14 +197,23 @@ export function createTestnet({
   // Transactions of one account go one after another.
   const inTurn = requestQueue({ atOnce: 1, attempts: 1 });
 
-  /** Sends an authorization of somebody else, and pays the fee. */
+  /**
+   * Sends an authorization of somebody else, and pays the fee. One that fails in a ledger used up nothing,
+   * so it goes again. If somebody else was faster, asking the network what it needs says so.
+   */
   const sendFor = (entry: string): Promise<Receipt> =>
     inTurn(async () => {
       const key = await feePayer();
-      const source = await server.getAccount(key.publicKey());
-      const transaction = await complete(build(source, netOperation(entry)));
-      transaction.sign(key);
-      return send(transaction);
+      for (let attempt = 1; ; attempt++) {
+        const source = await server.getAccount(key.publicKey());
+        const transaction = await complete(build(source, netOperation(entry)));
+        transaction.sign(key);
+        try {
+          return await send(transaction);
+        } catch (error) {
+          if (!(error instanceof FailedInLedger) || attempt === TRIES) throw error;
+        }
+      }
     });
 
   return {
@@ -319,6 +339,22 @@ const duringAuction = (
     }),
   });
 };
+
+/** Leaves room for what changes between asking the network and being in a ledger. */
+function withMargin(
+  simulated: rpc.Api.SimulateTransactionSuccessResponse,
+): rpc.Api.SimulateTransactionSuccessResponse {
+  const { resources, resourceFee } = simulated.transactionData.build();
+  const more = (amount: number) => Number((BigInt(amount) * MARGIN) / 100n);
+  simulated.transactionData
+    .setResources(
+      more(resources.instructions),
+      more(resources.diskReadBytes),
+      more(resources.writeBytes),
+    )
+    .setResourceFee(((resourceFee * MARGIN) / 100n).toString());
+  return simulated;
+}
 
 const toBeSigned = (entry: xdr.SorobanAuthorizationEntry, expires: number): UnsignedNet => {
   const preimage = buildAuthorizationEntryPreimage(entry, expires, passphrase);

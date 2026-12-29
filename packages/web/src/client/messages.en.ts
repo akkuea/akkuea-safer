@@ -402,7 +402,7 @@ const en = {
     steps: {
       fund: 'Get free test money',
       trust: 'Let the account hold dollars',
-      supply: 'Leave 4,000 XLM as collateral',
+      supply: 'Leave 400 XLM as collateral',
       borrow: 'Borrow dollars, to a health of 1.30',
     },
     see: 'See it on Stellar',
