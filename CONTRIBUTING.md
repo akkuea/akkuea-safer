@@ -40,3 +40,11 @@ They use no other library than Stellar's own.
 
 [Conventional Commits](https://www.conventionalcommits.org), one logical change each, and every commit
 passes `check` on its own. The body says why when the subject does not.
+
+## Publishing the package
+
+1. Change `version` in [`packages/sdk/package.json`](packages/sdk/package.json), run `bun install`, and merge it.
+2. Push a tag with that version: `git tag v0.1.1 && git push origin v0.1.1`.
+
+[`publish.yml`](.github/workflows/publish.yml) checks it and sends it to npm. npm trusts that file by its name, so
+renaming it means changing the trusted publisher in the settings of the package too. There is no token.
