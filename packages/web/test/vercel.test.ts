@@ -68,6 +68,6 @@ test('answers questions in one function', async () => {
 
 test('is built with the same Bun as everywhere else', () => {
   const { packageManager } = project;
-  expect(settings.installCommand).toStartWith(`bunx ${packageManager} `);
-  expect(settings.buildCommand).toStartWith(`bunx ${packageManager} `);
+  expect(settings.installCommand).toStartWith(`npx --yes ${packageManager} `);
+  expect(settings.buildCommand).toStartWith(`npx --yes ${packageManager} `);
 });
