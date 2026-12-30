@@ -1,6 +1,6 @@
 {
   "name": "@akkuea/safer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "How far a loan on Stellar is from liquidation, and a repayment that its owner signs before it falls.",
   "license": "Apache-2.0",
