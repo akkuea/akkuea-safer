@@ -4,11 +4,8 @@ How far a loan on Stellar is from liquidation, and a repayment that its owner si
 wallets, lending pages and bots, on [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
 [Blend v2.1](https://docs.blend.capital).
 
-It is not on npm yet. Until it is, `bun run pack` in [the repository](https://github.com/akkuea/akkuea-safer)
-writes the file that npm would serve, and this installs it:
-
 ```bash
-npm install ./akkuea-safer-0.1.0.tgz
+npm install @akkuea/safer
 ```
 
 ## Say how close a loan is
