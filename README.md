@@ -2,7 +2,7 @@
 
 **See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
 
-[Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
+**[Open Safer](https://safer.acachete.xyz)** · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
 [How to run](#how-to-run) · [Build on it](#build-on-it) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
 [What is finished](#what-is-finished)
 
@@ -191,7 +191,7 @@ It is also for wallets and lending pages that want to give this to the users tha
 
 ## How to run
 
-You need [Bun](https://bun.com) 1.4 or later, and nothing else.
+It is online at [safer.acachete.xyz](https://safer.acachete.xyz). To run your own, you need [Bun](https://bun.com) 1.4 or later, and nothing else.
 
 ```bash
 git clone https://github.com/akkuea/akkuea-safer
@@ -260,8 +260,6 @@ of XOXNO, and
 of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
 
 ## What is finished
-
-Everything here was made for this project after 14 December 2026. The first commit is from the 25th.
 
 | Part                                                   | State                                                                            |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
