@@ -54,8 +54,9 @@ PASS  The other loan, which nobody looked after, is still down there
 PASS  A second signature with the same number calls off the liquidation and repays
 ```
 
-Or run nothing: until 1 January 2027 at 17:00 UTC, [GitHub does it](https://github.com/akkuea/akkuea-safer/actions/workflows/watcher.yml) four times a
-day, on testnet, with loans of its own. Every run shows its transactions.
+Or run nothing: from 30 December 2026 to 1 January 2027 at 17:00 UTC,
+[GitHub does it](https://github.com/akkuea/akkuea-safer/actions/workflows/watcher.yml) about four times a day, on
+testnet, with loans of its own. Every run is there, with its transactions.
 
 ### Open them on Stellar
 
