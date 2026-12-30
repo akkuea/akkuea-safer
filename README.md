@@ -322,8 +322,7 @@ You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.
 [two programs that use it](examples/README.md) have the rest.
 
 It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
-`bun run check` runs the format, the linter, the types and over 600 tests, offline and in half a minute. CI runs
-the same command on every commit to `main`.
+`bun run check` runs the format, the linter, the types and over 700 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
 
 ## More
 

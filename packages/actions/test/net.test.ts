@@ -121,6 +121,13 @@ const creating = entryOf(
     subInvocations: [],
   }),
 );
+const instead = entryOf(
+  credentials,
+  new xdr.SorobanAuthorizedInvocation({
+    function: rootInvocation.function,
+    subInvocations: [xdr.SorobanAuthorizationEntry.fromXdr(creating, 'base64').rootInvocation],
+  }),
+);
 const [payment] = rootInvocation.subInvocations;
 if (!payment) throw new Error('there is a payment');
 const nested = entryOf(
@@ -224,6 +231,7 @@ describe('is nothing but one repayment, so it refuses', () => {
     ['nobody’s signature', bySource],
     ['a new contract', creating],
     ['a payment that carries another one', nested],
+    ['a new contract in place of the payment', instead],
     [
       'an account of nobody',
       entryFor({ ...onXoxno, args: [address(owner), u32(7), xoxnoAmounts(`hub2:${USDC}`, 1n)] }),
