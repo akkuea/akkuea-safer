@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" role="img" aria-label="The life of a safety net. Your app calls sign, the wallet of the borrower approves each amount, and the result is one line of text. Whoever watches has that text. While health is 1.30 it waits. At 1.045, below the limit of 1.20, it sends the signed repayment. Stellar checks the signature, the payment leaves the wallet of the borrower, and health goes up to 1.39.">
+<title>The life of a safety net. Your app calls sign, the wallet of the borrower approves each amount, and the result is one line of text. Whoever watches has that text. While health is 1.30 it waits. At 1.045, below the limit of 1.20, it sends the signed repayment. Stellar checks the signature, the payment leaves the wallet of the borrower, and health goes up to 1.39.</title>
+<rect x="0.75" y="0.75" width="798.5" height="638.5" rx="12" fill="#ffffff" stroke="#d9d9d9" stroke-width="1.5"/>
+<path d="M110 68L110 478" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="26" y="24" width="168" height="44" rx="8" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.5"/>
+<text x="110" y="51" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">Your app</text>
+<path d="M303 68L303 478" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="219" y="24" width="168" height="44" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="303" y="51" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">Borrower’s wallet</text>
+<path d="M497 68L497 478" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="413" y="24" width="168" height="44" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="497" y="51" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">Whoever watches</text>
+<path d="M690 68L690 478" stroke="#d9d9d9" stroke-width="1.5" stroke-dasharray="4 4"/>
+<rect x="606" y="24" width="168" height="44" rx="8" fill="#ffffff" stroke="#858585" stroke-width="1.5"/>
+<text x="690" y="51" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#0a0a0a" text-anchor="middle">Stellar testnet</text>
+<path d="M116 112L297 112" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M288.9 108.1L297 112L288.9 115.9z" fill="#0a0a0a"/>
+<text x="206.5" y="103" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">nets.sign(wallet, …)</text>
+<path d="M297 152L116 152" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M124.1 155.9L116 152L124.1 148.1z" fill="#0a0a0a"/>
+<text x="206.5" y="143" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">signs each amount</text>
+<path d="M116 196L491 196" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M482.9 192.1L491 196L482.9 199.9z" fill="#0a0a0a"/>
+<text x="400" y="187" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">one line of text</text>
+<path d="M503 240L684 240" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M675.9 236.1L684 240L675.9 243.9z" fill="#0a0a0a"/>
+<text x="593.5" y="231" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">nets.watch(net)</text>
+<path d="M684 280L503 280" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M511.1 283.9L503 280L511.1 276.1z" fill="#0a0a0a"/>
+<text x="593.5" y="271" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">health 1.30: wait</text>
+<path d="M684 326L503 326" fill="none" stroke="#c93400" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M511.1 329.9L503 326L511.1 322.1z" fill="#c93400"/>
+<text x="593.5" y="317" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#c93400" text-anchor="middle">health 1.045</text>
+<path d="M503 370L684 370" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M675.9 366.1L684 370L675.9 373.9z" fill="#0a0a0a"/>
+<text x="593.5" y="361" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">the signed repayment</text>
+<path d="M684 414L309 414" fill="none" stroke="#0a0a0a" stroke-width="1.5"/>
+<path d="M317.1 417.9L309 414L317.1 410.1z" fill="#0a0a0a"/>
+<text x="400" y="405" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">takes the payment</text>
+<path d="M684 458L503 458" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<path d="M511.1 461.9L503 458L511.1 454.1z" fill="#0a0a0a"/>
+<text x="593.5" y="449" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#0a0a0a" text-anchor="middle">sent: health 1.39</text>
+<text x="485" y="312" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#c93400" text-anchor="end">Below the limit</text>
+<text x="485" y="330" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#c93400" text-anchor="end">of 1.20, so it sends</text>
+<rect x="24" y="498" width="752" height="118" rx="12" fill="#fafafa" stroke="#d9d9d9" stroke-width="1.5"/>
+<text x="40" y="526" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#5c5c5c" text-anchor="start">What the text holds</text>
+<text x="40" y="562" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">safer-net-1</text>
+<text x="40" y="588" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">the format</text>
+<text x="180" y="562" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">.1_2000</text>
+<text x="180" y="588" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">when to send it: a wish</text>
+<text x="372" y="562" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">.AAAABg…</text>
+<text x="372" y="588" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">signed: pay 25% of the debt</text>
+<text x="580" y="562" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#0a0a0a" text-anchor="start">.AAAABg…</text>
+<text x="580" y="588" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#5c5c5c" text-anchor="start">signed: or 10%, if there is less</text>
+</svg>

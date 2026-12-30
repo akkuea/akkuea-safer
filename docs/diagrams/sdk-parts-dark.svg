@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 452" role="img" aria-label="What is in the package. From @akkuea/safer, createSafer, riskOf and repaymentFor read a loan on mainnet or testnet, and createNets signs, reads, watches and cancels safety nets on testnet. The practice part opens loans with test money. All of them ask public Stellar servers, which read the contracts of XOXNO and Blend. The math part asks nobody.">
+<title>What is in the package. From @akkuea/safer, createSafer, riskOf and repaymentFor read a loan on mainnet or testnet, and createNets signs, reads, watches and cancels safety nets on testnet. The practice part opens loans with test money. All of them ask public Stellar servers, which read the contracts of XOXNO and Blend. The math part asks nobody.</title>
+<rect x="0.75" y="0.75" width="798.5" height="450.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
+<rect x="24" y="24" width="376" height="196" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">@akkuea/safer</text>
+<rect x="40" y="68" width="164" height="136" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="54" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Read a loan</text>
+<text x="54" y="122" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">createSafer()</text>
+<text x="54" y="143" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">riskOf()</text>
+<text x="54" y="164" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">repaymentFor()</text>
+<rect x="220" y="68" width="164" height="136" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="234" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Keep a safety net</text>
+<text x="234" y="122" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">sign()</text>
+<text x="234" y="143" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">read()</text>
+<text x="234" y="164" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">watch()</text>
+<text x="234" y="185" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">cancel()</text>
+<rect x="412" y="24" width="176" height="196" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="428" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">…/practice</text>
+<rect x="428" y="68" width="144" height="136" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="442" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Try it</text>
+<text x="442" y="122" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">open()</text>
+<text x="442" y="143" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">fall()</text>
+<text x="442" y="164" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">giveBack()</text>
+<rect x="600" y="24" width="176" height="196" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="616" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">…/math</text>
+<rect x="616" y="68" width="144" height="136" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="630" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Only the math</text>
+<text x="630" y="122" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">healthFactor()</text>
+<text x="630" y="143" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">withPrices()</text>
+<text x="630" y="164" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">withRepayment()</text>
+<path d="M122 220L122 280" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M125.9 271.9L122 280L118.1 271.9z" fill="#fafafa"/>
+<text x="134" y="246" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">mainnet</text>
+<text x="134" y="263" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">or testnet</text>
+<path d="M302 220L302 280" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M305.9 271.9L302 280L298.1 271.9z" fill="#fafafa"/>
+<text x="314" y="246" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">testnet</text>
+<path d="M500 220L500 280" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M503.9 271.9L500 280L496.1 271.9z" fill="#fafafa"/>
+<text x="512" y="246" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">testnet,</text>
+<text x="512" y="263" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">free money</text>
+<path d="M688 220L688 300" stroke="#7a7a7a" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="688" y="322" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">Asks nobody:</text>
+<text x="688" y="340" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">no network and</text>
+<text x="688" y="358" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="middle">no other package</text>
+<rect x="24" y="282" width="564" height="56" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="40" y="305.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Public Stellar servers</text>
+<text x="40" y="325.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">the next one when one fails, and no server of ours in between</text>
+<path d="M159 338L159 368" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M162.9 359.9L159 368L155.1 359.9z" fill="#fafafa"/>
+<path d="M453 338L453 368" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M456.9 359.9L453 368L449.1 359.9z" fill="#fafafa"/>
+<rect x="24" y="370" width="270" height="58" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="40" y="394.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">XOXNO Lending</text>
+<text x="40" y="414.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">its own contracts</text>
+<rect x="318" y="370" width="270" height="58" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="334" y="394.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Blend v2.1</text>
+<text x="334" y="414.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">its own contracts</text>
+</svg>

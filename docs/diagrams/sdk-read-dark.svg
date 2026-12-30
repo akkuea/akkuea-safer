@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 470" role="img" aria-label="From an address to a decision, with an invented loan. loansOf finds 18,000 XLM that back 1,555 USDC. riskOf says that its health is 1.03 and that liquidation can start if XLM falls 3.2%. repaymentFor says that paying 484 USDC takes health to 1.50, and then XLM could fall 33.3%.">
+<title>From an address to a decision, with an invented loan. loansOf finds 18,000 XLM that back 1,555 USDC. riskOf says that its health is 1.03 and that liquidation can start if XLM falls 3.2%. repaymentFor says that paying 484 USDC takes health to 1.50, and then XLM could fall 33.3%.</title>
+<rect x="0.75" y="0.75" width="798.5" height="468.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
+<rect x="24" y="24" width="224" height="72" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="40" y="54" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#000000" text-anchor="start">loansOf(address)</text>
+<text x="40" y="77" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">reads both protocols</text>
+<rect x="288" y="24" width="224" height="72" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="304" y="54" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#000000" text-anchor="start">riskOf(loan)</text>
+<text x="304" y="77" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">says what could end it</text>
+<rect x="552" y="24" width="224" height="72" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="568" y="54" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#000000" text-anchor="start">repaymentFor(loan, …)</text>
+<text x="568" y="77" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">says what to pay</text>
+<path d="M252 60L286 60" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M277.9 56.1L286 60L277.9 63.9z" fill="#fafafa"/>
+<path d="M516 60L550 60" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M541.9 56.1L550 60L541.9 63.9z" fill="#fafafa"/>
+<text x="24" y="140" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Collateral</text>
+<text x="24" y="166" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="20" font-weight="600" fill="#fafafa" text-anchor="start">18,000 XLM</text>
+<text x="24" y="186" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">$2,142, and 75% of it counts</text>
+<text x="24" y="228" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Debt</text>
+<text x="24" y="254" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="20" font-weight="600" fill="#fafafa" text-anchor="start">1,555 USDC</text>
+<text x="24" y="274" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">$1,555, and all of it counts</text>
+<text x="24" y="316" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Ledger</text>
+<text x="24" y="342" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="20" font-weight="600" fill="#fafafa" text-anchor="start">one</text>
+<text x="24" y="362" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">for every value of the loan</text>
+<text x="288" y="140" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Health</text>
+<text x="288" y="166" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="20" font-weight="600" fill="#fafafa" text-anchor="start">1.03</text>
+<text x="288" y="186" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">liquidation starts below 1</text>
+<path d="M288 368.2h101L392 381H288z" stroke-linejoin="round" fill="#fafafa"/>
+<text x="404" y="352" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#ff6431" text-anchor="start">XLM falls</text>
+<text x="404" y="374" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="18" font-weight="600" fill="#ff6431" text-anchor="start">3.2%</text>
+<text x="552" y="140" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">Pay</text>
+<text x="552" y="166" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="20" font-weight="600" fill="#fafafa" text-anchor="start">484 USDC</text>
+<text x="552" y="186" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">and health goes to 1.50</text>
+<path d="M552 364h101L656 381H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 344h98L653 361H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 324h95L650 341H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 304h92L647 321H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 284h89L644 301H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 264h86L641 281H552z" stroke-linejoin="round" fill="#fafafa"/>
+<path d="M552 247.7h83L638 261H552z" stroke-linejoin="round" fill="#fafafa"/>
+<text x="668" y="282" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">XLM can fall</text>
+<text x="668" y="304" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="18" font-weight="600" fill="#fafafa" text-anchor="start">33.3%</text>
+<path d="M288 384L776 384" stroke="#ff6431" stroke-width="3"/>
+<text x="288" y="408" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#ff6431" text-anchor="start">Liquidation starts here</text>
+<text x="776" y="408" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="end">One layer is a 5% move in price</text>
+<text x="24" y="446" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">An invented loan on XOXNO. The amounts are exact, and the figures here are cut to fit.</text>
+</svg>
