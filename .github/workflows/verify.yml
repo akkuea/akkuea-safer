@@ -11,7 +11,7 @@ on:
         default: testnet
       only:
         type: choice
-        options: ['', xoxno, blend, web, vercel, rpc]
+        options: ['', xoxno, blend, web, vercel, rpc, mutants]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -40,6 +40,9 @@ jobs:
       # The public servers: how much do they take, and does one stand in for another?
       - if: inputs.only == 'rpc'
         run: bun run verify:rpc
+      # The tests: do they notice mistakes made on purpose in what decides a payment? Without the network.
+      - if: inputs.only == 'mutants'
+        run: bun run mutants
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
