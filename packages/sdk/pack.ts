@@ -9,6 +9,7 @@ import { cp, mkdir, readdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { $ } from 'bun';
 import source from './package.json' with { type: 'json' };
+import { picturesAt } from './pictures.ts';
 import { relink } from './relink.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -63,7 +64,8 @@ export async function pack(): Promise<string> {
     publishConfig: { access: 'public' },
   };
   await Bun.write(`${out}/package.json`, `${JSON.stringify(manifest, null, 2)}\n`);
-  await cp(`${here}README.md`, `${out}/README.md`);
+  const guide = await Bun.file(`${here}README.md`).text();
+  await Bun.write(`${out}/README.md`, picturesAt(guide, version));
   await cp(`${root}LICENSE`, `${out}/LICENSE`);
 
   await mkdir(`${root}dist`, { recursive: true });

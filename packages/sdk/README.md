@@ -8,10 +8,20 @@ wallets, lending pages and bots, on [XOXNO Lending](https://github.com/XOXNO/rs-
 npm install @akkuea/safer
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/diagrams/sdk-parts-dark.svg">
+  <img alt="What is in the package. From @akkuea/safer, createSafer, riskOf and repaymentFor read a loan on mainnet or testnet, and createNets signs, reads, watches and cancels safety nets on testnet. The practice part opens loans with test money. All of them ask public Stellar servers, which read the contracts of XOXNO and Blend. The math part asks nobody." src="../../docs/diagrams/sdk-parts-light.svg">
+</picture>
+
 ## Say how close a loan is
 
 It reads mainnet from the contracts, through public servers that need no account. There is no key, and no server
 of ours in between.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/diagrams/sdk-read-dark.svg">
+  <img alt="From an address to a decision, with an invented loan. loansOf finds 18,000 XLM that back 1,555 USDC. riskOf says that its health is 1.03 and that liquidation can start if XLM falls 3.2%. repaymentFor says that paying 484 USDC takes health to 1.50, and then XLM could fall 33.3%." src="../../docs/diagrams/sdk-read-light.svg">
+</picture>
 
 ```ts
 import { createSafer, parseWad, repaymentFor, riskOf } from '@akkuea/safer';
@@ -33,6 +43,11 @@ for (const loan of loans) {
 
 A repayment that a borrower signs today and anybody can send later. All that whoever has it can do is pay that
 debt, once, from the borrower's wallet. **Testnet only**, until a second person has reviewed what signs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/diagrams/sdk-net-dark.svg">
+  <img alt="The life of a safety net. Your app calls sign, the wallet of the borrower approves each amount, and the result is one line of text. Whoever watches has that text. While health is 1.30 it waits. At 1.045, below the limit of 1.20, it sends the signed repayment. Stellar checks the signature, the payment leaves the wallet of the borrower, and health goes up to 1.39." src="../../docs/diagrams/sdk-net-light.svg">
+</picture>
 
 ```ts
 import { createNets, parseWad, shareOf } from '@akkuea/safer';

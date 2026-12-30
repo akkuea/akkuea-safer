@@ -512,6 +512,224 @@ export const diagrams = {
       );
     },
   },
+  'sdk-parts': {
+    title:
+      'What is in the package. From @akkuea/safer, createSafer, riskOf and repaymentFor read a loan on mainnet or testnet, and createNets signs, reads, watches and cancels safety nets on testnet. The practice part opens loans with test money. All of them ask public Stellar servers, which read the contracts of XOXNO and Blend. The math part asks nobody.',
+    size: [800, 452],
+    draw: (pen) => {
+      const card = (x: number, width: number, title: string, names: readonly string[]) => {
+        pen.rect([x, 68], [width, 136], { fill: 'ground', stroke: 'edge' });
+        pen.text(x + 14, 96, title, { weight: 600 });
+        names.forEach((name, index) => {
+          pen.text(x + 14, 122 + index * 21, name, { size: 13, color: 'soft', mono: true });
+        });
+      };
+      pen.area([24, 24], [376, 196], '@akkuea/safer');
+      card(40, 164, 'Read a loan', ['createSafer()', 'riskOf()', 'repaymentFor()']);
+      card(220, 164, 'Keep a safety net', ['sign()', 'read()', 'watch()', 'cancel()']);
+      pen.area([412, 24], [176, 196], '…/practice');
+      card(428, 144, 'Try it', ['open()', 'fall()', 'giveBack()']);
+      pen.area([600, 24], [176, 196], '…/math');
+      card(616, 144, 'Only the math', ['healthFactor()', 'withPrices()', 'withRepayment()']);
+
+      const asks = [
+        [122, ['mainnet', 'or testnet']],
+        [302, ['testnet']],
+        [500, ['testnet,', 'free money']],
+      ] as const;
+      for (const [x, where] of asks) {
+        pen.arrow([
+          [x, 220],
+          [x, 280],
+        ]);
+        where.forEach((line, index) => {
+          pen.text(x + 12, 246 + index * 17, line, { size: 13, color: 'soft' });
+        });
+      }
+      pen.line([688, 220], [688, 300], 'edge', 1.5, true);
+      pen.text(688, 322, 'Asks nobody:', { size: 13, color: 'soft', anchor: 'middle' });
+      pen.text(688, 340, 'no network and', { size: 13, color: 'soft', anchor: 'middle' });
+      pen.text(688, 358, 'no other package', { size: 13, color: 'soft', anchor: 'middle' });
+
+      pen.box([24, 282], [564, 56], 'Public Stellar servers', [
+        'the next one when one fails, and no server of ours in between',
+      ]);
+      for (const x of [159, 453]) {
+        pen.arrow([
+          [x, 338],
+          [x, 368],
+        ]);
+      }
+      pen.box([24, 370], [270, 58], 'XOXNO Lending', ['its own contracts'], { solid: true });
+      pen.box([318, 370], [270, 58], 'Blend v2.1', ['its own contracts'], { solid: true });
+    },
+  },
+
+  'sdk-read': {
+    title:
+      'From an address to a decision, with an invented loan. loansOf finds 18,000 XLM that back 1,555 USDC. riskOf says that its health is 1.03 and that liquidation can start if XLM falls 3.2%. repaymentFor says that paying 484 USDC takes health to 1.50, and then XLM could fall 33.3%.',
+    size: [800, 470],
+    draw: (pen) => {
+      const [first, second, third] = [24, 288, 552];
+      const width = 224;
+      const steps = [
+        [first, 'loansOf(address)', 'reads both protocols'],
+        [second, 'riskOf(loan)', 'says what could end it'],
+        [third, 'repaymentFor(loan, …)', 'says what to pay'],
+      ] as const;
+      for (const [x, name, what] of steps) {
+        pen.rect([x, 24], [width, 72], { fill: 'ink', stroke: 'ink' });
+        pen.text(x + 16, 54, name, { weight: 600, color: 'ground', mono: true });
+        pen.text(x + 16, 77, what, { size: 13, color: 'line' });
+      }
+      for (const x of [first, second]) {
+        pen.arrow([
+          [x + width + 4, 60],
+          [x + width + 38, 60],
+        ]);
+      }
+
+      const facts = [
+        ['Collateral', '18,000 XLM', '$2,142, and 75% of it counts'],
+        ['Debt', '1,555 USDC', '$1,555, and all of it counts'],
+        ['Ledger', 'one', 'for every value of the loan'],
+      ] as const;
+      facts.forEach(([name, value, note], index) => {
+        const y = 140 + index * 88;
+        pen.text(first, y, name, { size: 13, color: 'soft' });
+        pen.text(first, y + 26, value, { size: 20, weight: 600, mono: true });
+        pen.text(first, y + 46, note, { size: 13, color: 'soft' });
+      });
+
+      // The same scale in both: a layer is 5% of the price of XLM.
+      const ground = 384;
+      const LAYER_OF_5 = 20;
+      const pile = (x: number, share: number) => {
+        for (let low = 0; low < share - 0.0005; low += 0.05) {
+          const part = Math.min(1, (share - low) / 0.05);
+          const height = part * LAYER_OF_5 - (part === 1 ? 3 : 0);
+          const top = ground - 3 - (low / 0.05) * LAYER_OF_5 - height;
+          const wide = 104 - (low / 0.05) * 3;
+          pen.layer(
+            [x, Number(top.toFixed(1))],
+            [wide - 3, wide, Number(height.toFixed(1))],
+            'left',
+          );
+        }
+      };
+      pen.text(second, 140, 'Health', { size: 13, color: 'soft' });
+      pen.text(second, 166, '1.03', { size: 20, weight: 600, mono: true });
+      pen.text(second, 186, 'liquidation starts below 1', { size: 13, color: 'soft' });
+      pile(second, 0.032);
+      pen.text(second + 116, 352, 'XLM falls', { size: 13, color: 'signal' });
+      pen.text(second + 116, 374, '3.2%', { size: 18, weight: 600, mono: true, color: 'signal' });
+
+      pen.text(third, 140, 'Pay', { size: 13, color: 'soft' });
+      pen.text(third, 166, '484 USDC', { size: 20, weight: 600, mono: true });
+      pen.text(third, 186, 'and health goes to 1.50', { size: 13, color: 'soft' });
+      pile(third, 1 / 3);
+      pen.text(third + 116, 282, 'XLM can fall', { size: 13, color: 'soft' });
+      pen.text(third + 116, 304, '33.3%', { size: 18, weight: 600, mono: true });
+
+      pen.line([second, ground], [776, ground], 'signal', 3);
+      pen.text(second, ground + 24, 'Liquidation starts here', {
+        size: 13,
+        weight: 600,
+        color: 'signal',
+      });
+      pen.text(776, ground + 24, 'One layer is a 5% move in price', {
+        size: 13,
+        color: 'soft',
+        anchor: 'end',
+      });
+      pen.text(
+        24,
+        446,
+        'An invented loan on XOXNO. The amounts are exact, and the figures here are cut to fit.',
+        {
+          size: 13,
+          color: 'soft',
+        },
+      );
+    },
+  },
+
+  'sdk-net': {
+    title:
+      'The life of a safety net. Your app calls sign, the wallet of the borrower approves each amount, and the result is one line of text. Whoever watches has that text. While health is 1.30 it waits. At 1.045, below the limit of 1.20, it sends the signed repayment. Stellar checks the signature, the payment leaves the wallet of the borrower, and health goes up to 1.39.',
+    size: [800, 640],
+    draw: (pen) => {
+      const [app, wallet, watcher, stellar] = [110, 303, 497, 690];
+      const lanes = [
+        [app, 'Your app'],
+        [wallet, 'Borrower’s wallet'],
+        [watcher, 'Whoever watches'],
+        [stellar, 'Stellar testnet'],
+      ] as const;
+      lanes.forEach(([x, name], index) => {
+        const solid = index === 0;
+        pen.line([x, 68], [x, 478], 'line', 1.5, true);
+        pen.rect([x - 84, 24], [168, 44], {
+          fill: solid ? 'ink' : 'ground',
+          stroke: solid ? 'ink' : 'edge',
+        });
+        pen.text(x, 51, name, { weight: 600, anchor: 'middle', color: solid ? 'ground' : 'ink' });
+      });
+      const message = (
+        [from, to]: readonly [number, number],
+        y: number,
+        said: string,
+        {
+          at = (from + to) / 2,
+          answer = false,
+          color = 'ink',
+          mono = false,
+        }: { at?: number; answer?: boolean; color?: Color; mono?: boolean } = {},
+      ) => {
+        const step = from < to ? 6 : -6;
+        pen.arrow(
+          [
+            [from + step, y],
+            [to - step, y],
+          ],
+          { color, dashed: answer },
+        );
+        pen.text(at, y - 9, said, { size: 13, anchor: 'middle', color, mono });
+      };
+      message([app, wallet], 112, 'nets.sign(wallet, …)', { mono: true });
+      message([wallet, app], 152, 'signs each amount', { answer: true });
+      message([app, watcher], 196, 'one line of text', { at: (wallet + watcher) / 2 });
+      message([watcher, stellar], 240, 'nets.watch(net)', { mono: true });
+      message([stellar, watcher], 280, 'health 1.30: wait', { answer: true });
+      message([stellar, watcher], 326, 'health 1.045', { answer: true, color: 'signal' });
+      message([watcher, stellar], 370, 'the signed repayment');
+      message([stellar, wallet], 414, 'takes the payment', { at: (wallet + watcher) / 2 });
+      message([stellar, watcher], 458, 'sent: health 1.39', { answer: true });
+      pen.text(watcher - 12, 312, 'Below the limit', {
+        size: 13,
+        weight: 600,
+        color: 'signal',
+        anchor: 'end',
+      });
+      pen.text(watcher - 12, 330, 'of 1.20, so it sends', {
+        size: 13,
+        color: 'signal',
+        anchor: 'end',
+      });
+
+      pen.area([24, 498], [752, 118], 'What the text holds');
+      const parts = [
+        [40, 'safer-net-1', 'the format'],
+        [180, '.1_2000', 'when to send it: a wish'],
+        [372, '.AAAABg…', 'signed: pay 25% of the debt'],
+        [580, '.AAAABg…', 'signed: or 10%, if there is less'],
+      ] as const;
+      for (const [x, text, what] of parts) {
+        pen.text(x, 562, text, { size: 17, weight: 600, mono: true });
+        pen.text(x, 588, what, { size: 13, color: 'soft' });
+      }
+    },
+  },
 } as const satisfies Record<string, Diagram>;
 
 /** Every file by its name, for each theme. */
