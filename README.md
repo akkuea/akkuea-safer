@@ -205,10 +205,12 @@ Then, in three steps:
    your browser makes with a key of its own.
 2. Under **Sign a safety net**, sign one. Then press **Make it fall**: you take collateral out until health is
    below your limit, and the safety net repays the loan while you look.
-3. Go back to the start and look up a number, such as `3`. Each one is a real account on XOXNO, read from mainnet
+3. Go back to the start and look up a number, such as `8`. Each one is a real account on XOXNO, read from mainnet
    as you look. Press **Ask the contract** at the end of the page to see its health factor next to ours.
+   When XOXNO does not accept its own price for something in an account, there is no health factor, and Safer says so
+   instead of guessing. **Open an example** always has one.
 
-There is a command too. `bun safer xoxno 3 --network mainnet` says the same about a loan,
+There is a command too. `bun safer xoxno 8 --network mainnet` says the same about a loan,
 `bun safer blend <address>` does it for Blend, and `bun safer watch <safety net>` watches one.
 
 Nothing needs a setting. [The ones there are](packages/web/README.md#settings).
