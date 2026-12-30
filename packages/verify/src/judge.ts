@@ -5,6 +5,7 @@
  *
  *   bun run judge            all of it, in about five minutes
  *   bun run judge --quick    without the liquidation, in three or four
+ *   bun run judge --testnet  without the loans of mainnet, which belong to somebody
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
@@ -47,6 +48,7 @@ import { helps, readinessOf } from './readiness.ts';
 import { targets } from './targets.ts';
 
 const quick = process.argv.includes('--quick');
+const onlyTestnet = process.argv.includes('--testnet');
 const begin = performance.now();
 let failures = 0;
 const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
@@ -69,6 +71,11 @@ async function claim(says: string, check: () => Promise<readonly string[]>): Pro
     console.log(`FAIL  ${says}\n      ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+/** Runs one that reads mainnet, unless nobody wants that. */
+const claimOnMainnet: typeof claim = async (says, check) => {
+  if (!onlyTestnet) await claim(says, check);
+};
 
 function insist(holds: boolean, otherwise: string): asserts holds {
   if (!holds) throw new Error(otherwise);
@@ -96,9 +103,9 @@ const stranger = createTestnet();
 const rescue = quick ? null : rescueFromAuction(createTestnet());
 rescue?.catch(() => undefined);
 
-console.log('On mainnet, reading only\n');
+if (!onlyTestnet) console.log('On mainnet, reading only\n');
 
-await claim('Our health factor equals the one of XOXNO, in all 18 decimals', async () => {
+await claimOnMainnet('Our health factor equals the one of XOXNO, in all 18 decimals', async () => {
   const seen: string[] = [];
   for await (const { account, ledger, value } of mainnetLoans(mainnet)) {
     const ours = formatWad(healthFactor(value.position) ?? 0n, 18);
@@ -111,43 +118,52 @@ await claim('Our health factor equals the one of XOXNO, in all 18 decimals', asy
   return seen;
 });
 
-await claim('The contract on mainnet would take a real repayment from a real wallet', async () => {
-  const view = anyLedger(mainnet);
-  const loans: { account: bigint; position: Position; health: bigint }[] = [];
-  for await (const { account, value } of mainnetLoans(mainnet)) {
-    const { position } = value;
-    loans.push({ account, position, health: healthFactor(position) ?? 0n });
-    if (loans.length === 20) break;
-  }
-  // The one that needs it most comes first.
-  const lowest = loans.toSorted((a, b) => (a.health < b.health ? -1 : 1));
-  for (const { account, position, health } of lowest) {
-    const owner = await view(
-      {
-        contract: positionTokens.mainnet,
-        method: 'owner_of',
-        args: [encode.u32(Number(account))],
-      },
-      decode.address,
-    );
-    const loan = { protocol: 'xoxno', account: account.toString() } as const;
-    const { repay } = await readinessOf(mainnet, { loan, owner, position }, targets.mainnet.lumens);
-    if (repay && helps(repay) && repay.worth >= WAD) {
-      const { lift } = repay;
-      const higher = health + mulDiv(health, lift ?? 0n, WAD, 'down');
-      const then =
-        lift === null ? 'and could pay all of it' : `and would bring it to ${formatWad(higher, 2)}`;
-      return [
-        // Which loan it is stays out of what this prints, because it is somebody's.
-        `a loan with a health of ${formatWad(health, 2)}: its wallet holds some of what it owes, ${then}`,
-        'a simulation: nothing was signed or sent',
-      ];
+await claimOnMainnet(
+  'The contract on mainnet would take a real repayment from a real wallet',
+  async () => {
+    const view = anyLedger(mainnet);
+    const loans: { account: bigint; position: Position; health: bigint }[] = [];
+    for await (const { account, value } of mainnetLoans(mainnet)) {
+      const { position } = value;
+      loans.push({ account, position, health: healthFactor(position) ?? 0n });
+      if (loans.length === 20) break;
     }
-  }
-  throw new Error(`no wallet of ${loans.length} loans holds enough of what it owes`);
-});
+    // The one that needs it most comes first.
+    const lowest = loans.toSorted((a, b) => (a.health < b.health ? -1 : 1));
+    for (const { account, position, health } of lowest) {
+      const owner = await view(
+        {
+          contract: positionTokens.mainnet,
+          method: 'owner_of',
+          args: [encode.u32(Number(account))],
+        },
+        decode.address,
+      );
+      const loan = { protocol: 'xoxno', account: account.toString() } as const;
+      const { repay } = await readinessOf(
+        mainnet,
+        { loan, owner, position },
+        targets.mainnet.lumens,
+      );
+      if (repay && helps(repay) && repay.worth >= WAD) {
+        const { lift } = repay;
+        const higher = health + mulDiv(health, lift ?? 0n, WAD, 'down');
+        const then =
+          lift === null
+            ? 'and could pay all of it'
+            : `and would bring it to ${formatWad(higher, 2)}`;
+        return [
+          // Which loan it is stays out of what this prints, because it is somebody's.
+          `a loan with a health of ${formatWad(health, 2)}: its wallet holds some of what it owes, ${then}`,
+          'a simulation: nothing was signed or sent',
+        ];
+      }
+    }
+    throw new Error(`no wallet of ${loans.length} loans holds enough of what it owes`);
+  },
+);
 
-await claim('A loan is still read when the first server dies halfway', async () => {
+await claimOnMainnet('A loan is still read when the first server dies halfway', async () => {
   const [first, ...others] = networks.mainnet.servers;
   const [second, ...rest] = others;
   insist(second !== undefined, 'there is only one server');

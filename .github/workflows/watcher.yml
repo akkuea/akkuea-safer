@@ -1,0 +1,44 @@
+# Makes practice loans fall on testnet and has a stranger save them, where anybody can see it: Actions,
+# watcher, any run. Four times a day until 1 January 2027 at 17:00 UTC, and never after that. It only uses
+# testnet and holds no secrets. The loans are its own, and it repays them at the end.
+name: watcher
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0,6,12,18 30,31 12 *'
+    - cron: '17 0,6,12 1 1 *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watcher
+
+jobs:
+  rescue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The schedule would come back every December.
+      - id: time
+        run: |
+          if [ "$(date -u +%s)" -lt "$(date -u -d '2027-01-01T17:00:00Z' +%s)" ]; then
+            echo 'left=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'It ended on 1 January 2027.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.time.outputs.left
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.time.outputs.left
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - if: steps.time.outputs.left
+        run: bun install --frozen-lockfile
+      - name: Let two loans fall on each protocol, and save one
+        if: steps.time.outputs.left
+        run: |
+          set -o pipefail
+          code=0
+          bun run --silent judge --quick --testnet | tee judge.txt || code=$?
+          { echo '```console'; cat judge.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
