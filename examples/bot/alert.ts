@@ -16,10 +16,14 @@ const loans = /^\d+$/.test(who)
 for (const loan of loans) {
   if (loan?.status !== 'valued') continue;
   const { health, moves } = riskOf(loan);
+  if (health === null) continue;
+  console.log(`${loan.id}: health ${formatWad(health, 4)}`);
+
   const [first] = moves;
-  if (health === null || !first) continue;
+  // No single price can end this one, unless it falls to nothing or more than triples.
+  if (!first) continue;
   const share = formatWad(first.distance * 100n, 1);
-  console.log(`${loan.id}: health ${formatWad(health, 4)}, ${first.name} can move ${share}%`);
+  console.log(`  Liquidation can start when ${first.name} ${first.direction} ${share}%`);
 
   if (first.distance < near) {
     const fix = repaymentFor(loan, parseWad('1.5'));

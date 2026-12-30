@@ -26,7 +26,10 @@ const { health, moves } = riskOf(loan);
 const [first] = moves;
 if (!debt || health === null || !first) throw new Error('nothing is owed');
 const room = formatWad(first.distance * 100n, 1);
-show('health', `Health ${formatWad(health, 4)}. ${first.name} can move ${room}%.`);
+show(
+  'health',
+  `Health ${formatWad(health, 4)}. Liquidation can start when ${first.name} ${first.direction} ${room}%.`,
+);
 
 const button = document.querySelector('button');
 if (button) {

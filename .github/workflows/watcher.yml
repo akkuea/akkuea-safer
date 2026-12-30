@@ -42,3 +42,12 @@ jobs:
           bun run --silent judge --quick --testnet | tee judge.txt || code=$?
           { echo '```console'; cat judge.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      # The same from outside: npm installs the package from its file, and one program of the examples uses it.
+      - name: Rescue one more on each protocol, with the package alone
+        if: steps.time.outputs.left
+        run: |
+          set -o pipefail
+          code=0
+          bun run --silent try | tee try.txt || code=$?
+          { echo '```console'; cat try.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

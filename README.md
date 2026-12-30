@@ -19,7 +19,7 @@ Safer does two things about it, for loans on [XOXNO Lending](https://github.com/
   Blend it still works after somebody has opened your liquidation, and calls it off.
 
 **And others can build it in.** Both things are [one package](#build-on-it) that a wallet, a lending page or a bot can
-install. This web app is the first to use it.
+install. Our web app is made of the same code.
 
 You keep the loan, the money and the keys. **Safer has no smart contract of its own**, so there is nothing new
 to trust with your funds.
@@ -291,7 +291,7 @@ Everything here was made for this project after 14 December 2026. The first comm
 
 ## Build on it
 
-Everything above is one package, `@akkuea/safer`, and our web app is only the first page that uses it. A wallet, a
+Everything above is in one package, `@akkuea/safer`, and our web app is made of the same code. A wallet, a
 lending page or a bot can do the same with a few lines, without our server, our design or a key of ours.
 
 <picture>

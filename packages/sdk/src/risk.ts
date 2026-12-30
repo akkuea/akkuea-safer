@@ -29,7 +29,10 @@ export interface Risk {
   readonly health: bigint | null;
   /** Whether anyone can liquidate it now. */
   readonly liquidatable: boolean;
-  /** Each price that would start a liquidation, the shortest move first. Rises past triple are left out. */
+  /**
+   * Each price that would start a liquidation, the shortest move first. Empty for a loan that no single price
+   * can end. Rises past triple are left out.
+   */
   readonly moves: readonly Move[];
 }
 
