@@ -1,4 +1,4 @@
-import type { LoanId, Misuse, NetToSign, UnsignedNet } from '@akkuea/safer-actions';
+import type { LoanId, Misuse, UnsignedNet } from '@akkuea/safer-actions';
 import type { Failure } from './loans.ts';
 
 /** Why nothing was done. */
@@ -12,14 +12,13 @@ export type Ask =
   | { readonly do: 'practice'; readonly protocol: Protocol; readonly owner: string }
   /** A repayment or a deposit, to sign now. */
   | ({ readonly do: 'pay'; readonly kind: 'repay' | 'add' } & Amount)
-  /** A repayment to sign in advance. */
-  | ({ readonly do: 'net'; readonly days: number } & Amount)
-  /** Puts the signatures in a safety net. On Blend there is one more, for during a liquidation. */
+  /** A repayment to sign in advance, and half of it for a wallet that holds less by then. */
+  | ({ readonly do: 'net'; readonly days: number; readonly half: boolean } & Amount)
+  /** Puts the signatures in a safety net, one for each thing that there was to sign. */
   | {
       readonly do: 'seal';
-      readonly unsigned: NetToSign;
-      readonly signature: string;
-      readonly auctionSignature: string | null;
+      readonly unsigned: readonly UnsignedNet[];
+      readonly signatures: readonly string[];
       readonly limit: bigint;
     }
   /** Sends a transaction. One that its wallet already signed needs no `signature`. */
@@ -93,14 +92,20 @@ export interface NetLook {
   /** The loan, by the id that a lookup gives it. */
   readonly loan: string;
   readonly asset: string;
+  /** What it repays, or what it repaid. */
   readonly amount: bigint;
+  /** What it repays instead when the wallet does not hold that, the largest first. */
+  readonly orElse: readonly bigint[];
+  /** Whether the wallet holds less now than all that was signed. */
+  readonly holdsLess: boolean;
   readonly secondsLeft: number;
 }
 
 export interface Answers {
   readonly practice: PracticeAnswer;
   readonly pay: ToSign;
-  readonly net: NetToSign;
+  /** Each thing to sign, in the order in which it is asked for. */
+  readonly net: readonly UnsignedNet[];
   readonly seal: { readonly net: string };
   readonly send: { readonly hash: string };
   readonly fall: ToSign;

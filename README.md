@@ -39,7 +39,7 @@ You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and 
 git clone https://github.com/akkuea/akkuea-safer
 cd akkuea-safer
 bun install
-bun run judge --quick   # 22 claims, in three to four minutes
+bun run judge --quick   # 24 claims, in three to four minutes
 bun run judge           # one more: a liquidation called off. Interest has to do its work, so about five
 ```
 
@@ -102,38 +102,40 @@ week and pay the fee.
   <img alt="How a safety net works. The borrower signs one repayment and keeps the loan, the money and the keys. Anyone can hold the signature and look at the loan. When health falls below the limit, they send it. Stellar checks it, and XOXNO or Blend takes the payment from the wallet of the borrower. Stellar refuses another amount, another loan, a second use, a late one and a cancelled one." src="docs/diagrams/net-light.svg">
 </picture>
 
-|                                 | A safety net                                                             |
-| ------------------------------- | ------------------------------------------------------------------------ |
-| Where your loan is              | Where you opened it, in your name                                        |
-| Who can move your money         | Only you, and this one payment to your own debt                          |
-| What a dishonest watcher can do | Pay your debt sooner than you wanted                                     |
-| If you owe less by then         | It pays what is left, and the rest stays with you                        |
-| If a liquidation has begun      | On Blend, it repays and calls it off. On XOXNO there is no time for that |
-| If you change your mind         | You cancel it, and every copy is worthless                               |
-| Who watches                     | Its page, a command, or [a schedule of your own](docs/watching.md)       |
+|                                   | A safety net                                                             |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| Where your loan is                | Where you opened it, in your name                                        |
+| Who can move your money           | Only you, and this one payment to your own debt                          |
+| What a dishonest watcher can do   | Pay your debt sooner than you wanted                                     |
+| If you owe less by then           | It pays what is left, and the rest stays with you                        |
+| If a liquidation has begun        | On Blend, it repays and calls it off. On XOXNO there is no time for that |
+| If your wallet holds less by then | It pays a smaller amount, if you signed one too                          |
+| If you change your mind           | You cancel it, and every copy is worthless                               |
+| Who watches                       | Its page, a command, or [a schedule of your own](docs/watching.md)       |
 
 Do not take our word for it: on the page of a safety net, press **Try to steal**. It puts the signature on a payment
 to another wallet, on a withdrawal of the collateral and on twice the amount, and shows how Stellar refuses each one.
 
 **Why it also works late.** Blend sells the collateral of a loan in an auction that takes minutes, and while it is
 open refuses any plain repayment. But it takes a repayment that calls the auction off in the same call, if health
-ends above 1. So on Blend you sign both, with one number. Stellar takes each number once, so only one of the two
-can ever pay.
+ends above 1. So on Blend you sign both, with one number. Stellar takes each number once, so only one of the two can ever pay.
+
+**Why it can pay less.** A payment that your wallet cannot make in full fails, and pays nothing. So you can sign smaller amounts too, all with that same number. Whoever watches sends the largest one that your wallet can pay, and at that moment all the others are worthless.
 
 ### Next to the other ways
 
-|                                          | A safety net        | A bot or a service with a key | A smart contract that holds the loan |
-| ---------------------------------------- | ------------------- | ----------------------------- | ------------------------------------ |
-| Code to trust with your money            | None that is new    | The service                   | The contract, and who can change it  |
-| Move your loan first                     | No                  | No                            | Usually                              |
-| The most that a dishonest operator takes | Nothing             | What the key allows           | What the contract allows             |
-| Checks your health on the network        | **No**              | No                            | It can                               |
-| Adapts the amount to what happens        | **No**, it is fixed | It can                        | It can                               |
-| Works with no money in your wallet       | **No**              | If it holds a reserve         | It can sell collateral               |
-| Lasts                                    | **29 days** at most | Until you stop it             | Until you stop it                    |
+|                                          | A safety net                | A bot or a service with a key | A smart contract that holds the loan |
+| ---------------------------------------- | --------------------------- | ----------------------------- | ------------------------------------ |
+| Code to trust with your money            | None that is new            | The service                   | The contract, and who can change it  |
+| Move your loan first                     | No                          | No                            | Usually                              |
+| The most that a dishonest operator takes | Nothing                     | What the key allows           | What the contract allows             |
+| Checks your health on the network        | **No**                      | No                            | It can                               |
+| Adapts the amount to what happens        | Among those that you signed | It can                        | It can                               |
+| Works with no money in your wallet       | **No**                      | If it holds a reserve         | It can sell collateral               |
+| Lasts                                    | **29 days** at most         | Until you stop it             | Until you stop it                    |
 
 Signing ahead is not our idea: others in this ecosystem use it so that lenders can leave in time. What we found
-nowhere else, in the public projects that we read on 29 December 2026, is a borrower's own repayment, signed ahead
+nowhere else, in the public projects that we read on 29 and 30 December 2026, is a borrower's own repayment, signed ahead
 for the protocol's contract, with no contract added.
 
 **What it does not do.** Stellar checks the payment and not your health, so your limit is a promise of whoever
@@ -279,6 +281,7 @@ Everything here was made for this project after 14 December 2026. The first comm
 | Loans on XOXNO and Blend v2.1, read from the contracts | Works on mainnet and testnet                                                     |
 | Distance to liquidation, scenarios and plans           | Works, checked against the contracts                                             |
 | Paying, and signing, sending and cancelling a net      | Works on testnet, on both protocols                                              |
+| Paying a smaller amount when the wallet holds less     | Works on testnet, on both protocols                                              |
 | Calling off a liquidation that has begun               | Works on testnet, on Blend. XOXNO liquidates at once                             |
 | Rehearsing a payment of a real loan                    | Works on mainnet, as a simulation                                                |
 | The package for others, `@akkuea/safer`                | Works from its file, in Node.js and in a browser. Not on npm yet                 |

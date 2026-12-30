@@ -5,11 +5,14 @@ import {
   DAY,
   LONGEST,
   lookAfter,
+  makeNet,
   netFromText,
   netToText,
+  paymentsOf,
   signNet,
   type LoanId,
   type Look,
+  termsOf,
   type Testnet,
 } from '@akkuea/safer-actions';
 import { mulDiv, rescale, WAD } from '@akkuea/safer-core';
@@ -26,6 +29,11 @@ export interface Wish {
   readonly market: string;
   /** How much to repay, in whole tokens, as a wad. */
   readonly amount: bigint;
+  /**
+   * Smaller amounts, up to three, for when the wallet holds less by then. Whoever watches sends the
+   * largest one that it can pay, and none of the others works after that.
+   */
+  readonly orElse?: readonly bigint[];
   /** Send it when health falls below this, as a wad. */
   readonly limit: bigint;
   /** How long it works. A week, unless told otherwise, and 28 at most. */
@@ -40,6 +48,8 @@ export interface NetTerms {
   readonly asset: string;
   /** How much it repays, in whole tokens, as a wad. */
   readonly amount: bigint;
+  /** What it repays instead when the wallet does not hold that, the largest first. */
+  readonly orElse: readonly bigint[];
   /** What its owner asked whoever watches to wait for. Nothing signs it. */
   readonly limit: bigint;
   /** The first ledger in which it no longer works. */
@@ -50,12 +60,21 @@ export interface NetTerms {
 
 /** What came out of one look at a loan. */
 export type NetLook =
-  | (Exclude<Look, { state: 'sent' }> & { readonly over: boolean })
+  | (Exclude<Look, { state: 'sent' | 'waiting' }> & { readonly over: boolean })
+  | {
+      readonly state: 'waiting';
+      readonly over: false;
+      readonly health: bigint | null;
+      /** What the wallet could pay now, in whole tokens, as a wad. */
+      readonly amount: bigint;
+    }
   | {
       readonly state: 'sent';
       readonly over: true;
       readonly health: bigint;
       readonly after: bigint | null;
+      /** What it repaid, in whole tokens, as a wad. */
+      readonly amount: bigint;
       /** The transaction that repaid. */
       readonly hash: string;
       readonly calledOff: boolean;
@@ -78,47 +97,60 @@ const LONGEST_DAYS = Math.floor(LONGEST / DAY);
 export function createNets(testnet: Network = createTestnet()) {
   const view = anyLedger(testnet.reads);
 
+  const wholeOf = async (asset: string, units: bigint) =>
+    rescale(units, await decimalsOf(view, asset), 18, 'down');
+
   const look = async (net: string): Promise<NetLook> => {
-    const seen = await lookAfter(testnet, netFromText(net));
-    if (seen.state !== 'sent') {
+    const signed = netFromText(net);
+    const seen = await lookAfter(testnet, signed);
+    if (seen.state !== 'sent' && seen.state !== 'waiting') {
       return { ...seen, over: seen.state === 'used' || seen.state === 'expired' };
     }
-    const { state, health, after, calledOff, receipt } = seen;
-    return { state, over: true, health, after, calledOff, hash: receipt.hash };
+    const amount = await wholeOf(termsOf(signed.entry).asset, seen.units);
+    const { state, health } = seen;
+    if (state === 'waiting') return { state, over: false, health, amount };
+    const { after, calledOff, receipt } = seen;
+    return { state, over: true, health, after, amount, calledOff, hash: receipt.hash };
   };
 
   return {
-    /** Has a borrower sign a repayment for later. On Blend their wallet asks twice, and only one can pay. */
+    /**
+     * Has a borrower sign a repayment for later. Their wallet asks once for each amount, and on Blend
+     * twice. All of them carry one number, so only one can ever pay.
+     */
     sign: async (
       wallet: Wallet,
-      { loan, market, amount, limit, days = 7 }: Wish,
+      { loan, market, amount, orElse = [], limit, days = 7 }: Wish,
     ): Promise<string> => {
       if (!Number.isInteger(days) || days < 1 || days > LONGEST_DAYS) {
         throw new RangeError(`from 1 to ${LONGEST_DAYS} days, and not ${days}`);
       }
       const owner = wallet.address;
       const asset = market.replace(/^hub\d+:/, '');
-      const units = rescale(amount, 18, await decimalsOf(view, asset), 'up');
+      const decimals = await decimalsOf(view, asset);
+      const [units = 0n, ...smaller] = [amount, ...orElse].map((each) =>
+        rescale(each, 18, decimals, 'up'),
+      );
       const payment = { kind: 'repay', loan: loanIdOf(loan), owner, market, units } as const;
       const call = await callFor(view, payment);
-      const { auction, ...plain } = await testnet.prepareNet(owner, call, days * DAY);
-      const net = {
-        limit,
-        entry: await signNet(plain, await askToSign(wallet, plain)),
-        ...(auction && { auction: await signNet(auction, await askToSign(wallet, auction)) }),
-      };
-      checkNet(net);
-      return netToText(net);
+      const signed: string[] = [];
+      // One after another, because a wallet shows them so.
+      for (const part of await testnet.prepareNet(owner, call, days * DAY, smaller)) {
+        signed.push(await signNet(part, await askToSign(wallet, part)));
+      }
+      return netToText(makeNet(limit, signed));
     },
 
     /** Reads what a safety net can do, and refuses anything else than one. */
     read: async (net: string): Promise<NetTerms> => {
-      const { limit, auction, ...signed } = netFromText(net);
-      const terms = checkNet({ ...signed, ...(auction !== undefined && { auction }) });
-      const { loan, owner, market, asset, units, expires } = terms;
-      const amount = rescale(units, await decimalsOf(view, asset), 18, 'down');
+      const signed = netFromText(net);
+      const { loan, owner, market, asset, expires } = checkNet(signed);
+      const [amount = 0n, ...orElse] = await Promise.all(
+        paymentsOf(signed).map(({ entry }) => wholeOf(asset, termsOf(entry).units)),
+      );
+      const { limit, auction } = signed;
       const stopsLiquidation = auction !== undefined;
-      return { loan, owner, market, asset, amount, limit, expires, stopsLiquidation };
+      return { loan, owner, market, asset, amount, orElse, limit, expires, stopsLiquidation };
     },
 
     /** Looks at the loan once, and repays if its health is below the limit. It pays the fee, on testnet. */

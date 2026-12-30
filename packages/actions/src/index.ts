@@ -1,13 +1,18 @@
+export { transfer } from './authorize.ts';
 export { readHealth, readLoan } from './loan.ts';
 export type { Misuse } from './misuse.ts';
 export {
   checkNet,
+  makeNet,
+  MOST_AMOUNTS,
   NetError,
   netFromText,
   netToText,
+  paymentsOf,
   termsOf,
   type NetTerms,
   type SafetyNet,
+  type SignedPayment,
 } from './net.ts';
 export { BLEND_REQUEST, blendCall, callFor, type LoanId, type Payment } from './payment.ts';
 export { FALLEN, fallOf, nextPracticeStep, settlementOf, type PracticeStep } from './practice.ts';
@@ -18,7 +23,6 @@ export {
   SendError,
   signNet,
   signTransaction,
-  type NetToSign,
   type Receipt,
   type Rehearsal,
   type Testnet,

@@ -404,6 +404,11 @@ export const es: Messages = {
       'Solo quien abrió este préstamo puede firmar por él. Conecta esa billetera, o abre uno tuyo con dinero de prueba.',
     when: 'Pagar si la salud baja de',
     lasts: 'Dura',
+    ifLess: 'Si para entonces la billetera tiene menos',
+    half: 'Pagar la mitad',
+    nothing: 'No pagar nada',
+    asks: (times) =>
+      `Tu billetera te pedirá firmar ${times} veces. Todas llevan un solo número, así que solo una se puede usar.`,
     days: (count) => (count === 1 ? '1 día' : `${count} días`),
     summary: (limit, paid) =>
       `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Cambia la cantidad en el plan.`,
@@ -467,6 +472,9 @@ export const es: Messages = {
     limitNote: 'paga por debajo de esto',
     pays: 'Paga',
     paysNote: 'una vez, y nada más',
+    paysOr: (less) => `o ${less} si la billetera tiene menos`,
+    paidLess: 'la billetera tenía menos que todo',
+    holdsLess: (less) => `La billetera tiene menos que eso ahora, así que hoy pagaría ${less}.`,
     lastsNote: 'lo fija la firma',
     liquidation: 'Liquidación',
     seeTransaction: 'Ver la transacción',
@@ -490,7 +498,11 @@ export const es: Messages = {
     ],
     bothTimes: [
       'También en una liquidación',
-      'Firmaste dos veces, con un solo número. La segunda paga y la cancela, y solo una de las dos se puede usar.',
+      'Una de las firmas paga y la cancela. Todas llevan un solo número, así que solo una se puede usar.',
+    ],
+    lessToo: [
+      'Pagar menos, si hay menos',
+      'También firmaste la mitad de la cantidad. Safer la envía solo si la billetera no puede pagar todo. Quien las tenga podría enviar cualquiera.',
     ],
     misuse: {
       title: 'Intenta robar con ella',

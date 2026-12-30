@@ -43,19 +43,20 @@ import { createNets, parseWad, shareOf } from '@akkuea/safer';
 const nets = createNets();
 const net = await nets.sign(wallet, {
   loan, // from createSafer({ network: 'testnet' })
-  market: debt.market, // from loan.position.debt
-  amount: shareOf(debt.amount, 25),
+  market: debt.market, // from loan.position.debt  amount: shareOf(debt.amount, 25),
+  orElse: [shareOf(debt.amount, 10)], // if the wallet holds less by then
   limit: parseWad('1.20'),
 });
 ```
 
 `wallet` is an address and the `signAuthEntry` of
 [SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md), the interface that wallets on
-Stellar share. The keys stay there. `net` is one line of text. Store it, send it to somebody, or watch it yourself:
+Stellar share. The keys stay there. It asks once for each amount, and on Blend twice, because Blend wants another call
+once a liquidation has begun. All of them carry one number, so only one can ever pay. `net` is one line of text. Store it, send it to somebody, or watch it yourself:
 
 ```ts
 for await (const look of nets.watch(net)) {
-  if (look.state === 'sent') console.log(look.health, look.after, look.hash);
+  if (look.state === 'sent') console.log(look.health, look.after, look.amount, look.hash);
 }
 ```
 

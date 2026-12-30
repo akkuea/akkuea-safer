@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   callFor,
   fallOf,
+  makeNet,
   netFromText,
   netToText,
   nextPracticeStep,
@@ -25,7 +26,7 @@ export function createBorrower(testnet: Testnet) {
   const owner = key.publicKey();
   const sign = (payload: string) =>
     Buffer.from(key.sign(Buffer.from(payload, 'base64'))).toString('base64');
-  const signHalf = (unsigned: UnsignedNet) => signNet(unsigned, sign(unsigned.payload));
+  const signPart = (unsigned: UnsignedNet) => signNet(unsigned, sign(unsigned.payload));
 
   const act = async (wanted: ContractCall | { readonly trust: string }): Promise<Receipt> => {
     const { xdr, payload } = await testnet.prepare(owner, wanted);
@@ -69,11 +70,15 @@ export function createBorrower(testnet: Testnet) {
       return act(fall.call);
     },
 
-    /** Signs a repayment of `units` in advance. It goes through its text, as when somebody else watches. */
+    /** Signs a repayment of `units` in advance, or of a `smaller` one for a poorer wallet. It goes through its text, as when somebody else watches. */
     signAhead: async (
       loan: LoanId,
       units: bigint,
-      { limit, ledgers }: { limit: bigint; ledgers: number },
+      {
+        limit,
+        ledgers,
+        smaller = [],
+      }: { limit: bigint; ledgers: number; smaller?: readonly bigint[] },
     ): Promise<SafetyNet> => {
       const { account } = await readLoan(testnet.reads, loan, owner);
       const [debt] = account.position.debt;
@@ -85,17 +90,13 @@ export function createBorrower(testnet: Testnet) {
         market: debt.market,
         units,
       });
-      const { auction, ...unsigned } = await testnet.prepareNet(owner, call, ledgers);
-      const net = {
-        limit,
-        entry: await signHalf(unsigned),
-        ...(auction && { auction: await signHalf(auction) }),
-      };
+      const parts = await testnet.prepareNet(owner, call, ledgers, smaller);
+      const net = makeNet(limit, await Promise.all(parts.map(signPart)));
       return netFromText(netToText(net));
     },
 
     cancel: async ({ entry }: SafetyNet): Promise<Receipt> =>
-      testnet.sendCancel(await signHalf(testnet.prepareCancel(entry))),
+      testnet.sendCancel(await signPart(testnet.prepareCancel(entry))),
   };
 }
 

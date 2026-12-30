@@ -82,7 +82,9 @@ test('waits while the loan is healthy, and repays once it is not', async () => {
   const due = await nets.sign(wallet, { ...wish, limit: parseWad('1.25') });
   const seen: NetLook[] = [];
   for await (const look of nets.watch(due, { every: 1 })) seen.push(look);
-  expect(seen).toMatchObject([{ state: 'sent', over: true, calledOff: false }]);
+  expect(seen).toMatchObject([
+    { state: 'sent', over: true, amount: wish.amount, calledOff: false },
+  ]);
   expect(await nets.look(due)).toMatchObject({ state: 'used', over: true });
 });
 
@@ -120,6 +122,11 @@ test('asks twice on Blend, for one repayment that also stops a liquidation', asy
   const net = await nets.sign(counting, { ...wish, loan: { source }, market });
   expect(asked).toBe(2);
   expect((await nets.read(net)).stopsLiquidation).toBe(true);
+
+  const orElse = [parseWad('50'), parseWad('25')];
+  const both = await nets.sign(counting, { ...wish, loan: { source }, market, orElse });
+  expect(asked).toBe(8);
+  expect(await nets.read(both)).toMatchObject({ amount: wish.amount, orElse });
 });
 
 test('refuses what is no safety net, no signature and no number of days', async () => {

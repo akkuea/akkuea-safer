@@ -30,11 +30,16 @@ export function netPage(state: State): Html {
   const cancelled = look.state === 'used' ? kept?.cancelled : undefined;
   const hash = look.hash ?? cancelled ?? kept?.hash;
   const isOwner = wallet?.address === look.owner;
-  const paid = `${amount(look.amount, 2)} ${look.asset}`;
+  const inAsset = (paying: bigint) => `${amount(paying, 2)} ${look.asset}`;
+  const paid = inAsset(look.amount);
+  const [less] = look.orElse;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
   const [title, text] = {
-    waiting: [t.waiting, t.waitingText(health(look.limit), paid, place)],
+    waiting: [
+      t.waiting,
+      `${t.waitingText(health(look.limit), paid, place)}${look.holdsLess && less !== undefined ? ` ${t.holdsLess(inAsset(less))}` : ''}`,
+    ],
     sent:
       look.calledOff === true
         ? [t.calledOff, t.calledOffText(paid, place)]
@@ -59,7 +64,17 @@ export function netPage(state: State): Html {
         ? [t.healthNow, say(look.after ?? null), t.before(say(look.health))]
         : [t.healthNow, say(look.health), m.loan.healthNote],
       [t.limit, health(look.limit), t.limitNote],
-      [t.pays, paid, t.paysNote],
+      [
+        t.pays,
+        paid,
+        less === undefined
+          ? t.paysNote
+          : look.state !== 'sent'
+            ? t.paysOr(inAsset(less))
+            : look.holdsLess
+              ? t.paidLess
+              : t.paysNote,
+      ],
       [
         t.lasts,
         isOver(look)
@@ -116,7 +131,7 @@ export function netPage(state: State): Html {
       (look.state === 'sent' || !isOver(look)) &&
       html`<div class="protocols">
         ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
-        ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons(look.stopsAuction ? [...t.promises.slice(0, 1), t.bothTimes, ...t.promises.slice(1)] : t.promises))}
+        ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons([...t.promises.slice(0, 1), ...(less === undefined ? [] : [t.lessToo]), ...(look.stopsAuction ? [t.bothTimes] : []), ...t.promises.slice(1)]))}
         ${
           !isOver(look) &&
           panel(

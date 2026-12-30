@@ -84,8 +84,7 @@ net for one of them. Then it checks what we say:
 - nobody can use it again, and its owner can cancel one.
 
 On Blend it also lets a loan fall below 1, by interest alone, opens its liquidation, and has the safety net call
-that off. On 29 December 2026 all 23 claims held, in 294 seconds, and also in two
-more runs at the same time. `bun run screens:live` does the same from the web
+that off. On 29 December 2026 all of this held, in 294 seconds, and also in two more runs at the same time. Since the 30th it also has the borrower sign two amounts and spend half of the money, on both protocols, and the smaller amount goes. `bun run screens:live` does the same from the web
 app, in a real browser. The run left these on testnet:
 
 | What happened                         | On XOXNO                                                           | On Blend                                                           |
@@ -148,7 +147,7 @@ uses, and that Safer shows, lags the market by minutes.**
 ## Repeat it
 
 ```bash
-bun run judge                                     # 23 claims, in about five minutes
+bun run judge                                     # 25 claims, in about five minutes
 bun run evidence                                  # the rescues in the README, without a network
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```

@@ -12,9 +12,11 @@ import {
   createTestnet,
   DAY,
   lookAfter,
+  paymentsOf,
   readHealth,
   readLoan,
   termsOf,
+  transfer,
   type LoanId,
   type SafetyNet,
 } from '@akkuea/safer-actions';
@@ -354,6 +356,40 @@ async function checkProtocol(protocol: LoanId['protocol'], name: string): Promis
     insist(after === 'used', `after, it is ${after}`);
     return [explorer(hash)];
   });
+
+  await claim(
+    'If the wallet holds less by then, the smaller amount that was signed goes',
+    async () => {
+      const { account } = await readLoan(testnet.reads, loan, borrower.owner);
+      const debt = account.position.debt[0];
+      insist(debt !== undefined, 'nothing is owed');
+      const asset = debt.market.replace(/^hub\d+:/, '');
+      const held = await anyLedger(testnet.reads)(
+        { contract: asset, method: 'balance', args: [encode.address(borrower.owner)] },
+        decode.i128,
+      );
+      // It signs all that it holds and a quarter of that, and then gives half away. The limit is so high
+      // that it is time at once.
+      const both = await borrower.signAhead(loan, held, {
+        limit: 10n * WAD,
+        ledgers: DAY,
+        smaller: [held / 4n],
+      });
+      await borrower.act(transfer(asset, borrower.owner, twin.owner, held / 2n));
+      const look = await lookAfter(stranger, both);
+      insist(look.state === 'sent', `it is ${look.state}`);
+      insist(look.units === held / 4n, `it paid ${look.units}`);
+      for (const { entry } of paymentsOf(both)) {
+        const again = await testnet.rehearse(entry);
+        insist(again === 'used', `one of them still ${again}`);
+      }
+      const inDollars = (paid: bigint) => formatWad(rescale(paid, 7, 18, 'down'), 2);
+      return [
+        `the borrower signed ${inDollars(held)} and ${inDollars(held / 4n)} with one number, and then spent half of the money`,
+        `the smaller one went, and now Stellar refuses both: ${explorer(look.receipt.hash)}`,
+      ];
+    },
+  );
 
   // So that the test markets can lend to whoever comes next.
   await Promise.all([borrower.settle(loan), twin.settle(other)]).catch(() => undefined);

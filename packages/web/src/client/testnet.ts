@@ -59,6 +59,14 @@ export interface KeptNet {
   readonly cancelled?: string;
 }
 
+/** When a new safety net should act, and how. */
+export interface Wish {
+  readonly limit: bigint;
+  readonly days: number;
+  /** Whether to sign half of the amount too, for a wallet that holds less by then. */
+  readonly half: boolean;
+}
+
 export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;
 
 export function problemOf(error: unknown): Problem {
@@ -144,17 +152,17 @@ export async function signAhead(
   signer: Signer,
   loan: ValuedLoan,
   { market, amount }: Plan,
-  { limit, days }: { limit: bigint; days: number },
+  { limit, days, half }: Wish,
   tell: () => void,
   ask: Asker = askServer,
 ): Promise<string> {
   const owner = signer.address;
-  const unsigned = await ask({ do: 'net', loan: loanOf(loan), owner, market, amount, days });
+  const unsigned = await ask({ do: 'net', loan: loanOf(loan), owner, market, amount, days, half });
   tell();
-  const signature = await signer.authorization(unsigned);
-  const { auction } = unsigned;
-  const auctionSignature = auction ? await signer.authorization(auction) : null;
-  const { net } = await ask({ do: 'seal', unsigned, signature, auctionSignature, limit });
+  const signatures: string[] = [];
+  // One after another, because a wallet shows them so.
+  for (const part of unsigned) signatures.push(await signer.authorization(part));
+  const { net } = await ask({ do: 'seal', unsigned, signatures, limit });
   return net;
 }
 

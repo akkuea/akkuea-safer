@@ -10,9 +10,18 @@ import { BLEND_REQUEST, type LoanId } from './payment.ts';
  * before it expires. The signature covers one call to the protocol's own contract, so whoever sends
  * it can only pay that debt, with that amount, from the borrower's own wallet.
  */
-export interface SafetyNet {
+export interface SafetyNet extends SignedPayment {
   /** Send it when health falls below this, as a wad. A wish for whoever watches: nothing signs it. */
   readonly limit: bigint;
+  /**
+   * Smaller amounts for the same debt, the largest first, for when the wallet holds less by then. They
+   * carry the same number too, so whichever goes first is the only one.
+   */
+  readonly smaller?: readonly SignedPayment[];
+}
+
+/** One amount that a borrower agreed to pay. */
+export interface SignedPayment {
   /** The signed authorization, as Stellar encodes it, in base64. */
   readonly entry: string;
   /**
@@ -50,46 +59,80 @@ const refuse = (reason: string): never => {
 };
 
 const MARK = 'safer-net-1';
+/** How many amounts a net can have. More would only make its text longer. */
+export const MOST_AMOUNTS = 4;
+
+/** Every amount in a net, the largest first. */
+export const paymentsOf = (net: SafetyNet): readonly SignedPayment[] => [
+  net,
+  ...(net.smaller ?? []),
+];
 
 /** One line of text, to keep or to hand to whoever will watch the loan. */
-export const netToText = ({ limit, entry, auction }: SafetyNet): string =>
+export const netToText = (net: SafetyNet): string =>
   [
     MARK,
-    formatWad(limit, 4).replace('.', '_'),
-    ...[entry, ...(auction === undefined ? [] : [auction])].map((part) =>
-      part.replace(/\+/g, '-').replace(/\//g, '_'),
-    ),
+    formatWad(net.limit, 4).replace('.', '_'),
+    ...paymentsOf(net)
+      .flatMap(({ entry, auction }) => (auction === undefined ? [entry] : [entry, auction]))
+      .map((part) => part.replace(/\+/g, '-').replace(/\//g, '_')),
   ].join('.');
 
 export function netFromText(text: string): SafetyNet {
   const [mark, limit = '', ...parts] = text.trim().split('.');
-  const [entry = '', auction, ...rest] = parts.map((part) =>
-    part.replace(/-/g, '+').replace(/_/g, '/'),
-  );
-  if (mark !== MARK || rest.length > 0 || !/^\d{1,3}_\d{1,4}$/.test(limit)) {
+  if (mark !== MARK || !/^\d{1,3}_\d{1,4}$/.test(limit)) {
     refuse('its text is damaged or incomplete');
   }
-  checkNet({ entry, ...(auction !== undefined && { auction }) });
-  return {
-    limit: parseWad(limit.replace('_', '.')),
-    entry,
-    ...(auction !== undefined && { auction }),
-  };
+  return makeNet(
+    parseWad(limit.replace('_', '.')),
+    parts.map((part) => part.replace(/-/g, '+').replace(/_/g, '/')),
+  );
 }
 
-/** Refuses two authorizations that are not the same repayment, or that could both be used. */
-export function checkNet({ entry, auction }: Pick<SafetyNet, 'entry' | 'auction'>): NetTerms {
-  const terms = termsOf(entry);
-  if (terms.stopsAuction) refuse('it only works during a liquidation');
-  if (auction === undefined) return terms;
-  const other = termsOf(auction);
-  const isSame =
-    other.stopsAuction &&
-    (['number', 'owner', 'market', 'units', 'expires'] as const).every(
+/**
+ * Puts signed authorizations together: each amount, the largest first, and after it the one for once a
+ * liquidation has begun, if there is one. Refuses them unless they are one repayment, that can be made once.
+ */
+export function makeNet(limit: bigint, entries: readonly string[]): SafetyNet {
+  const payments: { entry: string; auction?: string }[] = [];
+  for (const entry of entries) {
+    const last = payments.at(-1);
+    if (last?.auction === undefined && last && termsOf(entry).stopsAuction) last.auction = entry;
+    else payments.push({ entry });
+  }
+  const [first, ...smaller] = payments;
+  if (!first) return refuse('its text is damaged or incomplete');
+  const net = { limit, ...first, ...(smaller.length > 0 && { smaller }) };
+  checkNet(net);
+  return net;
+}
+
+/** Refuses authorizations that are not for the same debt, or of which more than one could be used. */
+export function checkNet(net: Omit<SafetyNet, 'limit'>): NetTerms {
+  const payments = paymentsOf({ ...net, limit: 0n });
+  if (payments.length > MOST_AMOUNTS) refuse('it has too many amounts');
+  const terms = termsOf(net.entry);
+  const isSame = (other: NetTerms) =>
+    (['number', 'owner', 'market', 'expires'] as const).every(
       (part) => terms[part] === other[part],
     ) &&
-    terms.call.contract === other.call.contract;
-  return isSame ? terms : refuse('its two halves are not the same repayment');
+    // On XOXNO the contract is the same for everybody, and the account says which loan it is.
+    JSON.stringify(terms.loan) === JSON.stringify(other.loan);
+
+  let above: bigint | null = null;
+  for (const { entry, auction } of payments) {
+    const plain = termsOf(entry);
+    if (plain.stopsAuction) refuse('it only works during a liquidation');
+    if (!isSame(plain)) refuse('its amounts are not for the same debt');
+    if (above !== null && plain.units >= above) refuse('its amounts are out of order');
+    above = plain.units;
+    if (auction === undefined) continue;
+    const other = termsOf(auction);
+    if (!other.stopsAuction || !isSame(other) || other.units !== plain.units) {
+      refuse('its two halves are not the same repayment');
+    }
+  }
+  return terms;
 }
 
 /**

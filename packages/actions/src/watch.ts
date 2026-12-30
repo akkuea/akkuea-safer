@@ -1,17 +1,24 @@
 import { readHealth } from './loan.ts';
-import { checkNet, type NetTerms, type SafetyNet } from './net.ts';
+import { checkNet, paymentsOf, termsOf, type NetTerms, type SafetyNet } from './net.ts';
 import type { Receipt, Rehearsal, Testnet } from './testnet.ts';
 
 /** What came out of looking after a loan once. */
 export type Look =
   /** Health is above the limit, or nothing is owed. */
-  | { readonly state: 'waiting'; readonly health: bigint | null }
+  | {
+      readonly state: 'waiting';
+      readonly health: bigint | null;
+      /** What it would pay now. Less than all of it when the wallet does not hold that. */
+      readonly units: bigint;
+    }
   /** It fell below, and the safety net is in a ledger. */
   | {
       readonly state: 'sent';
       readonly health: bigint;
       readonly after: bigint | null;
       readonly receipt: Receipt;
+      /** What it paid. */
+      readonly units: bigint;
       /** Whether a liquidation had begun, and this called it off. */
       readonly calledOff: boolean;
     }
@@ -35,17 +42,25 @@ export async function lookAfter(
   const read = () => readHealth(testnet.reads, terms.loan, terms.owner);
   const health = await read();
   let { entry } = net;
-  let rehearsal = await testnet.rehearse(entry);
-  const calledOff = rehearsal === 'auction' && net.auction !== undefined;
-  if (calledOff) {
-    entry = net.auction;
+  let rehearsal: Rehearsal = 'short';
+  let calledOff = false;
+  for (const payment of paymentsOf(net)) {
+    ({ entry } = payment);
     rehearsal = await testnet.rehearse(entry);
+    calledOff = rehearsal === 'auction' && payment.auction !== undefined;
+    if (calledOff) {
+      entry = payment.auction ?? entry;
+      rehearsal = await testnet.rehearse(entry);
+    }
+    // Only an empty wallet is a reason to pay less. Whatever else is wrong is wrong with all of them.
+    if (rehearsal !== 'short') break;
   }
   if (rehearsal !== 'works') return { state: rehearsal, health };
+  const { units } = termsOf(entry);
   // Once a liquidation has begun it is late, whatever the limit was.
   if (health === null || !(calledOff || isDue(health, net.limit))) {
-    return { state: 'waiting', health };
+    return { state: 'waiting', health, units };
   }
   const receipt = await testnet.sendNet(entry);
-  return { state: 'sent', health, after: await read(), receipt, calledOff };
+  return { state: 'sent', health, after: await read(), receipt, units, calledOff };
 }

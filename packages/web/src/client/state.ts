@@ -6,7 +6,7 @@ import { en, type Language, type Messages } from './messages.en.ts';
 import { es } from './messages.es.ts';
 import type { Plan } from './risk.ts';
 import { EXAMPLE, splitSubject, type Route, type Subject } from './route.ts';
-import type { KeptNet, Problem, Work } from './testnet.ts';
+import type { KeptNet, Problem, Wish, Work } from './testnet.ts';
 import type { Signer } from './wallet.ts';
 
 export type Reading =
@@ -62,11 +62,7 @@ export type Rehearsal =
   | { readonly status: 'busy' | 'failed' }
   | { readonly status: 'done'; readonly rehearsed: Rehearsed };
 
-export interface Wish {
-  readonly limit: bigint;
-  readonly days: number;
-}
-export const firstWish: Wish = { limit: parseWad('1.20'), days: 7 };
+export const firstWish: Wish = { limit: parseWad('1.20'), days: 7, half: true };
 
 /** How everything that asks for more than a lookup starts. */
 export const calm = {

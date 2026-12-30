@@ -8,8 +8,10 @@ import {
   createTestnet,
   DAY,
   LONGEST,
+  makeNet,
   netFromText,
   netToText,
+  paymentsOf,
   signNet,
   signTransaction,
   termsOf,
@@ -42,8 +44,12 @@ beforeEach(() => {
 afterEach(() => fake.stop());
 
 const signedNet = async () => {
-  const unsigned = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
-  return signNet(unsigned, sign(unsigned.payload));
+  const [entry = ''] = await signedParts(repay);
+  return entry;
+};
+const signedParts = async (payment: Payment, smaller?: readonly bigint[]) => {
+  const parts = await testnet.prepareNet(owner, await callFor(noView, payment), DAY, smaller);
+  return Promise.all(parts.map((part) => signNet(part, sign(part.payload))));
 };
 
 test('prepares a payment that its owner signs, and sends it', async () => {
@@ -65,7 +71,8 @@ test('refuses a signature of somebody else', async () => {
   const { xdr, payload } = await testnet.prepare(owner, await callFor(noView, repay));
   const stranger = sign(payload, Keypair.random());
   expect(() => signTransaction(xdr, owner, stranger)).toThrow();
-  const unsigned = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
+  const [unsigned] = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
+  if (!unsigned) throw new Error('there is nothing to sign');
   expect(await signNet(unsigned, stranger).catch(() => 'refused')).toBe('refused');
 });
 
@@ -120,22 +127,18 @@ test('says why a net would not work', async () => {
   expect(await testnet.rehearse(entry)).toBe('auction');
   fake.ledger += DAY;
   expect(await testnet.rehearse(entry)).toBe('expired');
-  const { entry: unsigned } = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
-  expect(await testnet.rehearse(unsigned)).toBe('forged');
+  const [unsigned] = await testnet.prepareNet(owner, await callFor(noView, repay), DAY);
+  expect(await testnet.rehearse(unsigned?.entry ?? '')).toBe('forged');
 });
 
-/** A net on Blend, with its two halves. */
-const netOnBlend = async (units = 100_0000000n) => {
+/** A net on Blend, with its two halves for each amount. */
+const netOnBlend = async (units = 100_0000000n, smaller?: readonly bigint[]) => {
   const [pool] = pools.testnet;
   const market = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
   const payment = { ...repay, loan: { protocol: 'blend', pool }, market, units } as const;
-  const both = await testnet.prepareNet(owner, await callFor(noView, payment), DAY);
-  if (!both.auction) throw new Error('there is no second half');
-  return {
-    limit: parseWad('1.2'),
-    entry: await signNet(both, sign(both.payload)),
-    auction: await signNet(both.auction, sign(both.auction.payload)),
-  };
+  const net = makeNet(parseWad('1.2'), await signedParts(payment, smaller));
+  if (net.auction === undefined) throw new Error('there is no second half');
+  return { ...net, auction: net.auction };
 };
 
 test('has a second half on Blend, and only one of them ever works', async () => {
@@ -153,6 +156,32 @@ test('refuses two halves that are not the same repayment', async () => {
   expect(() => checkNet({ ...net, auction: other.auction })).toThrow('not the same repayment');
   expect(() => checkNet({ ...net, auction: net.entry })).toThrow('not the same repayment');
   expect(() => checkNet({ entry: net.auction })).toThrow('only works during a liquidation');
+});
+
+test('has smaller amounts under the same number, and only one of them ever works', async () => {
+  const net = await netOnBlend(100_0000000n, [25_0000000n, 50_0000000n]);
+  expect(netFromText(netToText(net))).toEqual(net);
+  const payments = paymentsOf(net);
+  expect(payments.map(({ entry }) => termsOf(entry).units)).toEqual([
+    100_0000000n,
+    50_0000000n,
+    25_0000000n,
+  ]);
+  const all = payments.flatMap(({ entry, auction = '' }) => [entry, auction]);
+  expect(new Set(all.map((entry) => termsOf(entry).number)).size).toBe(1);
+  await testnet.sendNet(payments[1]?.auction ?? '');
+  for (const entry of all) expect(await testnet.rehearse(entry)).toBe('used');
+});
+
+test('refuses amounts that could be paid one after another, or that say something else', async () => {
+  const [net, other] = await Promise.all([netOnBlend(100n, [50n]), netOnBlend(25n)]);
+  const smaller = net.smaller ?? [];
+  expect(() => checkNet({ ...net, smaller: [other] })).toThrow('not for the same debt');
+  expect(() => checkNet({ ...net, smaller: [net] })).toThrow('out of order');
+  expect(() => checkNet({ ...net, smaller: Array(4).fill(net) })).toThrow('too many');
+  const auction = smaller[0]?.auction ?? '';
+  expect(() => checkNet({ ...net, auction })).toThrow('not the same repayment');
+  expect(() => makeNet(net.limit, [])).toThrow('incomplete');
 });
 
 test('keeps a net as one line of text', async () => {

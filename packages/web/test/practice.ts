@@ -13,6 +13,8 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
     health: 1_300200000000000000n,
     limit: 1_200000000000000000n,
     stopsAuction: false,
+    orElse: [],
+    holdsLess: false,
     canFall: true,
     owner: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
     protocol: 'xoxno',
@@ -79,7 +81,7 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         return toSign;
       case 'net':
         owner = ask.owner;
-        return { ...toSign, entry: 'AAAA', expires: 1 };
+        return [{ ...toSign, entry: 'AAAA', expires: 1 }];
       case 'seal':
         fell = false;
         cancelled = false;

@@ -4,7 +4,7 @@ Compares Safer's numbers with the contracts' own, on positions that somebody rea
 [The results](../../docs/verification.md) are in the documentation.
 
 ```bash
-bun run judge                                   # 23 claims of the README, in about five minutes
+bun run judge                                   # 25 claims of the README, in about five minutes
 bun run evidence                                # the rescues in the README, without a network
 bun run judge --quick                           # without the liquidation, in three or four
 bun run judge --testnet                         # without reading any loan of mainnet

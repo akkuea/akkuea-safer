@@ -9,7 +9,7 @@ import { network } from '../../actions/test/network.ts';
 import type { Reader } from '@akkuea/safer';
 import { InvalidAsk } from '../src/server/asks.ts';
 import { createDesk, RefusedAsk, type Desk } from '../src/server/desk.ts';
-import { createApp } from '../src/server/app.ts';
+import { createApp, LONGEST_BODY } from '../src/server/app.ts';
 import { stringify } from '../src/shared/json.ts';
 import type { Answers, Ask } from '../src/shared/testnet.ts';
 
@@ -48,11 +48,10 @@ const amount = {
   amount: parseWad('100'),
 } as const;
 
-const signedNet = async (limit: string) => {
-  const unsigned = await ask({ do: 'net', days: 7, ...amount });
-  const signature = sign(unsigned.payload);
-  const seal = { do: 'seal', unsigned, signature, auctionSignature: null } as const;
-  return (await ask({ ...seal, limit: parseWad(limit) })).net;
+const signedNet = async (limit: string, half = false) => {
+  const unsigned = await ask({ do: 'net', days: 7, half, ...amount });
+  const signatures = unsigned.map(({ payload }) => sign(payload));
+  return (await ask({ do: 'seal', unsigned, signatures, limit: parseWad(limit) })).net;
 };
 
 test('walks somebody to a practice loan', async () => {
@@ -101,15 +100,28 @@ test('takes both signatures of a net on Blend, for the same repayment', async ()
   const [pool] = pools.testnet;
   const market = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
   const loan = { protocol: 'blend', pool } as const;
-  const unsigned = await ask({ do: 'net', days: 7, ...amount, loan, market });
-  const { auction } = unsigned;
-  if (!auction) throw new Error('there is no second half');
-  const seal = { do: 'seal', unsigned, limit: parseWad('1.2') } as const;
-  const signature = sign(unsigned.payload);
-  const { net } = await ask({ ...seal, signature, auctionSignature: sign(auction.payload) });
-  expect(termsOf(netFromText(net).auction ?? '').stopsAuction).toBe(true);
-  const plain = await ask({ ...seal, signature, auctionSignature: null });
-  expect(netFromText(plain.net).auction).toBeUndefined();
+  const unsigned = await ask({ do: 'net', days: 7, half: true, ...amount, loan, market });
+  expect(unsigned).toHaveLength(4);
+  const signatures = unsigned.map(({ payload }) => sign(payload));
+  const seal = { do: 'seal', unsigned, signatures, limit: parseWad('1.2') } as const;
+  // Nothing that the page asks for is longer than this.
+  expect(stringify(seal).length).toBeLessThan(LONGEST_BODY / 2);
+  const { net } = await ask(seal);
+  const { auction = '', smaller = [] } = netFromText(net);
+  expect(termsOf(auction).stopsAuction).toBe(true);
+  expect(termsOf(smaller[0]?.auction ?? '')).toMatchObject({
+    stopsAuction: true,
+    units: 50_0000000n,
+  });
+});
+
+test('says that it can pay half, when half was signed too', async () => {
+  const look = await ask({ do: 'look', net: await signedNet('1.10', true) });
+  expect(look).toMatchObject({
+    amount: parseWad('100'),
+    orElse: [parseWad('50')],
+    holdsLess: false,
+  });
 });
 
 test('makes the health of a practice loan fall, and says when there is no more room', async () => {
@@ -134,7 +146,8 @@ test('makes a net worthless when its owner asks', async () => {
   const { hash } = await ask({ do: 'drop', unsigned, signature: sign(unsigned.payload) });
   expect(hash).toMatch(/^[0-9a-f]{64}$/);
   expect((await ask({ do: 'look', net })).state).toBe('used');
-  const other = await ask({ do: 'net', days: 7, ...amount });
+  const [other] = await ask({ do: 'net', days: 7, half: false, ...amount });
+  if (!other) throw new Error('there is nothing to sign');
   const wrong = desk({ do: 'drop', unsigned: other, signature: sign(other.payload) });
   expect(await wrong.catch((error: unknown) => error)).toBeInstanceOf(RefusedAsk);
 });
@@ -171,13 +184,17 @@ describe('does only what the pages ask for', () => {
       'a net without its terms',
       {
         do: 'seal',
-        signature: 'AAAA',
-        auctionSignature: null,
+        signatures: ['AAAA'],
         limit: 1n,
-        unsigned: { ...unsigned, xdr: 7 },
+        unsigned: [{ ...unsigned, xdr: 7 }],
       },
     ],
-    ['a signature that is not one', { do: 'seal', signature: '<', limit: 1n, unsigned }],
+    [
+      'a signature that is not one',
+      { do: 'seal', signatures: ['<'], limit: 1n, unsigned: [unsigned] },
+    ],
+    ['fewer signatures', { do: 'seal', signatures: [], limit: 1n, unsigned: [unsigned] }],
+    ['no list to sign', { do: 'seal', signatures: [], limit: 1n, unsigned }],
     ['a net that is not text', { do: 'look', net: 7 }],
   ])('%s', async (_, asked) => {
     expect(await desk(asked).catch((error: unknown) => error)).toBeInstanceOf(InvalidAsk);

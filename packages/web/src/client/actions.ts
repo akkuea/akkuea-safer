@@ -28,6 +28,8 @@ export function act(state: State, action: string, value: string): State {
       return { ...state, wish: { ...state.wish, limit: BigInt(value) } };
     case 'net-days':
       return { ...state, wish: { ...state.wish, days: Number(value) } };
+    case 'net-half':
+      return { ...state, wish: { ...state.wish, half: value === 'yes' } };
     default:
       return state;
   }

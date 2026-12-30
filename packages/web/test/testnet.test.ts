@@ -103,7 +103,7 @@ test('pays a plan now, and signs one for later', async () => {
   let told = 0;
   const tell = () => told++;
   expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
-  const wish = { limit: parseWad('1.25'), days: 14 };
+  const wish = { limit: parseWad('1.25'), days: 14, half: true };
   expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('waiting');
   expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
   expect(await change(signer, 'fall', loanOf(onBlend), tell, asker)).toBe(HASH);
@@ -112,8 +112,8 @@ test('pays a plan now, and signs one for later', async () => {
   expect(asked).toMatchObject([
     { do: 'pay', kind: 'repay', loan: { protocol: 'xoxno', account: '127' }, market, amount },
     { do: 'send', signature: 'signed', owner: 'GABC' },
-    { do: 'net', loan: { protocol: 'blend', pool: 'C' }, market, amount, days: 14 },
-    { do: 'seal', signature: 'signed', limit: wish.limit },
+    { do: 'net', loan: { protocol: 'blend', pool: 'C' }, market, amount, days: 14, half: true },
+    { do: 'seal', signatures: ['signed'], limit: wish.limit },
     { do: 'cancel', net: 'waiting' },
     { do: 'drop', signature: 'signed' },
     { do: 'fall', loan: { protocol: 'blend', pool: 'C' }, owner: 'GABC' },
@@ -126,13 +126,13 @@ test('signs twice when a liquidation may have begun by then', async () => {
   const asked: Ask[] = [];
   const asker = ((what: Ask) => {
     asked.push(what);
-    return Promise.resolve(what.do === 'net' ? { ...half, auction: half } : { net: 'both' });
+    return Promise.resolve(what.do === 'net' ? [half, half] : { net: 'both' });
   }) as unknown as Asker;
   const plan = firstPlan(onBlend.position);
   if (!plan) throw new Error('the example has a debt');
-  const wish = { limit: parseWad('1.2'), days: 7 };
+  const wish = { limit: parseWad('1.2'), days: 7, half: false };
   expect(await signAhead(signer, onBlend, plan, wish, () => undefined, asker)).toBe('both');
-  expect(asked.at(-1)).toMatchObject({ do: 'seal', auctionSignature: 'signed' });
+  expect(asked.at(-1)).toMatchObject({ do: 'seal', signatures: ['signed', 'signed'] });
 });
 
 test('names a loan and finds it again', () => {

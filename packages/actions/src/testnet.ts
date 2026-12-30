@@ -8,7 +8,6 @@ import {
 } from '@akkuea/safer-soroban';
 import {
   Account,
-  Address,
   Asset,
   authorizeEntry,
   buildAuthorizationEntryPreimage,
@@ -22,9 +21,9 @@ import {
   xdr,
   type Transaction,
 } from '@stellar/stellar-sdk';
+import { sameDebt } from './authorize.ts';
 import { attemptsWith, type Misuse } from './misuse.ts';
 import { isCancel, NetError, nothingFor, termsOf, type NetTerms } from './net.ts';
-import { BLEND_REQUEST, blendCall } from './payment.ts';
 
 /** Something to sign: in full, for a wallet that shows it, and the 32 bytes that a key signs. */
 export interface ToSign {
@@ -39,11 +38,6 @@ export interface UnsignedNet extends ToSign {
   /** The authorization that `xdr` is about, in base64. */
   readonly entry: string;
   readonly expires: number;
-}
-
-/** What there is to sign for a safety net. On Blend, it has a second half for a liquidation that began. */
-export interface NetToSign extends UnsignedNet {
-  readonly auction?: UnsignedNet;
 }
 
 /** A transaction that is in a ledger. */
@@ -277,8 +271,18 @@ export function createTestnet({
     /** Sends a transaction that its owner signed. */
     submit: (signed: string): Promise<Receipt> => send(read(signed)),
 
-    /** Asks the protocol what it would need for a call, and leaves that ready to be signed in advance. */
-    prepareNet: async (owner: string, call: ContractCall, ledgers: number): Promise<NetToSign> => {
+    /**
+     * Asks the protocol what it would need for a repayment, and leaves that ready to be signed in advance.
+     * There is one thing to sign for each amount, the largest first. On Blend each has a second one after
+     * it, for once a liquidation has begun. {@link makeNet} takes them in this order.
+     */
+    prepareNet: async (
+      owner: string,
+      call: ContractCall,
+      ledgers: number,
+      /** Smaller amounts of the same debt, in the smallest units of its token. */
+      smaller: readonly bigint[] = [],
+    ): Promise<readonly UnsignedNet[]> => {
       if (!Number.isInteger(ledgers) || ledgers < 1 || ledgers > LONGEST) {
         throw new RangeError(`a safety net lasts 1 to ${LONGEST} ledgers`);
       }
@@ -290,12 +294,17 @@ export function createTestnet({
       const terms = termsOf(entry.toXdr('base64'));
       if (terms.owner !== owner) throw new NetError('it would be signed by somebody else');
       const expires = simulated.latestLedger + ledgers;
-      return {
-        ...toBeSigned(entry, expires),
-        ...(terms.loan.protocol === 'blend' && {
-          auction: toBeSigned(duringAuction(entry, terms, terms.loan.pool), expires),
-        }),
-      };
+      // The protocol was asked once. The others are the same call, written here with the same number:
+      // another amount, or what Blend cannot be asked about before a liquidation begins.
+      const amounts = [terms.units, ...smaller.toSorted((a, b) => (a < b ? 1 : -1))];
+      return amounts
+        .flatMap((units, index) => [
+          index === 0 ? entry : sameDebt(entry, terms, units),
+          ...(terms.loan.protocol === 'blend'
+            ? [sameDebt(entry, terms, units, { stopsAuction: true })]
+            : []),
+        ])
+        .map((each) => toBeSigned(each, expires));
     },
 
     /**
@@ -362,34 +371,6 @@ export function createTestnet({
     },
   };
 }
-
-/**
- * The same repayment, that also calls off a liquidation. Blend cannot be asked about it before one
- * begins, so it is written here, with the number and the payment of the other.
- */
-const duringAuction = (
-  { credentials, rootInvocation }: xdr.SorobanAuthorizationEntry,
-  { owner, asset, units }: NetTerms,
-  pool: string,
-): xdr.SorobanAuthorizationEntry => {
-  const { contract, method, args } = blendCall(pool, owner, [
-    { type: BLEND_REQUEST.repay, asset, units },
-    { type: BLEND_REQUEST.stopAuction, asset, units: 0n },
-  ]);
-  return new xdr.SorobanAuthorizationEntry({
-    credentials,
-    rootInvocation: new xdr.SorobanAuthorizedInvocation({
-      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
-        new xdr.InvokeContractArgs({
-          contractAddress: new Address(contract).toScAddress(),
-          functionName: method,
-          args: [...(args ?? [])],
-        }),
-      ),
-      subInvocations: rootInvocation.subInvocations,
-    }),
-  });
-};
 
 interface Resources {
   readonly instructions: number;

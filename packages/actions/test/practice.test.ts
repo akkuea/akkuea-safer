@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { pools } from '@akkuea/safer-blend';
 import { parseWad } from '@akkuea/safer-core';
 import { encode, replay, type Transport } from '@akkuea/safer-soroban';
-import { scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, scValToNative, xdr } from '@stellar/stellar-sdk';
 import {
+  blendCall,
   fallOf,
   lookAfter,
   nextPracticeStep,
@@ -12,10 +14,12 @@ import {
   type Rehearsal,
 } from '../src/index.ts';
 import blend from '../../verify/test/fixtures/blend-testnet.json';
+import { transfer, unsigned } from './fake.ts';
 import { network } from './network.ts';
 
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+const USDC = 'CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU';
 const loan = { protocol: 'xoxno', account: '127' } as const;
 describe('the way to a practice loan', () => {
   const next = (progress: Parameters<typeof network>[0]) =>
@@ -118,6 +122,24 @@ test('gives back what the wallet holds, when there is something to give', async 
 
 describe('looking after a loan', () => {
   const terms = { loan, owner: NOBODY } as NetTerms;
+  const POOL = pools.testnet[0];
+  const pays = (units: bigint, during = false) => {
+    const {
+      contract,
+      method,
+      args = [],
+    } = blendCall(POOL, NOBODY, [
+      { type: 5, asset: USDC, units },
+      ...(during ? [{ type: 9, asset: USDC, units: 0n }] : []),
+    ]);
+    const call = new xdr.InvokeContractArgs({
+      contractAddress: new Address(contract).toScAddress(),
+      functionName: method,
+      args: [...args],
+    });
+    return unsigned(NOBODY, call, [transfer(USDC, NOBODY, units, POOL)]).toXdr('base64');
+  };
+  const [plain, called] = [pays(100n), pays(100n, true)];
   const receipt = { hash: 'abc', ledger: 1, value: null };
   const look = async (
     limit: string,
@@ -128,13 +150,13 @@ describe('looking after a loan', () => {
     const seen = await lookAfter(
       {
         reads: network({ owes: true }),
-        rehearse: (entry) => Promise.resolve(entry === '' ? rehearsal : (during ?? 'refused')),
+        rehearse: (entry) => Promise.resolve(entry === plain ? rehearsal : (during ?? 'refused')),
         sendNet: () => {
           sent++;
           return Promise.resolve({ ...receipt, terms });
         },
       },
-      { limit: parseWad(limit), entry: '', ...(during && { auction: 'during' }) },
+      { limit: parseWad(limit), entry: plain, ...(during && { auction: called }) },
       terms,
     );
     return { ...seen, sent };
@@ -156,6 +178,43 @@ describe('looking after a loan', () => {
     expect(await look('1.05', 'auction', 'short')).toMatchObject({ state: 'short', sent: 0 });
     // One without the second half can only say so.
     expect(await look('1.05', 'auction')).toMatchObject({ state: 'auction', sent: 0 });
+  });
+
+  test('pays the largest amount that the wallet can', async () => {
+    const [half, calledHalf] = [pays(50n), pays(50n, true)];
+    const lookWith = (limit: string, states: Record<string, Rehearsal>) =>
+      lookAfter(
+        {
+          reads: network({ owes: true }),
+          rehearse: (entry) => Promise.resolve(states[entry] ?? 'refused'),
+          sendNet: () => Promise.resolve({ ...receipt, terms }),
+        },
+        {
+          limit: parseWad(limit),
+          entry: plain,
+          auction: called,
+          smaller: [{ entry: half, auction: calledHalf }],
+        },
+        terms,
+      );
+    const poorer = { [plain]: 'short', [half]: 'works' } as const;
+    expect(await lookWith('1.13', poorer)).toMatchObject({ state: 'sent', units: 50n });
+    expect(await lookWith('1.10', poorer)).toMatchObject({ state: 'waiting', units: 50n });
+    const richer = { [plain]: 'works', [half]: 'works' } as const;
+    expect(await lookWith('1.13', richer)).toMatchObject({ state: 'sent', units: 100n });
+    const begun = { [plain]: 'auction', [called]: 'short', [half]: 'auction' } as const;
+    expect(await lookWith('1.05', { ...begun, [calledHalf]: 'works' })).toMatchObject({
+      state: 'sent',
+      units: 50n,
+      calledOff: true,
+    });
+    expect(await lookWith('1.05', { ...begun, [calledHalf]: 'short' })).toMatchObject({
+      state: 'short',
+    });
+    // Nothing else is a reason to pay less.
+    expect(await lookWith('1.13', { [plain]: 'used', [half]: 'works' })).toMatchObject({
+      state: 'used',
+    });
   });
 
   test('has nothing to do once nothing is owed', async () => {

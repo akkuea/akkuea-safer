@@ -214,3 +214,26 @@ looked at four shapes for it:
 - **It is tried from outside.** `bun run try` installs the packed file with npm in a new folder and uses it there.
 
 It costs us a promise: once it is on npm, what it exports cannot change without a new version.
+
+## 17. More than one amount, with one number
+
+A repayment that a wallet cannot make in full does not make half of it. It fails. So whoever spent some of the money
+after signing had a safety net that would pay nothing, and that is when somebody is most likely to need one.
+
+We looked at three ways to pay what there is:
+
+| Way                                      | What it costs                                                                                                               |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A contract that looks in the wallet      | New code to trust with everybody's money, and [we have none](#12-a-signature-in-advance-instead-of-a-reserve-or-a-contract) |
+| Two safety nets, for two amounts         | Both can be sent, one after another, so the borrower agrees to pay both                                                     |
+| **Several amounts, all with one number** | One more question in a wallet for each, and two on Blend                                                                    |
+
+We took the third. Stellar takes a number once, so a borrower never agrees to more than the largest amount, which
+they had already agreed to. The web app offers half. The package takes up to three smaller amounts.
+
+- **The largest goes first.** Paying more of a debt never makes a loan worse, and a net is worth nothing after it was
+  used. So a smaller one goes only when the wallet cannot pay the larger one, and for no other reason.
+- **Whoever has them can choose.** Somebody who wants to do harm can send the smallest one early, and then the loan has
+  no safety net. They could already send the only one early. [All the risks](risks.md).
+
+`bun run judge` tries it on both protocols: the borrower signs two amounts, spends the money, and the smaller one goes.

@@ -17,11 +17,11 @@ below your limit. Nobody can use it for anything else, but it has limits of its 
 2. **Somebody has to watch.** A signature does nothing by itself. If nobody is looking when health falls,
    nothing happens. [Three ways to have somebody watch](watching.md).
 3. **The money must be in your wallet.** The net pays from there. If you spend it, or if your wallet falls
-   below its minimum balance, the payment fails.
+   below its minimum balance, the payment fails. If you signed a smaller amount too, that one goes instead when the wallet can pay it.
 4. **The limit is a promise and not a rule of the network.** Stellar checks what is paid, to whom, from
    whom and until when. It does not check your health. So whoever holds the net could send it early. The
-   worst that it can do is to repay your own debt sooner than you wanted.
-5. **The amount is fixed when you sign.** If your debt grows or prices fall further, it may not be enough. If
+   worst that it can do is to repay your own debt sooner than you wanted, or, if you signed several amounts, with the smallest of them. The others are worthless after that.
+5. **The amounts are fixed when you sign.** If your debt grows or prices fall further, they may not be enough. If
    you owe less by then, it pays what is left. Sign another one when your loan changes much.
 6. **A liquidation can still win.** On Blend a net works after a liquidation has been opened, as long as nobody
    has finished it and the payment brings health above 1. If not, the contract refuses it, and your money stays in

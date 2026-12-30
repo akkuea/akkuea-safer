@@ -432,6 +432,8 @@ function netPanel(
   const mine = nets.filter(({ loan: id, owner }) => id === loan.id && owner === wallet?.address);
   const leg = sideOf(loan.position, 'repay').find(({ market }) => market === plan.market);
   const factor = healthFactor(loan.position) ?? 0n;
+  // One for each amount, and on Blend another one for once a liquidation has begun.
+  const signatures = (loan.source.protocol === 'blend' ? 2 : 1) * (wish.half ? 2 : 1);
   return panel(
     t.title,
     t.text,
@@ -461,12 +463,25 @@ function netPanel(
                 })),
               )}
             </div>
+            <div class="goal">
+              <span>${t.ifLess}</span>
+              ${options(
+                t.ifLess,
+                [true, false].map((half) => ({
+                  text: half ? t.half : t.nothing,
+                  action: 'net-half',
+                  value: half ? 'yes' : 'no',
+                  on: half === wish.half,
+                })),
+              )}
+            </div>
             <p>
               ${t.summary(
                 health(wish.limit),
                 `${amount(plan.amount, decimalsOf(leg))} ${nameOf(loan, leg.asset)}`,
               )}
             </p>
+            ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${t.asks(signatures)}</p>`}
             ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
             <div class="buttons">
               <button

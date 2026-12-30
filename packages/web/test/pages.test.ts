@@ -465,14 +465,14 @@ describe('on testnet', () => {
   });
 
   test('a net says what it will do before anybody signs it', () => {
-    const chosen = act(
-      act(practised(), 'net-limit', String(1_500000000000000000n)),
-      'net-days',
-      '14',
-    );
-    expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14 });
+    const higher = act(practised(), 'net-limit', String(1_500000000000000000n));
+    const chosen = act(act(higher, 'net-days', '14'), 'net-half', 'no');
+    expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14, half: false });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
+    const varial = { ...higher, wallet: { ...wallet, kind: 'varial' } } as const;
+    expect(words(varial)).toContain('ask you to sign 2 times');
+    expect(words({ ...varial, language: 'es' })).toContain('te pedirá firmar 2 veces');
     expect(page(input(chosen, 'amount', '0')).text).toMatch(/data-action="sign-net"\s+disabled/);
   });
 
@@ -537,6 +537,20 @@ test('whoever is done practising can give the money back', () => {
 test('a net on Blend says that it works in a liquidation too', () => {
   const look = { ...nets.waiting, stopsAuction: true };
   expect(words(watching({ look }))).toContain('Also in a liquidation');
+});
+
+test('a net with half of the amount in it says when that one goes', () => {
+  const look = { ...nets.waiting, orElse: [156_225000000000000000n] };
+  expect(words(watching({ look }))).toContain('or 156.22 USDC if the wallet holds less');
+  expect(words(watching({ look }))).toContain('Pay less, if there is less');
+  expect(words(watching({ look: { ...look, holdsLess: true } }))).toContain(
+    'so today it would pay 156.22 USDC',
+  );
+  const sent = { ...nets.sent, orElse: look.orElse };
+  expect(words(watching({ look: { ...sent, holdsLess: true } }))).toContain('the wallet held less');
+  expect(words(watching({ look: sent }))).toContain('once, and nothing more');
+  const spanish = { ...watching({ look: { ...look, holdsLess: true } }), language: 'es' } as const;
+  expect(words(spanish)).toContain('así que hoy pagaría 156.22 USDC');
 });
 
 test('only its owner can cancel a net, and then the page says so', () => {

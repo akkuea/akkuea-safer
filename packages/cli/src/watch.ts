@@ -1,5 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { lookAfter, netFromText, termsOf, type Look, type Testnet } from '@akkuea/safer-actions';
+import {
+  lookAfter,
+  netFromText,
+  paymentsOf,
+  termsOf,
+  type Look,
+  type Testnet,
+} from '@akkuea/safer-actions';
 import { formatWad, rescale } from '@akkuea/safer-core';
 
 /** Why there is nothing left to watch. */
@@ -13,6 +20,9 @@ const NOT_NOW: Partial<Record<Look['state'], string>> = {
   forged: 'the signature is not for this. Somebody changed it',
   refused: 'the protocol would refuse it now',
 };
+
+/** Every token of these protocols on testnet has seven decimals. */
+const inTokens = (units: bigint) => formatWad(rescale(units, 7, 18, 'down'));
 
 /** How watching ended. */
 export interface End {
@@ -32,12 +42,12 @@ export async function watch(
   { every, say, once = false }: { every: number; say: (line: string) => void; once?: boolean },
 ): Promise<End> {
   const net = netFromText(text);
-  const { loan, units, expires } = termsOf(net.entry);
+  const { loan, expires } = termsOf(net.entry);
   const name = loan.protocol === 'xoxno' ? `XOXNO account ${loan.account}` : 'a loan on Blend';
-  // Every token of these protocols on testnet has seven decimals.
-  const amount = formatWad(rescale(units, 7, 18, 'down'));
+  const [all = '', ...less] = paymentsOf(net).map(({ entry }) => inTokens(termsOf(entry).units));
+  const orLess = less.length === 0 ? '' : `, or ${less.join(' or ')} if the wallet holds less`;
   say(
-    `Watching ${name} on testnet. It repays ${amount} when health is below ${formatWad(net.limit)}, until ledger ${expires}.`,
+    `Watching ${name} on testnet. It repays ${all} when health is below ${formatWad(net.limit)}${orLess}, until ledger ${expires}.`,
   );
   for (;;) {
     try {
@@ -48,7 +58,7 @@ export async function watch(
         const also = look.calledOff ? ' It called off a liquidation that had begun.' : '';
         return {
           ok: true,
-          text: `Repaid. Health went from ${health} to ${after}.${also}\nhttps://stellar.expert/explorer/testnet/tx/${look.receipt.hash}\n`,
+          text: `Repaid ${inTokens(look.units)}. Health went from ${health} to ${after}.${also}\nhttps://stellar.expert/explorer/testnet/tx/${look.receipt.hash}\n`,
         };
       }
       const end = OVER[look.state];

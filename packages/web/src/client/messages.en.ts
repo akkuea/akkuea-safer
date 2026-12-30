@@ -415,6 +415,11 @@ const en = {
       'Only the owner of this loan can sign for it. Connect the wallet that opened it, or open one of your own with test money.',
     when: 'Repay if health falls below',
     lasts: 'Lasts',
+    ifLess: 'If the wallet holds less by then',
+    half: 'Pay half',
+    nothing: 'Pay nothing',
+    asks: (times: number) =>
+      `Your wallet will ask you to sign ${times} times. All of them carry one number, so only one can ever be used.`,
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
     summary: (limit: string, paid: string) =>
       `If health falls below ${limit}, repay ${paid} from your wallet. Change the amount in the plan.`,
@@ -479,6 +484,10 @@ const en = {
     limitNote: 'it repays below this',
     pays: 'It repays',
     paysNote: 'once, and nothing more',
+    paysOr: (less: string) => `or ${less} if the wallet holds less`,
+    paidLess: 'the wallet held less than all of it',
+    holdsLess: (less: string) =>
+      `The wallet holds less than that now, so today it would pay ${less}.`,
     lastsNote: 'set in the signature',
     liquidation: 'Liquidation',
     seeTransaction: 'See the transaction',
@@ -499,7 +508,11 @@ const en = {
     ],
     bothTimes: [
       'Also in a liquidation',
-      'You signed twice, with one number. The second one repays and calls it off, and only one of the two can ever be used.',
+      'One of the signatures repays and calls it off. All of them carry one number, so only one can ever be used.',
+    ],
+    lessToo: [
+      'Pay less, if there is less',
+      'You signed half of the amount too. Safer sends that one only when the wallet cannot pay all of it. Whoever has them could send either.',
     ],
     misuse: {
       title: 'Try to steal with it',

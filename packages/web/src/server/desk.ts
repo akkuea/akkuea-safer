@@ -5,15 +5,18 @@ import {
   FALLEN,
   fallOf,
   lookAfter,
+  makeNet,
+  MOST_AMOUNTS,
   NetError,
   netFromText,
   netToText,
+  paymentsOf,
   nextPracticeStep,
   SendError,
   settlementOf,
   signNet,
   signTransaction,
-  type NetToSign,
+  termsOf,
   type Payment,
   type Testnet,
   type UnsignedNet,
@@ -64,21 +67,22 @@ export function createDesk(testnet: Testnet): Desk {
         return testnet.prepare(ask.owner, call);
       }
       case 'net': {
-        const call = await callFor(view, await paymentOf('repay', ask));
-        return testnet.prepareNet(ask.owner, call, ask.days * DAY);
+        const payment = await paymentOf('repay', ask);
+        const call = await callFor(view, payment);
+        const half = payment.units / 2n;
+        return testnet.prepareNet(
+          ask.owner,
+          call,
+          ask.days * DAY,
+          ask.half && half > 0n ? [half] : [],
+        );
       }
       case 'seal': {
-        const { unsigned, signature, auctionSignature, limit } = ask;
-        const net = {
-          limit,
-          entry: await signNet(unsigned, signature),
-          ...(unsigned.auction &&
-            auctionSignature !== null && {
-              auction: await signNet(unsigned.auction, auctionSignature),
-            }),
-        };
-        checkNet(net);
-        return { net: netToText(net) };
+        const { unsigned, signatures, limit } = ask;
+        const signed = await Promise.all(
+          unsigned.map((part, index) => signNet(part, signatures[index] ?? '')),
+        );
+        return { net: netToText(makeNet(limit, signed)) };
       }
       case 'fall': {
         const fall = await fallOf(testnet.reads, ask.loan, ask.owner);
@@ -113,6 +117,9 @@ export function createDesk(testnet: Testnet): Desk {
           decimalsOf(view, terms.asset),
           readTokenNames(view, [terms.asset]),
         ]);
+        const [all = 0n, ...less] = paymentsOf(net).map(({ entry }) => termsOf(entry).units);
+        const pays = 'units' in look ? look.units : all;
+        const inTokens = (units: bigint) => rescale(units, decimals, 18, 'down');
         return {
           state: look.state,
           health: look.health,
@@ -131,7 +138,9 @@ export function createDesk(testnet: Testnet): Desk {
           protocol: terms.loan.protocol,
           loan: loanIdOf(terms.loan),
           asset: names.get(terms.asset) ?? shorten(terms.asset),
-          amount: rescale(terms.units, decimals, 18, 'down'),
+          amount: inTokens(look.state === 'sent' ? pays : all),
+          orElse: less.map(inTokens),
+          holdsLess: pays < all,
           secondsLeft: Math.max(0, terms.expires - sequence) * LEDGER,
         };
       }
@@ -186,15 +195,12 @@ function readAsk(asked: unknown): Ask {
       if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > LONGEST_DAYS) {
         return invalid('days');
       }
-      return { do: 'net', days, ...amount() };
+      return { do: 'net', days, half: said['half'] === true, ...amount() };
     }
     case 'seal':
       return {
         do: 'seal',
-        unsigned: readNetToSign(said['unsigned']),
-        signature: text('signature', BASE64),
-        auctionSignature:
-          said['auctionSignature'] === null ? null : text('auctionSignature', BASE64),
+        ...readParts(said['unsigned'], said['signatures']),
         limit: readAmount(said['limit']),
       };
     case 'fall':
@@ -232,12 +238,14 @@ function readUnsigned(value: unknown): UnsignedNet {
     : invalid('unsigned');
 }
 
-function readNetToSign(value: unknown): NetToSign {
-  const { auction } = object(value);
-  return {
-    ...readUnsigned(value),
-    ...(auction !== undefined && { auction: readUnsigned(auction) }),
-  };
+/** Everything that there was to sign for a safety net, with a signature for each. */
+function readParts(unsigned: unknown, signatures: unknown) {
+  if (!Array.isArray(unsigned) || unsigned.length > 2 * MOST_AMOUNTS) return invalid('unsigned');
+  return Array.isArray(signatures) &&
+    signatures.length === unsigned.length &&
+    signatures.every(isBase64)
+    ? { unsigned: unsigned.map(readUnsigned), signatures }
+    : invalid('signatures');
 }
 
 const NET = /^[\w.=-]+$/;
