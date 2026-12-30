@@ -149,6 +149,7 @@ uses, and that Safer shows, lags the market by minutes.**
 ```bash
 bun run judge                                     # 25 claims, in about five minutes
 bun run evidence                                  # the rescues in the README, without a network
+bun run backtest                                  # a year of real prices, without a network
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```
 

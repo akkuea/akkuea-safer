@@ -138,6 +138,8 @@ Signing ahead is not our idea: others in this ecosystem use it so that lenders c
 nowhere else, in the public projects that we read on 29 and 30 December 2026, is a borrower's own repayment, signed ahead
 for the protocol's contract, with no contract added.
 
+**Would it have helped?** We made up a loan for each day of 2026, with a health of 1.30, and followed each one for 28 days with the real prices of XLM on Stellar. Without a safety net, 82 of the 333 could have been liquidated. With one that repays a quarter of the debt below 1.10, none. And in 184 of them the money never had to leave the wallet. From a health of 1.20 it saves 126 of 134. These are made-up loans in one bad year, with somebody always watching. [All the cases, and what they do not prove](docs/backtest.md), or `bun run backtest`.
+
 **What it does not do.** Stellar checks the payment and not your health, so your limit is a promise of whoever
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
 it. [All the risks](docs/risks.md).
@@ -367,6 +369,7 @@ the same command on every commit to `main`.
 
 - [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Verification](docs/verification.md): how we compared, and what is not covered
+- [A year of prices](docs/backtest.md): what a safety net would have done, and what that does not prove
 - [Risks](docs/risks.md): what can go wrong for a user
 - [The text of a safety net](docs/net-format.md): for a wallet or a watcher in another language
 - [Watching](docs/watching.md): three ways to have somebody look after a safety net

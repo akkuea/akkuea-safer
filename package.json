@@ -14,6 +14,7 @@
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test",
     "diagrams": "bun docs/diagrams/source/build.ts",
     "evidence": "bun packages/verify/src/evidence.ts",
+    "backtest": "bun packages/verify/src/backtest.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "judge": "bun packages/verify/src/judge.ts",
