@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   callFor,
   fallOf,
+  insisting,
   makeNet,
   netFromText,
   netToText,
@@ -58,17 +59,19 @@ export function createBorrower(testnet: Testnet) {
     },
 
     /** Gives back what it borrowed. These keys are forgotten, so what is not repaid now stays lent. */
-    settle: async (loan: LoanId): Promise<void> => {
-      const call = await settlementOf(testnet.reads, loan, owner);
-      if (call) await act(call);
-    },
+    settle: (loan: LoanId): Promise<void> =>
+      insisting(async () => {
+        const call = await settlementOf(testnet.reads, loan, owner);
+        if (call) await act(call);
+      }),
 
     /** Takes collateral out until health is low. */
-    fall: async (loan: LoanId): Promise<Receipt> => {
-      const fall = await fallOf(testnet.reads, loan, owner);
-      if (!fall) throw new Error('the loan has no room to fall');
-      return act(fall.call);
-    },
+    fall: (loan: LoanId): Promise<Receipt> =>
+      insisting(async () => {
+        const fall = await fallOf(testnet.reads, loan, owner);
+        if (!fall) throw new Error('the loan has no room to fall');
+        return act(fall.call);
+      }),
 
     /** Signs a repayment of `units` in advance, or of a `smaller` one for a poorer wallet. It goes through its text, as when somebody else watches. */
     signAhead: async (

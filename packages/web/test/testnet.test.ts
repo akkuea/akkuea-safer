@@ -121,6 +121,25 @@ test('pays a plan now, and signs one for later', async () => {
   ]);
 });
 
+test('tries again when somebody else was in the same ledger, but not with a wallet that asks', async () => {
+  const unlucky = (times: number) => {
+    let left = times;
+    return ((what: Ask) => {
+      if (what.do !== 'send') return Promise.resolve({ xdr: 'AAAA', payload: 'AAAA' });
+      return left-- > 0
+        ? Promise.reject(new ActError('refused', 'transaction abc: FAILED'))
+        : Promise.resolve({ hash: HASH });
+    }) as unknown as Asker;
+  };
+  const nothing = () => undefined;
+  const now = () => aMoment(0);
+  const fall = (by: Signer, times: number) =>
+    change(by, 'fall', loanOf(onBlend), nothing, unlucky(times), now).catch(problemOf);
+  expect(await fall(signer, 3)).toBe(HASH);
+  expect(await fall(signer, 4)).toMatchObject({ why: 'refused' });
+  expect(await fall({ ...signer, kind: 'varial' }, 1)).toMatchObject({ why: 'refused' });
+});
+
 test('signs twice when a liquidation may have begun by then', async () => {
   const half = { entry: 'AAAA', expires: 1, xdr: 'AAAA', payload: 'AAAA' };
   const asked: Ask[] = [];

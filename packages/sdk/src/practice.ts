@@ -1,6 +1,7 @@
 import {
   createTestnet,
   fallOf,
+  insisting,
   nextPracticeStep,
   SendError,
   settlementOf,
@@ -75,17 +76,25 @@ export function createPractice(
     },
 
     /** Takes collateral out until its health is 1.10 on XOXNO or 1.045 on Blend. Nobody can move a price. */
-    fall: async (wallet: TransactionWallet, loan: LoanId): Promise<string> => {
-      const fall = await fallOf(testnet.reads, loan, wallet.address);
-      if (!fall) throw new Error('this loan has no more room to fall');
-      return act(wallet, fall.call);
-    },
+    fall: (wallet: TransactionWallet, loan: LoanId): Promise<string> =>
+      insisting(
+        async () => {
+          const fall = await fallOf(testnet.reads, loan, wallet.address);
+          if (!fall) throw new Error('this loan has no more room to fall');
+          return act(wallet, fall.call);
+        },
+        { longestPause },
+      ),
 
     /** Repays with all that the wallet has left of what it borrowed. */
-    giveBack: async (wallet: TransactionWallet, loan: LoanId): Promise<string | null> => {
-      const call = await settlementOf(testnet.reads, loan, wallet.address);
-      return call && act(wallet, call);
-    },
+    giveBack: (wallet: TransactionWallet, loan: LoanId): Promise<string | null> =>
+      insisting(
+        async () => {
+          const call = await settlementOf(testnet.reads, loan, wallet.address);
+          return call && act(wallet, call);
+        },
+        { longestPause },
+      ),
   };
 }
 

@@ -156,6 +156,8 @@ test('opens a practice loan, makes it fall and gives the money back', async () =
   expect(await opening).toEqual({ protocol: 'xoxno', account: '127' });
   const loan = { protocol: 'xoxno', account: '127' } as const;
   await testnetKnows();
+  // Somebody else moved the same market at that moment, so it goes again.
+  fake.fails = 'the first time';
   expect(await practice.fall(wallet, loan)).toMatch(/^[0-9a-f]{64}$/);
   expect(await practice.giveBack(wallet, loan)).toMatch(/^[0-9a-f]{64}$/);
   expect(fake.sent.map(({ method }) => method).slice(-2)).toEqual(['withdraw', 'repay']);

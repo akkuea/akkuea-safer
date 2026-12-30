@@ -67,7 +67,25 @@ export class SendError extends Error {
 }
 
 /** It got into a ledger and failed there. Nothing changed, so it can be sent again. */
-class FailedInLedger extends SendError {}
+export class FailedInLedger extends SendError {}
+
+/**
+ * Does something again when it failed in a ledger, which happens when other people move the same market at
+ * the same time. `act` has to prepare it anew. Two who wait the same would meet again, so nobody does.
+ */
+export async function insisting<T>(
+  act: () => Promise<T>,
+  { longestPause = 6_000 }: { readonly longestPause?: number } = {},
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await act();
+    } catch (error) {
+      if (!(error instanceof FailedInLedger) || attempt === TRIES) throw error;
+      await sleep(Math.random() * longestPause);
+    }
+  }
+}
 
 const { passphrase, servers } = networks.testnet;
 

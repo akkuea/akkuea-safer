@@ -1,5 +1,5 @@
 import type { LoanId } from '@akkuea/safer-actions';
-import type { ActFailure, Ask, AnswerTo, NetLook, Protocol } from '../shared/testnet.ts';
+import type { ActFailure, Ask, AnswerTo, NetLook, Protocol, ToSign } from '../shared/testnet.ts';
 import type { ValuedLoan } from '../shared/loans.ts';
 import { ActError, ask as askServer } from './api.ts';
 import type { Plan } from './risk.ts';
@@ -78,11 +78,7 @@ export function problemOf(error: unknown): Problem {
 }
 
 /** Signs a transaction and sends it. Returns its hash. */
-async function signAndSend(
-  signer: Signer,
-  toSign: { xdr: string; payload: string },
-  ask: Asker,
-): Promise<string> {
+async function signAndSend(signer: Signer, toSign: ToSign, ask: Asker): Promise<string> {
   const { xdr, signature } = await signer.transaction(toSign);
   const { hash } = await ask({ do: 'send', xdr, owner: signer.address, signature });
   return hash;
@@ -133,6 +129,31 @@ export const loanOf = ({ source }: ValuedLoan): LoanId =>
     ? { protocol: source.protocol, account: source.account }
     : { protocol: source.protocol, pool: source.pool };
 
+/**
+ * Prepares something, signs it and sends it. When it fails in a ledger, because somebody else moved the same
+ * market at that moment, nothing changed, so a practice key tries again. A wallet would have to ask its
+ * owner every time, so there the page says what happened.
+ */
+async function carryOut(
+  signer: Signer,
+  prepare: () => Promise<ToSign>,
+  tell: () => void,
+  ask: Asker,
+  pause: () => Promise<void>,
+): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    const toSign = await prepare();
+    tell();
+    try {
+      return await signAndSend(signer, toSign, ask);
+    } catch (error) {
+      const isUnlucky = error instanceof ActError && error.reason?.endsWith(': FAILED') === true;
+      if (!isUnlucky || signer.kind !== 'practice' || attempt === 4) throw error;
+      await pause();
+    }
+  }
+}
+
 /** Repays or adds collateral now. Returns the transaction. */
 export async function payNow(
   signer: Signer,
@@ -140,11 +161,11 @@ export async function payNow(
   { kind, market, amount }: Plan,
   tell: () => void,
   ask: Asker = askServer,
+  pause: () => Promise<void> = aMoment,
 ): Promise<string> {
   const owner = signer.address;
-  const toSign = await ask({ do: 'pay', kind, loan: loanOf(loan), owner, market, amount });
-  tell();
-  return signAndSend(signer, toSign, ask);
+  const pay = { do: 'pay', kind, loan: loanOf(loan), owner, market, amount } as const;
+  return carryOut(signer, () => ask(pay), tell, ask, pause);
 }
 
 /** Signs a repayment for later. */
@@ -176,10 +197,10 @@ export async function change(
   loan: LoanId,
   tell: () => void,
   ask: Asker = askServer,
+  pause: () => Promise<void> = aMoment,
 ): Promise<string> {
-  const toSign = await ask({ do: what, loan, owner: signer.address });
-  tell();
-  return signAndSend(signer, toSign, ask);
+  const prepare = () => ask({ do: what, loan, owner: signer.address });
+  return carryOut(signer, prepare, tell, ask, pause);
 }
 
 /** Makes a safety net worthless, for whoever has it. Returns the transaction. */

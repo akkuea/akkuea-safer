@@ -19,6 +19,7 @@ export { FALLEN, fallOf, nextPracticeStep, settlementOf, type PracticeStep } fro
 export {
   createTestnet,
   DAY,
+  insisting,
   LONGEST,
   SendError,
   signNet,
