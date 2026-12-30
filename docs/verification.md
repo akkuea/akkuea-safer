@@ -175,7 +175,7 @@ out checks that did nothing. Now they notice **305 of 314**, and the other 9 cha
 | `actions/net.ts`, 1   | Another last ledger for a net that names none      | Nobody could have signed that one, and it was refused before         |
 | `actions/watch.ts`, 1 | Another first value for something not yet known    | It is set before anybody reads it                                    |
 
-This covers the code that decides, and not the web app or what talks to the network.
+This covers the code that decides, and not the web app or what talks to the network. The count can be read in [a run on GitHub](https://github.com/akkuea/akkuea-safer/actions/runs/52796676837), of 30 December 2026.
 
 ## Repeat it
 
