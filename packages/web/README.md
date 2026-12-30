@@ -118,13 +118,13 @@ After that, every push to `main` goes out by itself.
 
 A lookup takes 10 to 25 requests to the RPC server, and up to 110 for an address with ten accounts.
 
-## Before it goes online
+## Online
 
-It only runs on your own computer today. These come first:
+It is at [safer.acachete.xyz](https://safer.acachete.xyz). What is done, and what is still missing:
 
 - [x] RPC servers that take the visitors of a launch. [Four public ones](../../docs/rpc.md), one behind
       the other. A server with a key can go in front of them if many people come.
-- [ ] A domain.
+- [x] A domain.
 - [ ] Terms and a privacy notice, reviewed by a lawyer. The notice has to name whoever hosts the app and
       whoever runs the RPC servers, because all of them take part in a lookup.
 - [ ] A way to know that it is failing, without keeping the addresses that people look up.
