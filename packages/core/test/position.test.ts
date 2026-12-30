@@ -33,3 +33,8 @@ describe('createPosition', () => {
     expect(() => createPosition(legs)).toThrow(InvalidPositionError);
   });
 });
+
+test('a debt worth the least there can be has to count too', () => {
+  const leg = { market: 'a', asset: 'a', amount: 1n, value: 1n, weighted: 0n };
+  expect(() => createPosition({ collateral: [], debt: [leg] })).toThrow('must count toward health');
+});

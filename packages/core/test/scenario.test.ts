@@ -97,3 +97,54 @@ describe('withPrices', () => {
     );
   });
 });
+
+describe('at the very edge', () => {
+  const units = (asset: string, weighted: bigint): Leg => ({
+    market: asset,
+    asset,
+    amount: weighted,
+    value: weighted,
+    weighted,
+  });
+  const point = (collateral: Leg[], debt: Leg[], asset = 'XLM') =>
+    liquidationPoint(createPosition({ collateral, debt }), asset);
+
+  test('a health of exactly 1 is still safe, with no room left', () => {
+    expect(point([units('XLM', 5n)], [units('USDC', 5n)])).toEqual({
+      kind: 'price',
+      multiple: WAD,
+    });
+    expect(point([units('XLM', 4n)], [units('USDC', 5n)])).toEqual({ kind: 'liquidatable' });
+  });
+
+  test('a price that would have to be nothing is no price', () => {
+    // The rest of the collateral covers the debt by itself.
+    const covered = [units('XLM', 3n), units('EURC', 5n)];
+    expect(point(covered, [units('USDC', 5n)])).toEqual({ kind: 'unreachable' });
+    expect(point(covered, [units('USDC', 6n)])).toEqual({
+      kind: 'price',
+      multiple: 333333333333333334n,
+    });
+    // As much of it on one side as on the other: its price changes nothing.
+    expect(
+      point([units('XLM', 3n), units('EURC', 5n)], [units('XLM', 3n), units('USDC', 5n)]),
+    ).toEqual({ kind: 'unreachable' });
+    expect(
+      point([units('XLM', 2n), units('EURC', 5n)], [units('XLM', 1n), units('USDC', 6n)]),
+    ).toEqual({ kind: 'price', multiple: WAD });
+  });
+
+  test('a new price rounds collateral down and debt up', () => {
+    const position = createPosition({ collateral: [units('XLM', 5n)], debt: [units('BTC', 5n)] });
+    const half = parseWad('0.5');
+    const { collateral, debt } = withPrices(
+      position,
+      new Map([
+        ['XLM', half],
+        ['BTC', half],
+      ]),
+    );
+    expect(collateral[0]).toMatchObject({ value: 2n, weighted: 2n });
+    expect(debt[0]).toMatchObject({ value: 3n, weighted: 3n });
+  });
+});

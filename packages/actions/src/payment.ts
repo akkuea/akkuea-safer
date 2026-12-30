@@ -24,8 +24,8 @@ export const BLEND_REQUEST = { add: 2, take: 3, borrow: 4, repay: 5, stopAuction
 
 /** The hub and the asset in a market of XOXNO, which is written `hub1:C…`. */
 export function hubOf(market: string): { hub: number; asset: string } {
-  const [, hub, asset] = /^hub(\d+):(C[A-Z2-7]{55})$/.exec(market) ?? [];
-  if (hub === undefined || asset === undefined) throw new Error(`not a market of XOXNO: ${market}`);
+  const [, hub = '', asset = ''] = /^hub(\d+):(C[A-Z2-7]{55})$/.exec(market) ?? [];
+  if (asset === '') throw new Error(`not a market of XOXNO: ${market}`);
   return { hub: Number(hub), asset };
 }
 

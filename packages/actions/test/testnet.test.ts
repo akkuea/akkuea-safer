@@ -158,6 +158,11 @@ test('refuses two halves that are not the same repayment', async () => {
   expect(() => checkNet({ entry: net.auction })).toThrow('only works during a liquidation');
 });
 
+test('takes four amounts, and no more', async () => {
+  expect(paymentsOf(await netOnBlend(100n, [75n, 50n, 25n]))).toHaveLength(4);
+  expect(await netOnBlend(100n, [75n, 50n, 25n, 10n]).catch(String)).toContain('too many');
+});
+
 test('has smaller amounts under the same number, and only one of them ever works', async () => {
   const net = await netOnBlend(100_0000000n, [25_0000000n, 50_0000000n]);
   expect(netFromText(netToText(net))).toEqual(net);
@@ -182,6 +187,9 @@ test('refuses amounts that could be paid one after another, or that say somethin
   const auction = smaller[0]?.auction ?? '';
   expect(() => checkNet({ ...net, auction })).toThrow('not the same repayment');
   expect(() => makeNet(net.limit, [])).toThrow('incomplete');
+  expect(() => makeNet(net.limit, [net.auction])).toThrow('only works during a liquidation');
+  const twice = [net.entry, net.auction, net.auction];
+  expect(() => makeNet(net.limit, twice)).toThrow('only works during a liquidation');
 });
 
 test('keeps a net as one line of text', async () => {

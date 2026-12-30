@@ -6,6 +6,7 @@ import { Address, scValToNative, xdr } from '@stellar/stellar-sdk';
 import {
   blendCall,
   fallOf,
+  isDue,
   lookAfter,
   nextPracticeStep,
   readHealth,
@@ -166,6 +167,8 @@ describe('looking after a loan', () => {
     // Its health was 1.1203.
     expect(await look('1.10')).toMatchObject({ state: 'waiting', sent: 0 });
     expect(await look('1.13')).toMatchObject({ state: 'sent', sent: 1, receipt });
+    // At the limit it is not below it.
+    expect([isDue(9n, 10n), isDue(10n, 10n), isDue(null, 10n)]).toEqual([true, false, false]);
   });
 
   test('sends nothing that would not work', async () => {

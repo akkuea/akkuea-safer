@@ -108,3 +108,50 @@ test('either remedy, once applied, reaches the target', () => {
     }),
   );
 });
+
+describe('to the last unit', () => {
+  const units = (market: string, amount: bigint, value: bigint, weighted: bigint): Leg => ({
+    market,
+    asset: market,
+    amount,
+    value,
+    weighted,
+  });
+  const small = createPosition({
+    collateral: [units('XLM', 7n, 10n, 10n), units('ETC', 2n, 5n, 0n)],
+    debt: [units('USDC', 7n, 9n, 9n)],
+  });
+
+  test('asks for a unit more and never for one less', () => {
+    // 9 * 1.5 - 10 is 3.5 short. A unit repaid removes 1.5 * 9 / 7, and one added brings 10 / 7.
+    expect(repayToReach(small, 'USDC', parseWad('1.5'))).toBe(2n);
+    expect(depositToReach(small, 'XLM', parseWad('1.5'))).toBe(3n);
+  });
+
+  test('notices the smallest shortfall that there can be', () => {
+    const even = createPosition({
+      collateral: [units('XLM', 1n, 1n, 1n)],
+      debt: [units('USDC', 1n, 1n, 1n)],
+    });
+    expect(repayToReach(even, 'USDC', parseWad('1') + 1n)).toBe(1n);
+    expect(depositToReach(even, 'XLM', parseWad('1') + 1n)).toBe(1n);
+  });
+
+  test('needs nothing when health is there, also of a market that could not help', () => {
+    const settled = createPosition({ ...small, debt: [...small.debt, units('EURC', 0n, 0n, 0n)] });
+    expect(repayToReach(settled, 'EURC', parseWad('1.1'))).toBe(0n);
+    expect(depositToReach(small, 'ETC', parseWad('1.1'))).toBe(0n);
+  });
+
+  test('can repay all of it, and not a unit more', () => {
+    const alone = createPosition({ collateral: [], debt: small.debt });
+    expect(repayToReach(alone, 'USDC', parseWad('1.5'))).toBe(7n);
+    expect(withRepayment(small, 'USDC', 7n).debt).toEqual([units('USDC', 0n, 0n, 0n)]);
+    expect(() => withRepayment(small, 'USDC', 8n)).toThrow('more than the debt');
+  });
+
+  test('rounds what is left of a debt up, and collateral down', () => {
+    expect(withRepayment(small, 'USDC', 2n).debt).toEqual([units('USDC', 5n, 7n, 7n)]);
+    expect(withDeposit(small, 'XLM', 1n).collateral[0]).toEqual(units('XLM', 8n, 11n, 11n));
+  });
+});

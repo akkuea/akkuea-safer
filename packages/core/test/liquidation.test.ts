@@ -24,3 +24,21 @@ test('lowers all collateral alike until liquidation is about to start', () => {
   expect(line.debt).toEqual(position.debt);
   expect(atTheLine(line)).toBe(line);
 });
+
+test('rounds against the borrower, so that the line is never past the real one', () => {
+  const units = (market: string, value: bigint, weighted: bigint) => ({
+    market,
+    asset: market,
+    amount: value,
+    value,
+    weighted,
+  });
+  const position = createPosition({
+    collateral: [units('XLM', 10n * WAD, 7n * WAD), units('AQUA', 1n, 1n)],
+    debt: [units('USDC', 3n * WAD, 3n * WAD)],
+  });
+  const [xlm, dust] = atTheLine(position).collateral;
+  // Three sevenths have no end. The share goes up, and what is left of each leg goes down.
+  expect(xlm).toMatchObject({ value: 4285714285714285720n, weighted: 3000000000000000004n });
+  expect(dust).toMatchObject({ value: 0n, weighted: 0n });
+});

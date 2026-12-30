@@ -63,7 +63,7 @@ const MARK = 'safer-net-1';
 export const MOST_AMOUNTS = 4;
 
 /** Every amount in a net, the largest first. */
-export const paymentsOf = (net: SafetyNet): readonly SignedPayment[] => [
+export const paymentsOf = (net: Omit<SafetyNet, 'limit'>): readonly SignedPayment[] => [
   net,
   ...(net.smaller ?? []),
 ];
@@ -109,7 +109,7 @@ export function makeNet(limit: bigint, entries: readonly string[]): SafetyNet {
 
 /** Refuses authorizations that are not for the same debt, or of which more than one could be used. */
 export function checkNet(net: Omit<SafetyNet, 'limit'>): NetTerms {
-  const payments = paymentsOf({ ...net, limit: 0n });
+  const payments = paymentsOf(net);
   if (payments.length > MOST_AMOUNTS) refuse('it has too many amounts');
   const terms = termsOf(net.entry);
   const isSame = (other: NetTerms) =>

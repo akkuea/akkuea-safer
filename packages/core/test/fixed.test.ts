@@ -13,9 +13,22 @@ describe('mulDiv', () => {
     expect(mulDiv(large, large, large, 'down')).toBe(large);
   });
 
-  test('refuses negative operands and a zero divisor', () => {
-    expect(() => mulDiv(-1n, 1n, 1n, 'down')).toThrow(RangeError);
-    expect(() => mulDiv(1n, 1n, 0n, 'down')).toThrow(RangeError);
+  test('refuses negative operands and a divisor that is not positive', () => {
+    const wrong = [
+      [-1n, 1n, 1n],
+      [1n, -1n, 1n],
+      [-1n, -1n, 1n],
+      [1n, 1n, 0n],
+      [1n, 1n, -1n],
+    ] as const;
+    for (const [a, b, divisor] of wrong) {
+      expect(() => mulDiv(a, b, divisor, 'down')).toThrow('needs non-negative operands');
+    }
+  });
+
+  test('takes zero and one, which are as good as any other number', () => {
+    expect(mulDiv(0n, 1n, 1n, 'up')).toBe(0n);
+    expect(mulDiv(1n, 0n, 1n, 'up')).toBe(0n);
   });
 });
 
@@ -38,4 +51,6 @@ test('formatWad cuts instead of rounding, so 0.9999 never reads as 1.00', () => 
   expect(formatWad(parseWad('1234.5'), 4)).toBe('1234.5000');
   expect(formatWad(parseWad('7'), 0)).toBe('7');
   expect(formatWad(-parseWad('0.25'))).toBe('-0.25');
+  expect(formatWad(0n)).toBe('0.00');
+  expect(formatWad(parseWad('0.25'), 1)).toBe('0.2');
 });
