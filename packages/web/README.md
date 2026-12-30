@@ -106,8 +106,7 @@ bun run preview:vercel    # then open http://localhost:3000
 
 The first time, in this order:
 
-1. In the team's settings, make **All Deployments** the default of Deployment Protection. Otherwise the
-   first deployment is open to anyone who has its address. Later, one switch in the project opens it.
+1. To keep it closed at first, make **All Deployments** the default of Deployment Protection in the team's settings. Otherwise its address is open to everybody from the first deployment.
 2. Import the repository. The Vercel app for GitHub needs access to it, and whoever writes the commits
    has to be in the team, with GitHub connected to their account.
 3. Nothing else is needed to read the network. With an RPC server of our own, set `SAFER_RPC_URL`, marked
