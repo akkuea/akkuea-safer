@@ -138,7 +138,7 @@ Signing ahead is not our idea: others in this ecosystem use it so that lenders c
 nowhere else, in the public projects that we read on 29 and 30 December 2026, is a borrower's own repayment, signed ahead
 for the protocol's contract, with no contract added.
 
-**Would it have helped?** We made up a loan for each day of 2026, with a health of 1.30, and followed each one for 28 days with the real prices of XLM on Stellar. Without a safety net, 82 of the 333 could have been liquidated. With one that repays a quarter of the debt below 1.10, none. And in 184 of them the money never had to leave the wallet. From a health of 1.20 it saves 126 of 134. These are made-up loans in one bad year, with somebody always watching. [All the cases, and what they do not prove](docs/backtest.md), or `bun run backtest`.
+**Would it have helped?** We made up a loan a day through 2026, 333 in all, with a health of 1.30, and followed each one for 28 days with the real prices of XLM on Stellar. Without a safety net, 82 of the 333 could have been liquidated. With one that repays a quarter of the debt below 1.10, none. And in 184 of them the money never had to leave the wallet. From a health of 1.20 it saves 126 of 134. These are made-up loans in one bad year, with somebody always watching. [All the cases, and what they do not prove](docs/backtest.md), or `bun run backtest`.
 
 **What it does not do.** Stellar checks the payment and not your health, so your limit is a promise of whoever
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
