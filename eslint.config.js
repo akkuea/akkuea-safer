@@ -3,7 +3,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['coverage/', '**/dist/', '.vercel/'] },
+  { ignores: ['coverage/', '**/dist/', '.vercel/', 'examples/'] },
   js.configs.recommended,
   {
     files: ['**/*.ts'],

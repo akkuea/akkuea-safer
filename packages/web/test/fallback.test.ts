@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { RpcError, withFallback, type Transport } from '@akkuea/safer-soroban';
-import { createReader } from '../src/server/reader.ts';
+import { createReader } from '@akkuea/safer';
 import { NOBODY, recordedNetwork } from './network.ts';
 
 const everything = { kind: 'address', address: NOBODY } as const;

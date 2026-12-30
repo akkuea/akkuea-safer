@@ -1,8 +1,8 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import {
   requestQueue,
   networks,
   rpcTransport,
+  sleep,
   type ContractCall,
   type Transport,
 } from '@akkuea/safer-soroban';
@@ -488,5 +488,7 @@ export async function signNet(
 
 const firstLine = (error: string) => error.split('\n')[0] ?? error;
 
-const toBase64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
-const fromBase64 = (text: string) => new Uint8Array(Buffer.from(text, 'base64'));
+// Browsers have no Buffer, and what is signed here is short.
+const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromBase64 = (text: string) =>
+  Uint8Array.from(atob(text), (character) => character.charCodeAt(0));

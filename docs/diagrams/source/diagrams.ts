@@ -380,37 +380,49 @@ export const diagrams = {
 
   packages: {
     title:
-      'The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend and the package that signs on testnet. Those use the exact math and the reader of contracts.',
-    size: [960, 372],
+      'One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change.',
+    size: [960, 452],
     draw: (pen) => {
-      const levels = [
-        ['What people use', 28],
-        ['What knows each protocol', 142],
-        ['What both share', 256],
+      const wide: readonly [number, number] = [160, 60];
+      pen.area([24, 24], [544, 118], 'Yours');
+      pen.box([44, 64], wide, 'A wallet', ['says it, and signs']);
+      pen.box([216, 64], wide, 'A lending page', ['offers a safety net']);
+      pen.box([388, 64], wide, 'A bot', ['warns, and sends']);
+      pen.area([584, 24], [352, 118], 'Ours');
+      pen.box([600, 64], wide, 'The web app', ['in two languages']);
+      pen.box([772, 64], [148, 60], 'A command', ['watches a net']);
+      for (const x of [296, 760]) {
+        pen.arrow([
+          [x, 142],
+          [x, 184],
+        ]);
+      }
+      pen.rect([24, 186], [912, 124], { fill: 'ink', stroke: 'ink', radius: 12 });
+      pen.text(44, 218, '@akkuea/safer', { weight: 600, color: 'ground', mono: true });
+      pen.text(916, 218, 'Holds no key, no money and no list of people', {
+        size: 13,
+        color: 'line',
+        anchor: 'end',
+      });
+      const parts = [
+        ['Reads loans', 'every value at one ledger'],
+        ['Does the math', 'as the contract does it'],
+        ['Makes safety nets', 'signed by any wallet'],
+        ['Sends them', 'when health falls'],
       ] as const;
-      for (const [name, y] of levels) {
-        pen.rect([24, y], [912, 88], { fill: 'panel', stroke: 'line', radius: 12 });
-        pen.text(44, y + 49, name, { size: 13, weight: 600, color: 'soft' });
-      }
-      const wide: readonly [number, number] = [200, 60];
-      pen.box([264, 42], wide, 'web', ['pages and their server']);
-      pen.box([488, 42], wide, 'cli', ['one command']);
-      pen.box([712, 42], wide, 'verify', ['against the contracts']);
-      pen.box([264, 156], wide, 'xoxno', ['accounts, liquidations']);
-      pen.box([488, 156], wide, 'blend', ['positions, auctions']);
-      pen.box([712, 156], wide, 'actions', ['safety nets, on testnet']);
-      pen.box([264, 270], [312, 60], 'core', ['exact risk math, no network'], { solid: true });
-      pen.box([600, 270], [312, 60], 'soroban', ['reads contracts at one ledger'], { solid: true });
-      for (const x of [420, 756]) {
+      parts.forEach(([name, what], index) => {
+        const x = 44 + index * 222;
+        pen.text(x, 262, name, { weight: 600, color: 'ground' });
+        pen.text(x, 284, what, { size: 13, color: 'line' });
+      });
+      for (const x of [252, 708]) {
         pen.arrow([
-          [x, 118],
-          [x, 154],
-        ]);
-        pen.arrow([
-          [x, 232],
-          [x, 268],
+          [x, 310],
+          [x, 352],
         ]);
       }
+      pen.box([24, 354], [448, 74], 'XOXNO Lending', ['its own contracts, as they are']);
+      pen.box([488, 354], [448, 74], 'Blend v2.1', ['its own contracts, as they are']);
     },
   },
   rescue: {

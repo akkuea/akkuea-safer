@@ -19,7 +19,7 @@ import {
 import { positionTokens } from '@akkuea/safer-xoxno';
 import { createApp } from '../../web/src/server/app.ts';
 import { readConfig } from '../../web/src/server/config.ts';
-import { createReader } from '../../web/src/server/reader.ts';
+import { createReader } from '@akkuea/safer';
 import { parse } from '../../web/src/shared/json.ts';
 import type { Lookup } from '../../web/src/shared/loans.ts';
 import { choose } from './choose.ts';

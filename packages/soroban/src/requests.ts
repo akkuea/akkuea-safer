@@ -1,4 +1,4 @@
-import { setTimeout as sleep } from 'node:timers/promises';
+import { sleep } from './sleep.ts';
 
 /** The server answered with an error of its own, not with one from a contract. */
 export class RpcError extends Error {

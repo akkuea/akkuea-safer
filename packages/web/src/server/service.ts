@@ -4,7 +4,7 @@ import { createApp, type Asset } from './app.ts';
 import type { Config } from './config.ts';
 import { createChecker, createRehearser } from './check.ts';
 import { createDesk } from './desk.ts';
-import { createReader } from './reader.ts';
+import { createReader } from '@akkuea/safer';
 
 /** The app on a real network, for whoever runs it: this computer or a host. */
 export function createService(

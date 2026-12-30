@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
+    "@akkuea/safer": "workspace:*",
     "@akkuea/safer-actions": "workspace:*",
     "@akkuea/safer-blend": "workspace:*",
     "@akkuea/safer-core": "workspace:*",

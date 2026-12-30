@@ -1,0 +1,21 @@
+{
+  "name": "safer-example-bot",
+  "private": true,
+  "description": "Two small programs of somebody who installed @akkuea/safer.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "alert": "node alert.ts",
+    "rescue": "node rescue.ts",
+    "types": "tsc"
+  },
+  "dependencies": {
+    "@akkuea/safer": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~6.0.3"
+  }
+}

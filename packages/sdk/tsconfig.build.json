@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true,
+    "target": "ES2023",
+    "rootDir": "..",
+    "outDir": "build",
+    "types": ["bun"]
+  },
+  "include": [
+    "../actions/src",
+    "../blend/src",
+    "../cli/src",
+    "../core/src",
+    "../soroban/src",
+    "../xoxno/src",
+    "src"
+  ],
+  "exclude": ["../soroban/src/testing.ts"]
+}

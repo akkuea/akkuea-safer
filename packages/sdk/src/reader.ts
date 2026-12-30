@@ -30,8 +30,7 @@ import {
   type XoxnoReading,
 } from '@akkuea/safer-xoxno';
 import type { LiquidationCurve } from '@akkuea/safer-xoxno/liquidation';
-import type { Loan, Lookup, Source } from '../shared/loans.ts';
-import type { Query } from '../shared/query.ts';
+import type { Loan, Lookup, Query, Source } from './loans.ts';
 
 export type Reader = (query: Query) => Promise<Lookup>;
 

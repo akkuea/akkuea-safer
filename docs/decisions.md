@@ -194,3 +194,23 @@ again, up to four times. A transaction that fails uses up nothing, so the signat
 else sent it first, the network says so.
 
 It costs a higher fee, which whoever sends the net pays.
+
+## 16. One package for others, and no server of ours
+
+Wallets and lending pages already have the people who owe. So what they need is something to build in, and we
+looked at four shapes for it:
+
+| Shape                      | What it asks of them                      | Why, or why not                                                                         |
+| -------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| **One package for npm**    | To install it                             | Chosen. It is how they already use Blend and Stellar, and it asks the network by itself |
+| A server that answers them | To trust it, and to depend on it being up | It would see who looks up whom, and stop when we stop                                   |
+| A piece of page to embed   | To load our code from our site            | Their page would then hold code that we can change, next to a wallet                    |
+| Our packages, one by one   | To choose among six                       | They are how we keep the parts apart, and nobody else has to know that                  |
+
+- **Any wallet signs.** It takes the interface of SEP-43 and no wallet by name.
+- **Only text and numbers go in and out.** No object of Stellar's library does, so theirs can be another version.
+- **The safety net has [a written format](net-format.md).** Whoever watches can use another language.
+- **Our web app reads loans with the same package**, so what others get is what we use.
+- **It is tried from outside.** `bun run try` installs the packed file with npm in a new folder and uses it there.
+
+It costs us a promise: once it is on npm, what it exports cannot change without a new version.

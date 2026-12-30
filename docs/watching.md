@@ -22,6 +22,9 @@ bun safer watch safer-net-1.1_10.AAAA…              # until it is sent or expi
 bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to repeat
 ```
 
+Somebody who installed [the package](../packages/sdk/README.md) has the same command, with Node.js and without this
+repository: `npx safer watch`.
+
 ## A schedule on GitHub
 
 This workflow belongs in a repository **of yours**, private, with the text of the safety net in a secret

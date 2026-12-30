@@ -6,7 +6,7 @@ import { ContractError, encode, type Transport } from '@akkuea/safer-soroban';
 import { Keypair } from '@stellar/stellar-sdk';
 import { fakeTestnet } from '../../actions/test/fake.ts';
 import { network } from '../../actions/test/network.ts';
-import type { Reader } from '../src/server/reader.ts';
+import type { Reader } from '@akkuea/safer';
 import { InvalidAsk } from '../src/server/asks.ts';
 import { createDesk, RefusedAsk, type Desk } from '../src/server/desk.ts';
 import { createApp } from '../src/server/app.ts';

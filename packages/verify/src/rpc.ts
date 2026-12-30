@@ -22,7 +22,7 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, positionTokens } from '@akkuea/safer-xoxno';
 import { Account, Contract, TransactionBuilder, type xdr } from '@stellar/stellar-sdk';
-import { createReader } from '../../web/src/server/reader.ts';
+import { createReader } from '@akkuea/safer';
 
 interface Subject {
   readonly name: string;

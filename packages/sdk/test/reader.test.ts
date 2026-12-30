@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { formatWad, healthFactor } from '@akkuea/safer-core';
-import { createReader } from '../src/server/reader.ts';
-import type { ValuedLoan } from '../src/shared/loans.ts';
-import { altered, NOBODY, noPrice, recordedNetwork, refused } from './network.ts';
+import { createReader } from '../src/reader.ts';
+import type { ValuedLoan } from '../src/loans.ts';
+import { altered, NOBODY, noPrice, recordedNetwork, refused } from '../../web/test/network.ts';
 
 const everything = { kind: 'address', address: NOBODY } as const;
 

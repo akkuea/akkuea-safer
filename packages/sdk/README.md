@@ -1,0 +1,109 @@
+# @akkuea/safer
+
+How far a loan on Stellar is from liquidation, and a repayment that its owner signs before it falls. For
+wallets, lending pages and bots, on [XOXNO Lending](https://github.com/XOXNO/rs-lending-xlm) and
+[Blend v2.1](https://docs.blend.capital).
+
+It is not on npm yet. Until it is, `bun run pack` in [the repository](https://github.com/akkuea/akkuea-safer)
+writes the file that npm would serve, and this installs it:
+
+```bash
+npm install ./akkuea-safer-0.1.0.tgz
+```
+
+## Say how close a loan is
+
+It reads mainnet from the contracts, through public servers that need no account. There is no key, and no server
+of ours in between.
+
+```ts
+import { createSafer, parseWad, repaymentFor, riskOf } from '@akkuea/safer';
+
+const safer = createSafer();
+const { loans } = await safer.loansOf(address); // on both protocols
+
+for (const loan of loans) {
+  if (loan.status !== 'valued') continue; // its protocol has no price for something now
+  const { health, moves } = riskOf(loan);
+  const [first] = moves; // the shortest way to a liquidation: XLM falls 3.2%, say
+  const fix = repaymentFor(loan, parseWad('1.5')); // 484 USDC, say
+}
+```
+
+`safer.follow(address)` looks again every minute, for alerts. When a look fails it says so and goes on.
+
+## Let people sign a safety net
+
+A repayment that a borrower signs today and anybody can send later. All that whoever has it can do is pay that
+debt, once, from the borrower's wallet. **Testnet only**, until a second person has reviewed what signs.
+
+```ts
+import { createNets, parseWad, shareOf } from '@akkuea/safer';
+
+const nets = createNets();
+const net = await nets.sign(wallet, {
+  loan, // from createSafer({ network: 'testnet' })
+  market: debt.market, // from loan.position.debt
+  amount: shareOf(debt.amount, 25),
+  limit: parseWad('1.20'),
+});
+```
+
+`wallet` is an address and the `signAuthEntry` of
+[SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md), the interface that wallets on
+Stellar share. The keys stay there. `net` is one line of text. Store it, send it to somebody, or watch it yourself:
+
+```ts
+for await (const look of nets.watch(net)) {
+  if (look.state === 'sent') console.log(look.health, look.after, look.hash);
+}
+```
+
+Whoever watches needs no code and no key either. The package brings a command:
+
+```bash
+npx safer watch safer-net-1.1_2000.AAAA…
+```
+
+- **`nets.read(net)`** says what a net does, from what was signed and not from what somebody says about it. It
+  refuses anything else than one repayment to a contract that it knows. Use it on a net that comes from somebody
+  else.
+- **`nets.cancel(wallet, net)`** makes every copy worthless.
+- **[The format](https://github.com/akkuea/akkuea-safer/blob/main/docs/net-format.md)** is written down, for a
+  watcher in another language.
+
+## Try it with test money
+
+```ts
+import { createPractice, practiceWallet } from '@akkuea/safer/practice';
+
+const wallet = practiceWallet();
+const practice = createPractice();
+const loan = await practice.open(wallet, 'blend'); // or 'xoxno'
+await practice.fall(wallet, loan); // takes collateral out, because nobody can move a price
+await practice.giveBack(wallet, loan);
+```
+
+## Only the math
+
+`@akkuea/safer/math` is the exact arithmetic of a position, with no network and no other package. It is quick enough
+to move a price or try a repayment on every frame of a slider.
+
+```ts
+import { healthFactor, withPrices, withRepayment } from '@akkuea/safer/math';
+```
+
+## What to know
+
+- **Amounts, prices and ratios are `bigint` with 18 decimals.** `parseWad('1.5')` makes one, and
+  `formatWad(health, 4)` writes it.
+- **Every value of a loan is from one ledger**, and `loan.ledger` says which.
+- **Public servers take a few requests a second.** With many users, pass your own in `servers`. When a browser asks
+  by itself, whoever runs the server sees the address together with the IP address of that person.
+- **It runs in browsers and in Node.js 22.12 or later**, as ES modules. Its only dependency is
+  `@stellar/stellar-sdk`, and no object of that package goes in or out, so yours can be another version.
+- **No promises.** The limit is a wish of the borrower that whoever watches keeps, and nobody can promise to stop a
+  liquidation. [All the risks](https://github.com/akkuea/akkuea-safer/blob/main/docs/risks.md).
+
+Two programs that use it are in [examples](https://github.com/akkuea/akkuea-safer/tree/main/examples).
+Apache 2.0.

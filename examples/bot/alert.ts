@@ -1,0 +1,29 @@
+/**
+ * Tells somebody when one of their loans on mainnet gets close. It only reads.
+ *
+ *   node alert.ts <address or XOXNO account number> [percent]
+ */
+import { createSafer, formatWad, parseWad, repaymentFor, riskOf } from '@akkuea/safer';
+
+const [who = '', percent = '10'] = process.argv.slice(2);
+const near = parseWad(percent) / 100n;
+
+const safer = createSafer();
+const loans = /^\d+$/.test(who)
+  ? [await safer.xoxnoLoan(BigInt(who))]
+  : (await safer.loansOf(who)).loans;
+
+for (const loan of loans) {
+  if (loan?.status !== 'valued') continue;
+  const { health, moves } = riskOf(loan);
+  const [first] = moves;
+  if (health === null || !first) continue;
+  const share = formatWad(first.distance * 100n, 1);
+  console.log(`${loan.id}: health ${formatWad(health, 4)}, ${first.name} can move ${share}%`);
+
+  if (first.distance < near) {
+    const fix = repaymentFor(loan, parseWad('1.5'));
+    // Send it wherever people read it: a push message, a chat, an email.
+    if (fix) console.log(`  Repay ${formatWad(fix.amount, 2)} ${fix.name} to bring health to 1.50`);
+  }
+}

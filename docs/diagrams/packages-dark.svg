@@ -1,42 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 372" role="img" aria-label="The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend and the package that signs on testnet. Those use the exact math and the reader of contracts.">
-<title>The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend and the package that signs on testnet. Those use the exact math and the reader of contracts.</title>
-<rect x="0.75" y="0.75" width="958.5" height="370.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
-<rect x="24" y="28" width="912" height="88" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
-<text x="44" y="77" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">What people use</text>
-<rect x="24" y="142" width="912" height="88" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
-<text x="44" y="191" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">What knows each protocol</text>
-<rect x="24" y="256" width="912" height="88" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
-<text x="44" y="305" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">What both share</text>
-<rect x="264" y="42" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="280" y="67.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">web</text>
-<text x="280" y="87.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">pages and their server</text>
-<rect x="488" y="42" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="504" y="67.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">cli</text>
-<text x="504" y="87.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">one command</text>
-<rect x="712" y="42" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="728" y="67.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">verify</text>
-<text x="728" y="87.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">against the contracts</text>
-<rect x="264" y="156" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="280" y="181.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">xoxno</text>
-<text x="280" y="201.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">accounts, liquidations</text>
-<rect x="488" y="156" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="504" y="181.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">blend</text>
-<text x="504" y="201.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">positions, auctions</text>
-<rect x="712" y="156" width="200" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
-<text x="728" y="181.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">actions</text>
-<text x="728" y="201.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">safety nets, on testnet</text>
-<rect x="264" y="270" width="312" height="60" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
-<text x="280" y="295.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">core</text>
-<text x="280" y="315.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">exact risk math, no network</text>
-<rect x="600" y="270" width="312" height="60" rx="8" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
-<text x="616" y="295.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">soroban</text>
-<text x="616" y="315.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">reads contracts at one ledger</text>
-<path d="M420 118L420 154" fill="none" stroke="#fafafa" stroke-width="1.5"/>
-<path d="M423.9 145.9L420 154L416.1 145.9z" fill="#fafafa"/>
-<path d="M420 232L420 268" fill="none" stroke="#fafafa" stroke-width="1.5"/>
-<path d="M423.9 259.9L420 268L416.1 259.9z" fill="#fafafa"/>
-<path d="M756 118L756 154" fill="none" stroke="#fafafa" stroke-width="1.5"/>
-<path d="M759.9 145.9L756 154L752.1 145.9z" fill="#fafafa"/>
-<path d="M756 232L756 268" fill="none" stroke="#fafafa" stroke-width="1.5"/>
-<path d="M759.9 259.9L756 268L752.1 259.9z" fill="#fafafa"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 452" role="img" aria-label="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change.">
+<title>One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change.</title>
+<rect x="0.75" y="0.75" width="958.5" height="450.5" rx="12" fill="#000000" stroke="#333333" stroke-width="1.5"/>
+<rect x="24" y="24" width="544" height="118" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Yours</text>
+<rect x="44" y="64" width="160" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="60" y="89.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">A wallet</text>
+<text x="60" y="109.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">says it, and signs</text>
+<rect x="216" y="64" width="160" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="232" y="89.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">A lending page</text>
+<text x="232" y="109.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">offers a safety net</text>
+<rect x="388" y="64" width="160" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="404" y="89.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">A bot</text>
+<text x="404" y="109.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">warns, and sends</text>
+<rect x="584" y="24" width="352" height="118" rx="12" fill="#0c0c0c" stroke="#333333" stroke-width="1.5"/>
+<text x="600" y="52" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#a3a3a3" text-anchor="start">Ours</text>
+<rect x="600" y="64" width="160" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="616" y="89.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">The web app</text>
+<text x="616" y="109.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">in two languages</text>
+<rect x="772" y="64" width="148" height="60" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="788" y="89.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">A command</text>
+<text x="788" y="109.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">watches a net</text>
+<path d="M296 142L296 184" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M299.9 175.9L296 184L292.1 175.9z" fill="#fafafa"/>
+<path d="M760 142L760 184" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M763.9 175.9L760 184L756.1 175.9z" fill="#fafafa"/>
+<rect x="24" y="186" width="912" height="124" rx="12" fill="#fafafa" stroke="#fafafa" stroke-width="1.5"/>
+<text x="44" y="218" font-family="ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#000000" text-anchor="start">@akkuea/safer</text>
+<text x="916" y="218" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="end">Holds no key, no money and no list of people</text>
+<text x="44" y="262" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Reads loans</text>
+<text x="44" y="284" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">every value at one ledger</text>
+<text x="266" y="262" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Does the math</text>
+<text x="266" y="284" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">as the contract does it</text>
+<text x="488" y="262" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Makes safety nets</text>
+<text x="488" y="284" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">signed by any wallet</text>
+<text x="710" y="262" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#000000" text-anchor="start">Sends them</text>
+<text x="710" y="284" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#333333" text-anchor="start">when health falls</text>
+<path d="M252 310L252 352" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M255.9 343.9L252 352L248.1 343.9z" fill="#fafafa"/>
+<path d="M708 310L708 352" fill="none" stroke="#fafafa" stroke-width="1.5"/>
+<path d="M711.9 343.9L708 352L704.1 343.9z" fill="#fafafa"/>
+<rect x="24" y="354" width="448" height="74" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="40" y="386.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">XOXNO Lending</text>
+<text x="40" y="406.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">its own contracts, as they are</text>
+<rect x="488" y="354" width="448" height="74" rx="8" fill="#000000" stroke="#7a7a7a" stroke-width="1.5"/>
+<text x="504" y="386.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="600" fill="#fafafa" text-anchor="start">Blend v2.1</text>
+<text x="504" y="406.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#a3a3a3" text-anchor="start">its own contracts, as they are</text>
 </svg>

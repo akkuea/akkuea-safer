@@ -1,7 +1,6 @@
-/** What people can look up. */
-export type Query =
-  | { readonly kind: 'account'; readonly account: string }
-  | { readonly kind: 'address'; readonly address: string };
+import type { Query } from '@akkuea/safer';
+
+export type { Query };
 
 /**
  * Reads what somebody typed: a Stellar address, or the number of a XOXNO account. Only the shape of

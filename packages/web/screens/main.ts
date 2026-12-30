@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { createApp } from '../src/server/app.ts';
 import { buildAssets } from '../src/server/assets.ts';
 import { createChecker } from '../src/server/check.ts';
-import { createReader, type Reader } from '../src/server/reader.ts';
+import { createReader, type Reader } from '@akkuea/safer';
 import { NOBODY, recordedNetwork } from '../test/network.ts';
 import { nets, practiceNetwork } from '../test/practice.ts';
 import { hardCases, only } from '../test/sandbox.ts';

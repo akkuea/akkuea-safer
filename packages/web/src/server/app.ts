@@ -4,7 +4,7 @@ import type { ActFailure } from '../shared/testnet.ts';
 import { InvalidAsk, isAddress } from './asks.ts';
 import type { Checker, Rehearser } from './check.ts';
 import { RefusedAsk, type Desk } from './desk.ts';
-import type { Reader } from './reader.ts';
+import type { Reader } from '@akkuea/safer';
 
 export interface Asset {
   readonly body: Blob;

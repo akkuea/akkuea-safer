@@ -3,7 +3,7 @@
 **See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
 
 [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
-[How to run](#how-to-run) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
+[How to run](#how-to-run) · [Build on it](#build-on-it) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
 [What is finished](#what-is-finished)
 
 If you borrow against your XLM and its price falls too far, anyone can sell part of it to pay your debt, and
@@ -17,6 +17,9 @@ Safer does two things about it, for loans on [XOXNO Lending](https://github.com/
 - **It lets you sign a safety net**, on testnet for now. That is one repayment, signed in advance. If your
   health falls below your limit, anyone who has it can send it, and all they can do with it is pay your debt. On
   Blend it still works after somebody has opened your liquidation, and calls it off.
+
+**And others can build it in.** Both things are [one package](#build-on-it) that a wallet, a lending page or a bot can
+install. This web app is the first to use it.
 
 You keep the loan, the money and the keys. **Safer has no smart contract of its own**, so there is nothing new
 to trust with your funds.
@@ -172,8 +175,8 @@ take the money. For 10 of the loans, what is already there would lift health by 
 could, and not who needs it: most of those 10 are far from liquidation. The other 27 would have to set money aside
 first. [How we counted](docs/verification.md#who-could-use-a-safety-net-today).
 
-It is also for wallets and teams that want to show this to their users: every part is
-[a package](#build-on-it). The web app is in English and Spanish.
+It is also for wallets and lending pages that want to give this to the users that they already have, with
+[one package](#build-on-it). The web app is in English and Spanish.
 
 ## How to run
 
@@ -278,6 +281,7 @@ Everything here was made for this project after 14 December 2026. The first comm
 | Paying, and signing, sending and cancelling a net      | Works on testnet, on both protocols                                              |
 | Calling off a liquidation that has begun               | Works on testnet, on Blend. XOXNO liquidates at once                             |
 | Rehearsing a payment of a real loan                    | Works on mainnet, as a simulation                                                |
+| The package for others, `@akkuea/safer`                | Works from its file, in Node.js and in a browser. Not on npm yet                 |
 | Watching while you are away                            | Works for safety nets, with a command or [a schedule of yours](docs/watching.md) |
 | What a liquidation would cost                          | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet     |
 | Four public servers, each behind the other             | Works, [measured](docs/rpc.md) on 29 December 2026                               |
@@ -287,23 +291,59 @@ Everything here was made for this project after 14 December 2026. The first comm
 
 ## Build on it
 
+Everything above is one package, `@akkuea/safer`, and our web app is only the first page that uses it. A wallet, a
+lending page or a bot can do the same with a few lines, without our server, our design or a key of ours.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/packages-dark.svg">
-  <img alt="The packages in three levels. The web app, the command and the comparison use the adapters for XOXNO and Blend and the package that signs on testnet. Those use the exact math and the reader of contracts." src="docs/diagrams/packages-light.svg">
+  <img alt="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change." src="docs/diagrams/packages-light.svg">
 </picture>
 
-Each package works alone. They are not on npm yet, so this runs inside a copy of the repository:
+**Say how close a loan is**, on mainnet:
 
 ```ts
-import { healthFactor } from '@akkuea/safer-core';
-import { connect, networks, snapshot } from '@akkuea/safer-soroban';
-import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
+import { createSafer, parseWad, repaymentFor, riskOf } from '@akkuea/safer';
 
-const { value } = await snapshot(connect(networks.mainnet), (view) =>
-  readXoxnoAccount(view, { controller: controllers.mainnet, account: 1n }),
-);
-healthFactor(value.position); // the same 18 decimals as the contract
+const { loans } = await createSafer().loansOf(address); // on XOXNO and Blend
+
+for (const loan of loans) {
+  if (loan.status !== 'valued') continue;
+  const { health, moves } = riskOf(loan); // XLM falls 3.2%, say
+  const fix = repaymentFor(loan, parseWad('1.5')); // 484 USDC, say
+}
 ```
+
+**Let people sign a safety net**, on testnet, with whatever wallet they have:
+
+```ts
+import { createNets, parseWad, shareOf } from '@akkuea/safer';
+
+const nets = createNets();
+const net = await nets.sign(wallet, {
+  loan,
+  market: debt.market,
+  amount: shareOf(debt.amount, 25),
+  limit: parseWad('1.20'),
+});
+for await (const look of nets.watch(net)) console.log(look.state);
+```
+
+`wallet` is an address and the `signAuthEntry` that wallets on Stellar share,
+[SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md). A safety net is a line of text
+with [a written format](docs/net-format.md), so whoever watches does not need our code either.
+
+**It is not on npm yet**, so do not take our word that it installs. This packs the file that npm would serve,
+installs it with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
+to rescue one on each protocol on testnet:
+
+```bash
+bun run try
+```
+
+You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.md) and
+[two programs that use it](examples/README.md) have the rest.
+
+It is made of these, and of no other library than Stellar's own:
 
 | Package                               | What it does                                                   |
 | ------------------------------------- | -------------------------------------------------------------- |
@@ -311,6 +351,7 @@ healthFactor(value.position); // the same 18 decimals as the contract
 | [soroban](packages/soroban/README.md) | Reads contracts so that every value comes from one ledger.     |
 | [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
 | [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
+| [sdk](packages/sdk/README.md)         | `@akkuea/safer`, the package that people install.              |
 | [actions](packages/actions/README.md) | Pays, and signs, sends and cancels safety nets. Testnet only.  |
 | [cli](packages/cli/README.md)         | The command above.                                             |
 | [web](packages/web/README.md)         | The web app, and the small server behind it.                   |
@@ -324,6 +365,7 @@ the same command on every commit to `main`.
 - [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Verification](docs/verification.md): how we compared, and what is not covered
 - [Risks](docs/risks.md): what can go wrong for a user
+- [The text of a safety net](docs/net-format.md): for a wallet or a watcher in another language
 - [Watching](docs/watching.md): three ways to have somebody look after a safety net
 - [Servers](docs/rpc.md): which ones we ask, how much they take, and what happens when one fails
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)

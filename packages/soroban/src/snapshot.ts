@@ -1,6 +1,6 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import type { Decoder } from './decode.ts';
 import { ContractError, type ContractCall, type LedgerInfo, type Transport } from './transport.ts';
+import { sleep } from './sleep.ts';
 
 /** Reads one contract value as of the snapshot's ledger. */
 export type View = <T>(call: ContractCall, decode: Decoder<T>) => Promise<T>;

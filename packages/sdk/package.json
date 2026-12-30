@@ -1,0 +1,21 @@
+{
+  "name": "@akkuea/safer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "How far a loan on Stellar is from liquidation, and a repayment that its owner signs before it falls.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./math": "./src/math.ts",
+    "./practice": "./src/practice.ts"
+  },
+  "dependencies": {
+    "@akkuea/safer-actions": "workspace:*",
+    "@akkuea/safer-blend": "workspace:*",
+    "@akkuea/safer-core": "workspace:*",
+    "@akkuea/safer-soroban": "workspace:*",
+    "@akkuea/safer-xoxno": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}

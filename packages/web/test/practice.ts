@@ -1,5 +1,5 @@
 import type { Desk } from '../src/server/desk.ts';
-import type { Reader } from '../src/server/reader.ts';
+import type { Reader } from '@akkuea/safer';
 import { exampleLookup } from '../src/client/example.ts';
 import type { Ask, NetLook } from '../src/shared/testnet.ts';
 

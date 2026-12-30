@@ -1,5 +1,5 @@
-import { setTimeout as sleep } from 'node:timers/promises';
 import { ContractError, type LedgerInfo, type Transport } from './transport.ts';
+import { sleep } from './sleep.ts';
 
 /** A server that answers, but stopped following the network. */
 export class StaleServerError extends Error {
