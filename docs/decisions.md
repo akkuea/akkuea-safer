@@ -213,7 +213,7 @@ looked at four shapes for it:
 - **Our web app reads loans with the same package**, so what others get is what we use.
 - **It is tried from outside.** `bun run try` installs the packed file with npm in a new folder and uses it there.
 
-It costs us a promise: once it is on npm, what it exports cannot change without a new version.
+It costs us a promise: now that it is on npm, what it exports cannot change without a new version.
 
 ## 17. More than one amount, with one number
 

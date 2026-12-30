@@ -269,7 +269,7 @@ of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
 | Paying a smaller amount when the wallet holds less     | Works on testnet, on both protocols                                              |
 | Calling off a liquidation that has begun               | Works on testnet, on Blend. XOXNO liquidates at once                             |
 | Rehearsing a payment of a real loan                    | Works on mainnet, as a simulation                                                |
-| The package for others, `@akkuea/safer`                | Works from its file, in Node.js and in a browser. Not on npm yet                 |
+| The package for others, `@akkuea/safer`                | On npm. Works in Node.js and in a browser                                        |
 | Watching while you are away                            | Works for safety nets, with a command or [a schedule of yours](docs/watching.md) |
 | What a liquidation would cost                          | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet     |
 | Four public servers, each behind the other             | Works, [measured](docs/rpc.md) on 29 December 2026                               |
@@ -286,6 +286,10 @@ lending page or a bot can do the same with a few lines, without our server, our 
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/packages-dark.svg">
   <img alt="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change." src="docs/diagrams/packages-light.svg">
 </picture>
+
+```bash
+npm install @akkuea/safer
+```
 
 This reads the loans of somebody, and lets them sign a safety net with whatever wallet they have:
 
@@ -308,7 +312,7 @@ for await (const look of nets.watch(net)) console.log(look.state);
 [SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md). A safety net is a line of text
 with [a written format](docs/net-format.md), so whoever watches does not need our code either.
 
-**It is not on npm yet**, so do not take our word that it installs. This packs the file that npm would serve,
+**Do not take our word that it installs.** This packs the file that npm serves,
 installs it with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
 to rescue one on each protocol on testnet:
 
