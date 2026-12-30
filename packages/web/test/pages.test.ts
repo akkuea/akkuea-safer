@@ -470,6 +470,9 @@ describe('on testnet', () => {
     expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14, half: false });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
+    const lower = act(higher, 'net-limit', String(1_050000000000000000n));
+    expect(words(lower)).toContain('This one is close');
+    expect(words(higher)).not.toContain('This one is close');
     const varial = { ...higher, wallet: { ...wallet, kind: 'varial' } } as const;
     expect(words(varial)).toContain('ask you to sign 2 times');
     expect(words({ ...varial, language: 'es' })).toContain('te pedirá firmar 2 veces');

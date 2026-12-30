@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { $ } from 'bun';
 import { pack } from './pack.ts';
+import { snippetsOf } from './snippets.ts';
 import { tryPage } from './try-page.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -23,10 +24,16 @@ const place = await mkdtemp(join(tmpdir(), 'safer-'));
 try {
   await cp(`${root}/examples`, place, { recursive: true });
   const bot = join(place, 'bot');
-  await $`npm install --no-audit --no-fund --loglevel error ${file}`.cwd(bot);
+  await $`npm install --no-audit --no-fund --loglevel error ${file}`.cwd(bot); // The code in the guides too, because that is what people copy.
+  for (const guide of ['README.md', 'packages/sdk/README.md']) {
+    const snippets = snippetsOf(await Bun.file(`${root}/${guide}`).text());
+    for (const [index, code] of snippets.entries()) {
+      await Bun.write(join(bot, `${guide.replaceAll(/\W/g, '-')}-${index}.ts`), code);
+    }
+  }
   await $`npx tsc`.cwd(bot);
   await $`npx safer --help`.cwd(bot).quiet();
-  console.log('PASS  It installs from its file, and its types hold');
+  console.log('PASS  It installs from its file, and the types hold in the examples and the guides');
 
   if (!asked.has('--offline')) {
     // Accounts on XOXNO, until one owes something. What it says of somebody's loan stays out of the log.

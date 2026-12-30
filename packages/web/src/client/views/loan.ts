@@ -450,6 +450,7 @@ function netPanel(
                   on: limit === wish.limit,
                 })),
               )}
+              ${wish.limit < NOT_CLOSE && html`<p class="small soft">${t.tooClose}</p>`}
             </div>
             <div class="goal">
               <span>${t.lasts}</span>
@@ -517,6 +518,8 @@ function netPanel(
 /** When a safety net can act, and for how many days. */
 const LIMITS = ['1.05', '1.10', '1.20', '1.50'].map(parseWad);
 const LASTS = [7, 14, 28];
+/** Below this, a year of real prices went too fast for some loans: `docs/backtest.md`. */
+const NOT_CLOSE = parseWad('1.10');
 
 const thousandths = (part: bigint, whole: bigint) =>
   whole === 0n ? 0 : Number((part * 1000n + whole / 2n) / whole);

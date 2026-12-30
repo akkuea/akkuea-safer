@@ -128,6 +128,17 @@ answer about a loan that can be liquidated now, and we found none on either netw
 - **Prices that the contract refuses.** None came up. Safer then gives no health factor, as the
   contract does, and only the unit tests cover it.
 
+## The contracts that it uses
+
+These belong to XOXNO and Blend, not to us. Safer reads all four, and pays only into the ones on testnet.
+
+| Contract               | Network | Address                                                                                                                                                                 |
+| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| XOXNO, controller      | mainnet | [`CAUCMIN5KSXEVZ7NMXR3LZATGD5EFIEUI5XWTFLYRO2R5OTXI22WE5JX`](https://stellar.expert/explorer/public/contract/CAUCMIN5KSXEVZ7NMXR3LZATGD5EFIEUI5XWTFLYRO2R5OTXI22WE5JX)  |
+| Blend, Fixed v2.1 pool | mainnet | [`CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO`](https://stellar.expert/explorer/public/contract/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO)  |
+| XOXNO, controller      | testnet | [`CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3`](https://stellar.expert/explorer/testnet/contract/CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3) |
+| Blend, v2.1 pool       | testnet | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
+
 ## How old the prices are
 
 XOXNO averages two sources on mainnet. It reports the time of the older one, and so does Safer.

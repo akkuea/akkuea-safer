@@ -43,7 +43,8 @@ import { createNets, parseWad, shareOf } from '@akkuea/safer';
 const nets = createNets();
 const net = await nets.sign(wallet, {
   loan, // from createSafer({ network: 'testnet' })
-  market: debt.market, // from loan.position.debt  amount: shareOf(debt.amount, 25),
+  market: debt.market, // from loan.position.debt
+  amount: shareOf(debt.amount, 25),
   orElse: [shareOf(debt.amount, 10)], // if the wallet holds less by then
   limit: parseWad('1.20'),
 });
@@ -63,7 +64,7 @@ for await (const look of nets.watch(net)) {
 Whoever watches needs no code and no key either. The package brings a command:
 
 ```bash
-npx safer watch safer-net-1.1_2000.AAAA…
+npx @akkuea/safer watch safer-net-1.1_2000.AAAA…
 ```
 
 - **`nets.read(net)`** says what a net does, from what was signed and not from what somebody says about it. It

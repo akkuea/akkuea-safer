@@ -102,16 +102,16 @@ week and pay the fee.
   <img alt="How a safety net works. The borrower signs one repayment and keeps the loan, the money and the keys. Anyone can hold the signature and look at the loan. When health falls below the limit, they send it. Stellar checks it, and XOXNO or Blend takes the payment from the wallet of the borrower. Stellar refuses another amount, another loan, a second use, a late one and a cancelled one." src="docs/diagrams/net-light.svg">
 </picture>
 
-|                                   | A safety net                                                             |
-| --------------------------------- | ------------------------------------------------------------------------ |
-| Where your loan is                | Where you opened it, in your name                                        |
-| Who can move your money           | Only you, and this one payment to your own debt                          |
-| What a dishonest watcher can do   | Pay your debt sooner than you wanted                                     |
-| If you owe less by then           | It pays what is left, and the rest stays with you                        |
-| If a liquidation has begun        | On Blend, it repays and calls it off. On XOXNO there is no time for that |
-| If your wallet holds less by then | It pays a smaller amount, if you signed one too                          |
-| If you change your mind           | You cancel it, and every copy is worthless                               |
-| Who watches                       | Its page, a command, or [a schedule of your own](docs/watching.md)       |
+|                                   | A safety net                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Where your loan is                | Where you opened it, in your name                                                                                      |
+| Who can move your money           | Only you, and this one payment to your own debt                                                                        |
+| What a dishonest watcher can do   | Pay your debt sooner than you wanted, or only the smallest amount that you signed, which leaves the loan without a net |
+| If you owe less by then           | It pays what is left, and the rest stays with you                                                                      |
+| If a liquidation has begun        | On Blend, it repays and calls it off. On XOXNO there is no time for that                                               |
+| If your wallet holds less by then | It pays a smaller amount, if you signed one too                                                                        |
+| If you change your mind           | You cancel it, and every copy is worthless                                                                             |
+| Who watches                       | Its page, a command, or [a schedule of your own](docs/watching.md)                                                     |
 
 Do not take our word for it: on the page of a safety net, press **Try to steal**. It puts the signature on a payment
 to another wallet, on a withdrawal of the collateral and on twice the amount, and shows how Stellar refuses each one.
@@ -138,9 +138,24 @@ Signing ahead is not our idea: others in this ecosystem use it so that lenders c
 nowhere else, in the public projects that we read on 29 and 30 December 2026, is a borrower's own repayment, signed ahead
 for the protocol's contract, with no contract added.
 
-**Would it have helped?** We made up a loan a day through 2026, 333 in all, with a health of 1.30, and followed each one for 28 days with the real prices of XLM on Stellar. Without a safety net, 82 of the 333 could have been liquidated. With one that repays a quarter of the debt below 1.10, none. And in 184 of them the money never had to leave the wallet. From a health of 1.20 it saves 126 of 134. These are made-up loans in one bad year, with somebody always watching. [All the cases, and what they do not prove](docs/backtest.md), or `bun run backtest`.
+### Would it have helped?
 
-**What it does not do.** Stellar checks the payment and not your health, so your limit is a promise of whoever
+We made up a loan a day through 2026, 333 in all, and followed each one for 28 days with the real prices of XLM on
+Stellar. The safety net repays a quarter of the debt when health falls below 1.10. Of the 333:
+
+| Health at the start | Could be liquidated | With a safety net | Never needed the money |
+| ------------------- | ------------------- | ----------------- | ---------------------- |
+| 1.20                | 134                 | 8                 | 101                    |
+| 1.30                | 82                  | 0                 | 184                    |
+| 1.50                | 21                  | 0                 | 274                    |
+
+Looking every 6 hours was nearly as good as looking all the time. Repaying on the first day would have been just as
+safe, or safer: what a safety net saves you is parting with the money before it is needed. These are made-up loans in
+one bad year. [All the cases, and what they do not prove](docs/backtest.md), or `bun run backtest`.
+
+### What it does not do
+
+Stellar checks the payment and not your health, so your limit is a promise of whoever
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
 it. [All the risks](docs/risks.md).
 
@@ -166,18 +181,11 @@ contract on mainnet whether it would take the repayment today. That is a simulat
 
 ![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg)
 
-**Who it is for.** On 29 December 2026 we read 37 loans with a debt on mainnet: every one on XOXNO, and on Blend
-those of the 12 borrowers who had used the pool in the last week. Those 12 owe 99.6% of its debt, because one of
-them owes nearly all of it, and that one can pay people to watch. **By number they are a minority.** Blend keeps no
-list, and most small borrowers there had not moved for a week. The small ones are who this is for: half of the 12
-owe less than $756, and half of those on XOXNO less than $29. Paying for a service makes little sense at that size,
-and a ratio such as "health 1.03" does not tell them whether that is a quiet week or ten bad minutes away.
+**Who it is for.** People with small loans, for whom paying a service makes little sense. On 29 December 2026 we read
+37 loans with a debt on mainnet: half of the ones on Blend owed less than $756, and half of the ones on XOXNO less than
+$29. In 10 of the 37 wallets there was already enough to lift health by a tenth or more with a safety net, and the
+contracts would have taken it. One loan owes nearly all the debt, and that one can pay people to watch.
 [The numbers](docs/verification.md#what-people-owe).
-
-**Who could use a safety net today.** We looked in the 37 wallets too, and asked the contracts whether they would
-take the money. For 10 of the loans, what is already there would lift health by a tenth or more. That says who
-could, and not who needs it: most of those 10 are far from liquidation. The other 27 would have to set money aside
-first. [How we counted](docs/verification.md#who-could-use-a-safety-net-today).
 
 It is also for wallets and lending pages that want to give this to the users that they already have, with
 [one package](#build-on-it). The web app is in English and Spanish.
@@ -204,18 +212,7 @@ Then, in three steps:
 There is a command too. `bun safer xoxno 3 --network mainnet` says the same about a loan,
 `bun safer blend <address>` does it for Blend, and `bun safer watch <safety net>` watches one.
 
-<details>
-<summary>Settings, all optional</summary>
-
-| Variable               | What it does                                                           | Without it                          |
-| ---------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
-| `SAFER_NETWORK`        | `mainnet` or `testnet`                                                 | `mainnet`                           |
-| `SAFER_RPC_URL`        | A Stellar RPC server of yours, to ask first                            | [Four public ones](docs/rpc.md)     |
-| `SAFER_RPC_PER_SECOND` | The most requests to send the first server every second                | 10 for yours, 20 for the public one |
-| `SAFER_RPC_BACKUPS`    | `public` asks the public servers when yours fails, and `none` does not | `public`                            |
-| `PORT`, `HOST`         | Where to listen                                                        | 3000, only this computer            |
-
-</details>
+Nothing needs a setting. [The ones there are](packages/web/README.md#settings).
 
 ## How it works
 
@@ -224,17 +221,11 @@ There is a command too. `bun safer xoxno 3 --network mainnet` says the same abou
   <img alt="The browser sends an address to the Safer server. The server reads the contracts of XOXNO and Blend through four public Stellar servers, in order, and answers with every figure." src="docs/diagrams/system-light.svg">
 </picture>
 
-1. **Your browser** sends an address, and nothing that identifies you.
-2. **Safer** asks both protocols for the loans of that address: what each one holds, owes, and at what
-   prices and rules its contract counts it.
-3. **The math** repeats what the contract does, in whole numbers and with the same rounding. From there it
-   works out what the contract does not say: how far each price can move, and what would fix it.
-4. **The pages** put it in words and draw it in layers. Moving a price is instant, because the browser has
-   every digit.
-5. **To sign**, on testnet, the server prepares the call and the browser signs it, with its own practice key or
-   with the Varial wallet. Keys never leave the browser.
-
-There is no database and no copy of the chain. Nobody's address or safety net is stored or logged.
+Your browser sends an address. Safer asks both protocols what it holds and owes, and at what prices and rules each
+contract counts it. The math repeats what the contract does, in whole numbers and with the same rounding, and works out
+what the contract does not say: how far each price can move, and what would fix it. To sign, on testnet, the server
+prepares the call and the browser signs it. Keys never leave the browser, there is no database, and nobody's address or
+safety net is stored or logged.
 
 ### Every figure of a loan is from the same moment
 
@@ -263,16 +254,11 @@ The 37 loans that we found on mainnet on 29 December 2026 all matched, and so di
 Repeat it for one loan with **Ask the contract** in the web app, in about a second, or for all of them with
 `bun run verify --network mainnet --sample all`. The report names the ledgers, so that you can look them up.
 
-### The contracts that it uses
-
-These belong to XOXNO and Blend, not to us. Safer reads all four, and pays only into the ones on testnet.
-
-| Contract               | Network | Address                                                                                                                                                                 |
-| ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| XOXNO, controller      | mainnet | [`CAUCMIN5KSXEVZ7NMXR3LZATGD5EFIEUI5XWTFLYRO2R5OTXI22WE5JX`](https://stellar.expert/explorer/public/contract/CAUCMIN5KSXEVZ7NMXR3LZATGD5EFIEUI5XWTFLYRO2R5OTXI22WE5JX)  |
-| Blend, Fixed v2.1 pool | mainnet | [`CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO`](https://stellar.expert/explorer/public/contract/CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO)  |
-| XOXNO, controller      | testnet | [`CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3`](https://stellar.expert/explorer/testnet/contract/CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3) |
-| Blend, v2.1 pool       | testnet | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
+**The contracts** belong to XOXNO and Blend, not to us. On testnet, where Safer pays:
+[`CCXRWJ6S…`](https://stellar.expert/explorer/testnet/contract/CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3)
+of XOXNO, and
+[`CB3447A4…`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)
+of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
 
 ## What is finished
 
@@ -304,24 +290,12 @@ lending page or a bot can do the same with a few lines, without our server, our 
   <img alt="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change." src="docs/diagrams/packages-light.svg">
 </picture>
 
-**Say how close a loan is**, on mainnet:
+This reads the loans of somebody, and lets them sign a safety net with whatever wallet they have:
 
 ```ts
-import { createSafer, parseWad, repaymentFor, riskOf } from '@akkuea/safer';
+import { createNets, createSafer, parseWad, shareOf } from '@akkuea/safer';
 
-const { loans } = await createSafer().loansOf(address); // on XOXNO and Blend
-
-for (const loan of loans) {
-  if (loan.status !== 'valued') continue;
-  const { health, moves } = riskOf(loan); // XLM falls 3.2%, say
-  const fix = repaymentFor(loan, parseWad('1.5')); // 484 USDC, say
-}
-```
-
-**Let people sign a safety net**, on testnet, with whatever wallet they have:
-
-```ts
-import { createNets, parseWad, shareOf } from '@akkuea/safer';
+const { loans } = await createSafer({ network: 'testnet' }).loansOf(address); // how close each one is
 
 const nets = createNets();
 const net = await nets.sign(wallet, {
@@ -348,20 +322,7 @@ bun run try
 You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.md) and
 [two programs that use it](examples/README.md) have the rest.
 
-It is made of these, and of no other library than Stellar's own:
-
-| Package                               | What it does                                                   |
-| ------------------------------------- | -------------------------------------------------------------- |
-| [core](packages/core/README.md)       | Risk math on exact integers. Knows no protocol and no network. |
-| [soroban](packages/soroban/README.md) | Reads contracts so that every value comes from one ledger.     |
-| [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
-| [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
-| [sdk](packages/sdk/README.md)         | `@akkuea/safer`, the package that people install.              |
-| [actions](packages/actions/README.md) | Pays, and signs, sends and cancels safety nets. Testnet only.  |
-| [cli](packages/cli/README.md)         | The command above.                                             |
-| [web](packages/web/README.md)         | The web app, and the small server behind it.                   |
-| [verify](packages/verify/README.md)   | Compares the numbers with the contracts, and runs the judge.   |
-
+It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
 `bun run check` runs the format, the linter, the types and over 600 tests, offline and in half a minute. CI runs
 the same command on every commit to `main`.
 

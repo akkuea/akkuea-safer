@@ -20,6 +20,22 @@ bun run check
 - **No borrowed code without a compatible license.** The XOXNO contracts are under PolyForm
   Noncommercial: call them, do not copy them.
 
+## The packages
+
+They use no other library than Stellar's own.
+
+| Package                               | What it does                                                   |
+| ------------------------------------- | -------------------------------------------------------------- |
+| [core](packages/core/README.md)       | Risk math on exact integers. Knows no protocol and no network. |
+| [soroban](packages/soroban/README.md) | Reads contracts so that every value comes from one ledger.     |
+| [xoxno](packages/xoxno/README.md)     | Turns a XOXNO account into a position for `core`.              |
+| [blend](packages/blend/README.md)     | Turns a Blend position into one for `core`.                    |
+| [sdk](packages/sdk/README.md)         | `@akkuea/safer`, the package that people install.              |
+| [actions](packages/actions/README.md) | Pays, and signs, sends and cancels safety nets. Testnet only.  |
+| [cli](packages/cli/README.md)         | The command above.                                             |
+| [web](packages/web/README.md)         | The web app, and the small server behind it.                   |
+| [verify](packages/verify/README.md)   | Compares the numbers with the contracts, and runs the judge.   |
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org), one logical change each, and every commit

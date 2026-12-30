@@ -13,6 +13,22 @@ to send it wins, and it pays once.
 Whoever watches needs no key and gets no power. All that they hold is one repayment of your own debt, and
 you can [cancel it](risks.md#the-safety-net-layer-3-testnet-only) at any time.
 
+## How often, and below which limit
+
+The less often somebody looks, the more room the limit has to leave. We tried it with [a year of real
+prices](backtest.md) and 333 made-up loans, each with a health of 1.30 and a safety net that repays a quarter of the
+debt. Without one, 82 of them could have been liquidated. With one, these still could:
+
+| Somebody looks | Limit of 1.10 | Limit of 1.05 |
+| -------------- | ------------- | ------------- |
+| All the time   | 0             | 1             |
+| Every 6 hours  | 0             | 5 to 9        |
+| Every 12 hours | 0 to 2        | 13 to 26      |
+| Once a day     | 0 to 10       | 20 to 40      |
+
+So with a limit of 1.10 a schedule that looks a few times a day did nearly as well as a computer that never sleeps,
+that year. With 1.05 it did not.
+
 ## The command
 
 On the page of the safety net, press **Copy the command**, and run it in a copy of this repository:
@@ -23,7 +39,7 @@ bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to re
 ```
 
 Somebody who installed [the package](../packages/sdk/README.md) has the same command, with Node.js and without this
-repository: `npx safer watch`.
+repository: `npx @akkuea/safer watch`.
 
 ## A schedule on GitHub
 

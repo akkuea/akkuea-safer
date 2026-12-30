@@ -19,11 +19,27 @@ debt. We followed each one for 28 days, which is as long as the web app lets a s
 
 Each number is how many of the 333.
 
+## When somebody looks only now and then
+
+The table above has somebody looking every 15 minutes. These are the loans that are lost when they look less often. It
+depends on the hour at which they begin, so there is a fewest and a most.
+
+| Health at the start | Limit | Every 15 minutes | Every 6 hours | Every 12 hours | Once a day |
+| ------------------- | ----- | ---------------- | ------------- | -------------- | ---------- |
+| 1.10                | 1.05  | 28               | 30 to 33      | 38 to 47       | 54 to 73   |
+| 1.20                | 1.05  | 13               | 18 to 26      | 23 to 45       | 30 to 68   |
+| 1.20                | 1.10  | 8                | 8             | 8 to 14        | 8 to 25    |
+| 1.30                | 1.05  | 1                | 5 to 9        | 13 to 26       | 20 to 40   |
+| 1.30                | 1.10  | 0                | 0             | 0 to 2         | 0 to 10    |
+| 1.50                | 1.05  | 2                | 4 to 13       | 9 to 16        | 12 to 20   |
+| 1.50                | 1.10  | 0                | 0 to 1        | 0 to 9         | 2 to 17    |
+
 ## What it says
 
 - **A safety net stopped most of them, and not all.** From a health of 1.30, with a limit of 1.10, it stopped all 82.
   From 1.20 it stopped 126 of 134. In the other 8, a quarter of the debt was not enough.
 - **A limit of 1.05 is too close.** Twice, a loan that began at 1.50 fell through it before the payment arrived.
+- **Nobody has to look all the time, with enough room.** With a limit of 1.10, looking every 6 hours lost one loan more at most. With 1.05, up to 13 more.
 - **Repaying on the first day is just as safe, or safer.** The last column says so. What a safety net changes is that the
   money stays with you until it is needed. From 1.30, in 184 of the 333 it was never needed.
 
@@ -31,8 +47,7 @@ Each number is how many of the 333.
 
 - **These loans are not people.** Two that begin a day apart live through nearly the same prices, so they are not 333
   separate proofs.
-- **Somebody was always watching, and the money was always there.** In real life, those are the two things that
-  [can fail](risks.md).
+- **Whoever watches never failed, and the money was always there.** In real life, those are the two things that [can fail](risks.md).
 - **It pays late on purpose.** It sees a price and pays at the next one, 15 minutes after, and a loan below 1 in
   between counts as lost. A price that fell and came back within 15 minutes does not show.
 - **These are prices of trades on Stellar.** The protocols use [oracles](verification.md#how-old-the-prices-are), which
@@ -46,6 +61,6 @@ Each number is how many of the 333.
 bun run backtest
 ```
 
-It needs no network, and takes a second. [The prices](../packages/verify/data/xlm.json) are in the repository.
+It needs no network, and takes some seconds. [The prices](../packages/verify/data/xlm.json) are in the repository.
 [`prices.ts`](../packages/verify/src/prices.ts) asked a public Horizon server for them: the average of the trades of
 XLM for USDC in every quarter of an hour. [`backtest.ts`](../packages/verify/src/backtest.ts) follows the loans.

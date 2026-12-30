@@ -404,6 +404,8 @@ export const es: Messages = {
       'Solo quien abrió este préstamo puede firmar por él. Conecta esa billetera, o abre uno tuyo con dinero de prueba.',
     when: 'Pagar si la salud baja de',
     lasts: 'Dura',
+    tooClose:
+      'Este está cerca. Con los precios de 2026 llegó tarde para algunos préstamos, sobre todo si nadie miraba por horas.',
     ifLess: 'Si para entonces la billetera tiene menos',
     half: 'Pagar la mitad',
     nothing: 'No pagar nada',

@@ -25,27 +25,42 @@ export interface Fate {
   readonly paidFirst: boolean;
 }
 
+/** How often somebody looks at the loan, counted in prices, and which one they look at first. */
+export interface Watch {
+  readonly every: number;
+  readonly first: number;
+}
+
+const ALWAYS: Watch = { every: 1, first: 0 };
+
 /**
  * Follows one loan that holds XLM and owes dollars. Its health moves as the price does, whatever the
  * protocol and its rules, because everything else in it stands still. Interest is left out.
  *
- * The net is late on purpose: it sees a price and pays at the next one, 15 minutes after.
+ * The net is late on purpose: whoever watches sees a price and pays at the next one, 15 minutes after.
  */
-export function follow(prices: readonly number[], start: number, { limit, share }: Net): Fate {
+export function follow(
+  prices: readonly number[],
+  start: number,
+  { limit, share }: Net,
+  { every, first: offset }: Watch = ALWAYS,
+): Fate {
   const [first = 0] = prices;
-  const healthAt = (price: number) => (start * price) / first;
+  let lowest = Infinity;
   let paid = false;
   let isDue = false;
   let withNet = false;
+  let index = 0;
   for (const price of prices) {
-    const health = healthAt(price);
+    const health = (start * price) / first;
+    lowest = Math.min(lowest, health);
     // Whoever liquidates gets there first when both could.
     if (!paid && health < 1) withNet = true;
     if (isDue) paid = true;
     if (paid && health / (1 - share) < 1) withNet = true;
-    isDue ||= health < limit;
+    isDue ||= health < limit && index % every === offset;
+    index++;
   }
-  const lowest = healthAt(prices.reduce((least, price) => Math.min(least, price), Infinity));
   return { without: lowest < 1, withNet, paid, paidFirst: lowest / (1 - share) < 1 };
 }
 
@@ -61,17 +76,35 @@ export interface Tally {
 const DAYS = 28;
 
 /** Opens one loan a day, each with the same health, and follows each for as long as a safety net lasts. */
-export function backtest({ step, prices }: Prices, start: number, net: Net): Tally {
+export function backtest(
+  { step, prices }: Prices,
+  start: number,
+  net: Net,
+  watch: Watch = ALWAYS,
+): Tally {
   const day = 86_400 / step;
   const tally = { loans: 0, without: 0, withNet: 0, paid: 0, paidFirst: 0 };
   for (let at = 0; at + DAYS * day <= prices.length; at += day) {
-    const fate = follow(prices.slice(at, at + DAYS * day), start, net);
+    const fate = follow(prices.slice(at, at + DAYS * day), start, net, watch);
     tally.loans++;
     for (const what of ['without', 'withNet', 'paid', 'paidFirst'] as const) {
       if (fate[what]) tally[what]++;
     }
   }
   return tally;
+}
+
+/**
+ * How many loans are lost when somebody looks only every so many hours. It depends on the hour at which they
+ * begin, so these are the fewest and the most.
+ */
+export function rarely(year: Prices, start: number, net: Net, hours: number): [number, number] {
+  const hour = 3_600 / year.step;
+  const lost = Array.from(
+    { length: hours },
+    (_, first) => backtest(year, start, net, { every: hours * hour, first: first * hour }).withNet,
+  );
+  return [Math.min(...lost), Math.max(...lost)];
 }
 
 /** The loans and the nets that the documentation talks about. */
@@ -98,6 +131,15 @@ export function report(year: Prices): string[] {
         `of ${loans} loans, ${without} could be liquidated, and ${withNet} with the net.`,
         `It paid in ${paid}. The same money on the first day leaves ${paidFirst}.`,
       ].join(' ');
+    }),
+    '',
+    'With the net, and somebody who looks only every so often:',
+    ...cases.map(({ start, net }) => {
+      const lost = [6, 12, 24].map((hours) => {
+        const [fewest, most] = rarely(year, start, net, hours);
+        return `${fewest === most ? most : `${fewest} to ${most}`} every ${hours} hours`;
+      });
+      return `Health ${start.toFixed(2)}, below ${net.limit.toFixed(2)}: ${lost.join(', ')}.`;
     }),
   ];
 }

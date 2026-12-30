@@ -415,6 +415,8 @@ const en = {
       'Only the owner of this loan can sign for it. Connect the wallet that opened it, or open one of your own with test money.',
     when: 'Repay if health falls below',
     lasts: 'Lasts',
+    tooClose:
+      'This one is close. With the prices of 2026 it came too late for some loans, above all when nobody looked for hours.',
     ifLess: 'If the wallet holds less by then',
     half: 'Pay half',
     nothing: 'Pay nothing',
