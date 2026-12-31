@@ -11,7 +11,7 @@ on:
         default: testnet
       only:
         type: choice
-        options: ['', xoxno, blend, web, vercel, rpc, mutants, alerts, steps, copy]
+        options: ['', xoxno, blend, web, vercel, rpc, mutants, alerts, steps, copy, collateral]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -51,6 +51,8 @@ jobs:
         run: bun run verify:steps xoxno && bun run verify:steps blend
       - if: inputs.only == 'copy'
         run: bun run verify:copy xoxno && bun run verify:copy blend
+      - if: inputs.only == 'collateral'
+        run: bun run verify:collateral
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
