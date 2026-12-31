@@ -50,6 +50,45 @@ async function burst(name: string, frames: number): Promise<void> {
   }
   console.log(`${name}, in milliseconds: ${at.join(' ')}`);
 }
+/**
+ * Has the drawing wait for the camera, so that a scene has exactly 30 pictures a second. The network stays
+ * real: only the requests named in `held` wait too, until somebody lets them go.
+ */
+const takeTheClock = (held: readonly string[]) =>
+  page.evaluate(`(() => {
+    const draw = requestAnimationFrame.bind(window);
+    const send = fetch.bind(window);
+    const camera = { held: new Set(${JSON.stringify(held)}), waiting: [], now: performance.now(), draw };
+    window.camera = camera;
+    window.requestAnimationFrame = (next) => camera.waiting.push(next);
+    window.fetch = async (to, how) => {
+      const asked = /"do":"(\\w+)"/.exec(String(how?.body))?.[1];
+      while (camera.held.has(asked)) await new Promise((done) => setTimeout(done, 50));
+      return send(to, how);
+    };
+  })()`);
+const letGo = (what: string) => page.evaluate(`window.camera.held.delete('${what}')`);
+/** Pictures a thirtieth of a second apart, however long each one takes. */
+async function shoot(name: string, frames: number, first = 0): Promise<void> {
+  for (let index = first; index < first + frames; index++) {
+    await page.evaluate(`(() => {
+      const { camera } = window;
+      for (let half = 0; half < 2; half++) {
+        // A little more than a sixtieth, or rounding would skip a step now and then.
+        camera.now += 1000 / 60 + 0.001;
+        for (const next of camera.waiting.splice(0)) next(camera.now);
+      }
+      for (const moving of document.getAnimations()) {
+        moving.pause();
+        moving.currentTime = Number(moving.currentTime ?? 0) + 1000 / 30;
+      }
+      return new Promise((done) => camera.draw(() => done(true)));
+    })()`);
+    const number = String(index).padStart(3, '0');
+    await Bun.write(`${OUT}/film-${name}-${number}.jpg`, await page.frame());
+  }
+  console.log(`${name}: ${first + frames} pictures, 30 a second`);
+}
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 
 try {
@@ -93,13 +132,17 @@ try {
   await page.until(step('1'), 150_000);
   await burst('demo-rises', 24);
   await page.until(step('3'), 90_000);
+  await takeTheClock(['look', 'settle']);
   await still('demo-not-stolen', 100);
+  await shoot('demo-caught', 10);
   await page.until(step('4'), 90_000);
-  await burst('demo-caught', 24);
+  await shoot('demo-caught', 90, 10);
+  await letGo('look');
   await page.until(says('The net saved it'), 90_000);
-  await burst('demo-thrown', 40);
+  await shoot('demo-thrown', 130);
+  await letGo('settle');
   await page.until(step('6'), 90_000);
-  await still('demo-saved', 3000);
+  await shoot('demo-saved', 1);
   await say('demo', '.words h2, .words .lead, .story li, .story a');
 
   await page.go('#/practice');

@@ -321,8 +321,8 @@ for await (const look of nets.watch(net)) console.log(look.state);
 [SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md). A safety net is a line of text
 with [a written format](docs/net-format.md), so whoever watches does not need our code either.
 
-**Do not take our word that it installs.** This packs the file that npm serves,
-installs it with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
+**Do not take our word that it installs.** This packs the package as npm gets it,
+installs that file with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
 to rescue one on each protocol on testnet:
 
 ```bash
