@@ -364,7 +364,7 @@ And let its owner sign a safety net, on testnet:
 ```ts
 import { createNets, parseWad, shareOf } from '@akkuea/safer';
 
-const [debt] = loan.position.debt;
+const debt = loan.position.debt[0];
 if (!debt) throw new Error('nothing is owed');
 
 const nets = createNets();
