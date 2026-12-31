@@ -33,6 +33,28 @@ browser](../../docs/decisions.md#6-our-server-reads-the-network-not-the-browser)
 - **Text is in two files**, `messages.en.ts` and `messages.es.ts`. The compiler refuses a language that
   misses a sentence.
 
+## The tower
+
+The first page is a loan as a tower. Every layer is a 5% change in the price that matters most, and the
+sea is where liquidation starts. Whoever pastes an address gets their own.
+
+| File               | What it does                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `fall.ts`          | What to build from a loan, and what a net pays, with the arithmetic of the actions |
+| `tower.ts`         | Builds it, pulls layers out, and catches it with the net                           |
+| `physics.ts`       | Blocks that fall, push each other and come to rest                                 |
+| `tower-paint.ts`   | Draws it on a canvas                                                               |
+| `tower-element.ts` | Joins them in `<safer-tower>`, with the handle, the keyboard and the clock         |
+| `sound.ts`         | Makes every sound when it is needed. Off until somebody turns it on                |
+
+- **Prices are still whole numbers.** Only heights and pixels are floating point, and no price is ever
+  read back from the picture.
+- **It only pretends.** Moving the price or putting the net signs nothing, and the page says so.
+- **Not every loan has a tower.** When no single price can start a liquidation, the address opens on the
+  list of loans.
+- **It is not only a picture.** The handle works with the arrow keys, and what the tower shows is also
+  written. Who prefers less motion sees the result without the fall.
+
 ## Signing, on testnet only
 
 - **The key stays in the browser.** Without a wallet, the browser makes an Ed25519 key that not even the

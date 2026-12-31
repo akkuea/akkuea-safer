@@ -65,6 +65,16 @@ export function inventedLoan(
   };
 }
 
+/** The loan of the start page, which nobody has either. A third of the price is left. */
+export const startLoan = (): ValuedLoan =>
+  inventedLoan(
+    'start',
+    { protocol: 'xoxno', account: '' },
+    0,
+    [{ asset: 'XLM', amount: '18000', weight: '0.75', age: 0 }],
+    [{ asset: 'USDC', amount: '1071', weight: '1', age: 0 }],
+  );
+
 /** Three loans that nobody has, to show what the pages do. */
 export function exampleLookup(closedAt: number): Lookup {
   const blend = { protocol: 'blend', pool: '', borrowing: true, supplying: true } as const;

@@ -56,22 +56,6 @@ test('several loans share one scale', () => {
   expect(count(text, 'layer dim')).toBe(3);
 });
 
-test('the start page shows the same layers, larger, in both sizes', () => {
-  const hero = (now: number): Drawing => ({
-    kind: 'hero',
-    alt: 'Four layers',
-    stack: { now, was: 0.2 },
-    now: { value: '15%', note: 'left' },
-    line: 'Liquidation starts here',
-  });
-  for (const width of [320, 700]) {
-    const { text } = draw(hero(0.15), width);
-    expect([count(text, 'layer'), count(text, 'lost')]).toEqual([3, 1]);
-    expect(text).toContain('aria-label="Four layers"');
-  }
-  expect(between(hero(0.2), hero(0.1), 0)).toMatchObject({ stack: { now: 0.2 } });
-});
-
 describe('moving from one drawing to another', () => {
   const from = loan({ now: 0.2 });
   const to = loan({ now: 0.1, was: 0.2 });

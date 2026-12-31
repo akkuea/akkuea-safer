@@ -1,121 +1,130 @@
-import { percent } from '../format.ts';
-import { html, type Html } from '../html.ts';
+import { html, trusted, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
 import { EXAMPLE, hrefOf } from '../route.ts';
+import { startLoan } from '../example.ts';
+import { fallOf } from '../fall.ts';
 import { messagesOf, type State } from '../state.ts';
-import { drawing, figures, icon, slider } from './parts.ts';
+import { stage } from './tower.ts';
 
-/** Four whole layers, for the loan on the start page. */
-const HERO_ROOM = 200;
-
+/** The page goes down like a price: from the tower on top to the bottom of the sea. */
 export function home(state: State): Html {
   const m = messagesOf(state);
   const t = m.home;
-  const left = HERO_ROOM - state.fall;
-  const room = percent(BigInt(left) * 10n ** 15n);
-  return html`<div class="wrap hero">
-      <div class="hero-words">
-        <h1 tabindex="-1">${t.title}</h1>
-        <p class="lead">${t.lead}</p>
-        ${lookUpForm(m, state.search)}
-        <p class="small soft">
-          ${t.noWallet} <a href="${hrefOf({ page: 'overview', of: EXAMPLE })}">${t.example}</a>
+  const loan = startLoan();
+  return html`${stage(state, {
+      fall: fallOf(loan),
+      words: html`<p class="lead">${m.tower.lead}</p>
+        <div>
+          ${lookUpForm(m, state.search)}
+          <p class="small soft">
+            ${t.noWallet} <a href="${hrefOf({ page: 'overview', of: EXAMPLE })}">${t.example}</a>
+          </p>
+        </div>`,
+      small: m.tower.invented,
+      lost: m.tower.lost(state.stage.at),
+    })}
+    <section class="wrap floor">
+      <div class="column">
+        <h2 class="loud">${t.net}</h2>
+        <p class="lead">${t.netText}</p>
+        <div class="buttons">
+          <a class="button main" href="${hrefOf({ page: 'practice' })}">${t.netTry}</a>
+        </div>
+      </div>
+      <ul class="pile">
+        ${t.netParts.map(([title = '', text = ''], index) =>
+          block(
+            'li',
+            index,
+            html`<h3>${title}</h3>
+              <p>${text}</p>`,
+          ),
+        )}
+      </ul>
+    </section>
+    <section class="wrap floor tall">
+      <h2 class="loud">${t.steps}</h2>
+      <ol class="stairs">
+        ${(
+          [
+            [m.nav.lookUp, t.lookUp],
+            [t.test, t.testText],
+            [t.plan, t.planText],
+          ] as const
+        ).map(([title, text], index) =>
+          block(
+            'li',
+            index,
+            html`<h3>${title}</h3>
+              <p>${text}</p>`,
+          ),
+        )}
+      </ol>
+    </section>
+    <section class="wrap floor tall">
+      <div class="column">
+        <h2 class="loud">${t.contracts}</h2>
+        <p class="lead">${t.contractsText}</p>
+      </div>
+      ${protocols(m)}
+    </section>
+    <section class="wrap floor">
+      <div class="column">
+        <h2 class="loud">${t.compared}</h2>
+        <p class="lead">
+          ${t.comparedText} <a href="${hrefOf({ page: 'method' })}">${t.seeMethod}</a>
         </p>
       </div>
-      <section class="demo">
-        ${drawing(
-          {
-            kind: 'hero',
-            stack: { now: left / 1000, was: HERO_ROOM / 1000 },
-            now: {
-              value: room,
-              note:
-                left === 0
-                  ? m.drawing.nothing
-                  : state.fall > 0
-                    ? m.drawing.still
-                    : m.drawing.ofRoom,
-            },
-            line: m.drawing.startsHere,
-            alt: t.demoAlt(room),
-          },
-          'hero',
-        )}
-        ${slider({
-          id: 'fall',
-          label: t.fall,
-          value: percent(BigInt(state.fall) * 10n ** 15n),
-          min: 0,
-          max: HERO_ROOM,
-          step: 5,
-          at: state.fall,
-        })}
-        <p class="small soft">${t.demo}</p>
-      </section>
-    </div>
-    <div class="wrap">
-      <section class="chapter first">
-        <h2>${t.net}</h2>
-        <div class="column">
-          <p class="soft">${t.netText}</p>
-          <ul class="three">
-            ${t.netParts.map(
-              ([title = '', text = '']) =>
-                html`<li>
-                  <h3>${title}</h3>
-                  <p class="soft">${text}</p>
-                </li>`,
-            )}
-          </ul>
-          <div class="buttons">
-            <a class="button main" href="${hrefOf({ page: 'practice' })}">${t.netTry}</a>
-          </div>
-        </div>
-      </section>
-      <section class="chapter">
-        <h2>${t.steps}</h2>
-        <ul class="three">
-          ${(
-            [
-              ['look', m.nav.lookUp, t.lookUp],
-              ['mix', t.test, t.testText],
-              ['layers', t.plan, t.planText],
-            ] as const
-          ).map(
-            ([name, title, text]) =>
-              html`<li>
-                ${icon(name)}
-                <h3>${title}</h3>
-                <p class="soft">${text}</p>
-              </li>`,
+      <div class="walls">
+        ${wall(37, t.comparedMainnet, t.comparedMainnetOn)}
+        ${wall(40, t.comparedTestnet, t.comparedOn)}
+      </div>
+    </section>
+    ${WAVE}
+    <div class="under">
+      <section class="wrap floor tall">
+        <h2 class="loud">${t.limits}</h2>
+        <ul class="sunk">
+          ${m.limits.map(([title = '', text = ''], index) =>
+            block(
+              'li',
+              index,
+              html`<h3>${title}</h3>
+                <p>${text}</p>`,
+            ),
           )}
         </ul>
       </section>
-      <section class="chapter">
-        <h2>${t.contracts}</h2>
+      <section class="wrap floor tall">
+        <h2 class="loudest">${t.close}</h2>
         <div class="column">
-          <p class="soft">${t.contractsText}</p>
-          ${protocols(m)}
+          <p class="lead">${t.closeText}</p>
+          <div class="buttons">
+            <button type="button" class="button main" data-action="ask">${t.closeAsk}</button>
+          </div>
         </div>
-      </section>
-      <section class="chapter">
-        <h2>${t.compared}</h2>
-        <div class="column">
-          ${figures([
-            [t.comparedMainnet, '37 / 37', t.comparedMainnetOn],
-            [t.comparedTestnet, '40 / 40', t.comparedOn],
-          ])}
-          <p class="soft">
-            ${t.comparedText} <a href="${hrefOf({ page: 'method' })}">${t.seeMethod}</a>
-          </p>
-        </div>
-      </section>
-      <section class="chapter">
-        <h2>${t.limits}</h2>
-        ${limits(m)}
       </section>
     </div>`;
 }
+
+const WAVE = trusted(
+  '<svg class="shore" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C90 4 190 4 300 20s210 18 320 2 200-18 300 0 190 16 280-2v21H0z"/></svg>',
+);
+
+/** A block like the ones of the tower, with words on its front. The first is the one on top. */
+const block = (tag: 'li' | 'div', index: number, content: Html): Html =>
+  html`${trusted(`<${tag} class="block" style="--k:${index}">`)}${content}${trusted(`</${tag}>`)}`;
+
+/** One brick for every loan that matched. */
+const wall = (count: number, name: string, note: string): Html =>
+  html`<div class="wall">
+    <div class="bricks" aria-hidden="true">
+      ${Array.from({ length: count }, () => html`<i></i>`)}
+    </div>
+    <p class="count">${count} / ${count}</p>
+    <p><strong>${name}</strong></p>
+    <p class="small soft">${note}</p>
+  </div>`;
 
 export function lookUpForm(m: Messages, { text, invalid }: State['search']): Html {
   return html`<form class="look-up" data-action="look-up" novalidate>
@@ -142,34 +151,33 @@ export function lookUpForm(m: Messages, { text, invalid }: State['search']): Htm
   </form>`;
 }
 
+/** Each protocol as a tower, both on the same line. */
 export function protocols({ protocols: t }: Messages): Html {
-  const facts = (list: readonly (readonly [string, string])[]) =>
-    html`<dl class="facts">
-      ${list.map(
-        ([name, text]) =>
-          html`<div>
-            <dt>${name}</dt>
-            <dd>${text}</dd>
-          </div>`,
-      )}
-    </dl>`;
-  return html`<div class="protocols">
-    <section class="panel">
-      <h3>XOXNO</h3>
-      ${facts([
-        [t.health, t.xoxno.health],
-        [t.prices, t.xoxno.prices],
-        [t.lookUpBy, t.xoxno.lookUpBy],
-      ])}
-    </section>
-    <section class="panel">
-      <h3>Blend v2.1</h3>
-      ${facts([
-        [t.health, t.blend.health],
-        [t.prices, t.blend.prices],
-        [t.newLoans, t.blend.newLoans],
-      ])}
-    </section>
+  const tower = (name: string, facts: readonly (readonly [string, string])[]) =>
+    html`<section class="tower">
+      <h3>${name}</h3>
+      <dl class="pile">
+        ${facts.map(([title, text], index) =>
+          block(
+            'div',
+            index,
+            html`<dt>${title}</dt>
+              <dd>${text}</dd>`,
+          ),
+        )}
+      </dl>
+    </section>`;
+  return html`<div class="towers">
+    ${tower('XOXNO', [
+      [t.health, t.xoxno.health],
+      [t.prices, t.xoxno.prices],
+      [t.lookUpBy, t.xoxno.lookUpBy],
+    ])}
+    ${tower('Blend v2.1', [
+      [t.health, t.blend.health],
+      [t.prices, t.blend.prices],
+      [t.newLoans, t.blend.newLoans],
+    ])}
   </div>`;
 }
 

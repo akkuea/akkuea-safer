@@ -18,7 +18,7 @@ export async function buildAssets(): Promise<Map<string, Asset>> {
     const isPage = name === 'index.html';
     assets.set(isPage ? '/' : `/${name}`, { body: output, hashed: !isPage });
   }
-  for (const font of ['geist.woff2', 'geist-mono.woff2']) {
+  for (const font of ['geist.woff2', 'geist-mono.woff2', 'archivo.woff2']) {
     assets.set(`/fonts/${font}`, {
       body: new Blob([await Bun.file(at(`fonts/${font}`)).bytes()], { type: 'font/woff2' }),
       hashed: false,

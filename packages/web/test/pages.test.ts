@@ -34,7 +34,6 @@ const stateAt = (route: Route, changes: Partial<State> = {}): State => ({
   now: NOW,
   reading: ready(exampleLookup(NOW)),
   search: { text: '', invalid: false },
-  fall: 0,
   trial: noTrial,
   scenario: {},
   ...calm,
@@ -238,8 +237,22 @@ const everyPage: [string, State][] = [
     [name, hard(name)],
     [`${name}, overview`, hard(name, { route: { page: 'overview', of: '1' } })],
     [`${name}, scenario`, hard(name, { route: { page: 'scenario', of: '1' } })],
+    [`${name}, tower`, hard(name, { route: { page: 'tower', of: '1' } })],
   ]),
-  ['start with nothing left', stateAt({ page: 'home' }, { fall: 100 })],
+  ...(['low', 'rising', 'high'] as const).map((sea): [string, State] => [
+    `start, with the sea ${sea}`,
+    stateAt({ page: 'home' }, { stage: { net: 'used', sound: true, sea, at: '$0.0794' } }),
+  ]),
+  ['tower', stateAt({ page: 'tower', of: EXAMPLE })],
+  ['tower of another loan', stateAt({ page: 'tower', of: EXAMPLE, loan: 'three' })],
+  [
+    'tower that fell',
+    stateAt({ page: 'tower', of: EXAMPLE }, { stage: { ...calm.stage, sea: 'high' } }),
+  ],
+  [
+    'tower, reading',
+    stateAt({ page: 'tower', of: '1' }, { reading: { status: 'reading', of: '1', slow: true } }),
+  ],
   ...(['reading', 'failed'] as const).map((again): [string, State] => [
     `old numbers, ${again} again`,
     stateAt(
@@ -431,20 +444,57 @@ describe('trying things', () => {
   });
 });
 
-test('the language, the theme and the slider of the start page', () => {
+test('the language and the theme', () => {
   const home = stateAt({ page: 'home' });
-  expect(words(act(home, 'language', ''))).toContain('Mira qué tan lejos');
+  expect(words(act(home, 'language', ''))).toContain('¿Cuánto puede CAER?');
   expect(act(act(home, 'language', ''), 'language', '').language).toBe('en');
   expect(act(home, 'theme', '').dark).toBe(false);
-  expect(words(input(home, 'fall', '75'))).toContain('7.5%');
 });
 
 test('a search leads to a page, or says what is wrong', () => {
   const typed = (text: string) => search(input(stateAt({ page: 'home' }), 'query', text));
-  expect(typed('#127').to).toBe('#/at/127');
+  expect(typed('#127').to).toBe('#/at/127/tower');
   const wrong = typed('hello');
   expect(wrong.to).toBeUndefined();
   expect(words(wrong.state)).toContain('Enter an address');
+});
+
+describe('the tower of an address', () => {
+  const tower = (loan?: string) =>
+    stateAt({ page: 'tower', of: EXAMPLE, ...(loan !== undefined && { loan }) });
+
+  test('is the one of the most urgent loan, unless somebody chose another', () => {
+    expect(words(tower())).toContain('XLM can fall 3.2% before liquidation starts');
+    expect(page(tower()).text).toContain('href="#/example/tower/two"');
+    expect(words(tower('two'))).toContain('EURC can fall');
+    expect(words(tower('gone'))).toContain('XLM can fall 3.2%');
+  });
+
+  test('says which way the price has to go', () => {
+    const rising = hard('dollars', { route: { page: 'tower', of: '1' } });
+    expect(words(rising)).toContain('How far can it RISE?');
+    expect(words(rising)).toContain('Send the price up');
+  });
+
+  test('says that nothing on it is real except the loan', () => {
+    expect(words(tower())).toContain('signs and moves nothing');
+  });
+
+  test('of an open loan lies under water, with nothing to press', () => {
+    const open = hard('open', {
+      route: { page: 'tower', of: '1' },
+      stage: { ...calm.stage, sea: 'high' },
+    });
+    expect(words(open)).toContain('This loan can be liquidated now');
+    expect(page(open).text).toMatch(/class="buttons acts"\s+hidden/);
+    expect(page(open).text).not.toContain('data-value="again"');
+  });
+
+  test('without a debt is the usual page', () => {
+    const { text } = page(hard('noDebt', { route: { page: 'tower', of: '1' } }));
+    expect(text).not.toContain('<safer-tower');
+    expect(text).toContain('This loan only holds collateral');
+  });
 });
 
 describe('on testnet', () => {

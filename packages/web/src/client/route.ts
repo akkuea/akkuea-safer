@@ -21,6 +21,8 @@ export type Route =
   | { readonly page: 'practice' }
   /** One safety net, for whoever watches it. */
   | { readonly page: 'net'; readonly net: string }
+  /** The tower of one loan of an address, or of the one that is nearest to liquidation. */
+  | { readonly page: 'tower'; readonly of: Subject; readonly loan?: string }
   | { readonly page: 'overview'; readonly of: Subject }
   | { readonly page: 'scenario'; readonly of: Subject }
   | { readonly page: 'loan'; readonly of: Subject; readonly loan: string };
@@ -39,8 +41,9 @@ export function parseRoute(hash: string): Route {
   const found = typed && (testnet ? onTestnet(queryText(typed)) : queryText(typed));
   const of = first === EXAMPLE ? EXAMPLE : found;
   if (of === null) return { page: 'home' };
-  const [part] = rest;
+  const [part, loan] = rest;
   if (part === undefined || part === '') return { page: 'overview', of };
+  if (part === 'tower') return { page: 'tower', of, ...(loan && { loan }) };
   return part === 'scenario' ? { page: 'scenario', of } : { page: 'loan', of, loan: part };
 }
 
@@ -51,6 +54,7 @@ export function hrefOf(route: Route): string {
   const { testnet, query } = splitSubject(route.of);
   const base = route.of === EXAMPLE ? '#/example' : `#/${testnet ? TESTNET : ''}at/${query}`;
   if (route.page === 'overview') return base;
+  if (route.page === 'tower') return `${base}/tower${route.loan ? `/${route.loan}` : ''}`;
   return `${base}/${route.page === 'scenario' ? 'scenario' : route.loan}`;
 }
 

@@ -59,14 +59,48 @@ const en = {
     invalid: 'Enter an address (starts with G or C, 56 characters) or an account number.',
   },
 
+  /** A loan as a tower that somebody can bring down. */
+  tower: {
+    /** The heavy word on top. Only letters that `letters.ts` can cut. */
+    word: (falls: boolean) => (falls ? 'FALL?' : 'RISE?'),
+    ask: 'How far can it',
+    lead: 'Every layer is a 5% drop in price. When none are left, others can sell your collateral to cover your debt.',
+    layers: 'Every layer is a 5% move in price.',
+    invented:
+      'Invented loan: 18,000 XLM as collateral, 1,071 USDC owed. The net is a payment you sign beforehand. Somebody has to send it in time, so it is no guarantee. Today it works on testnet only.',
+    crash: (falls: boolean) => (falls ? 'Crash the price' : 'Send the price up'),
+    net: { off: 'Safety net', on: 'Net is up', used: 'Another net' },
+    sound: 'Sound',
+    again: 'Raise it without a net',
+    againNet: 'Raise it with a net',
+    lost: (at: string) => `Liquidated at ${at}`,
+    lostText:
+      'Whoever repays the debt takes collateral, plus a bonus. If the price comes back tomorrow, that collateral does not.',
+    today: 'Today',
+    now: 'Now',
+    left: (room: string) => `${room} left`,
+    priceOf: (asset: string) => `Price of ${asset}`,
+    value: (price: string, room: string) => `${price}, ${room} left before liquidation`,
+    starts: 'Liquidation starts at',
+    startsNow: 'Liquidation now starts at',
+    paid: (amount: string) => `The net paid ${amount}. It is used up now.`,
+
+    yours: 'Your loan, as it is now',
+    open: 'See the whole loan',
+    another: 'Look up another address',
+    couldLose: (at: string) => `At ${at} you could be liquidated`,
+    pretend:
+      'Move the price as you like: this only simulates it, and signs and moves nothing. Safety nets work on testnet only, for now.',
+    view: 'See it as a tower',
+  },
+
   home: {
-    title: 'Know how far your loan is from liquidation',
-    lead: 'If the price of your collateral falls too much, others can sell it to cover your debt. Safer shows how much it can still fall, and what to do before then.',
     noWallet: 'You need no wallet to look.',
     example: 'Open an example',
-    fall: 'If the price falls',
-    demo: 'An invented loan. Each layer is a 5% fall in price. Move it and the layers above slip away.',
-    demoAlt: (room: string) => `An invented loan with ${room} of room above liquidation`,
+    close: 'How high do you stand?',
+    closeText:
+      'Paste your address and your own tower goes up. It takes some seconds, and no wallet.',
+    closeAsk: 'Raise my tower',
     steps: 'From an address to a decision',
     lookUp: 'Paste an address. We find its loans on XOXNO and Blend v2.1.',
     test: 'Test',
@@ -297,13 +331,11 @@ const en = {
     lost: 'Lost in the move',
     gained: 'Gained with your plan',
     ofRoom: 'of room now',
+    startsHere: 'Liquidation starts here',
     after: 'after the move',
     today: 'today',
     withPlan: 'with your plan',
-    still: 'still left',
-    nothing: 'nothing left',
     starts: (price: string) => `Liquidation starts at ${price}`,
-    startsHere: 'Liquidation starts here',
     isOpen: 'Liquidation is open',
     allLoans: 'The loans drawn to the same scale',
   },

@@ -9,7 +9,7 @@ import type { Language } from './messages.en.ts';
 import { morph } from './morph.ts';
 import { firstPlan } from './risk.ts';
 import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from './route.ts';
-import { calm, nameOf, noTrial, type State, type Watched } from './state.ts';
+import { calm, nameOf, noTrial, type Stage, type State, type Watched } from './state.ts';
 import {
   cancelNet,
   change,
@@ -22,6 +22,7 @@ import {
   signerOf,
   type KeptNet,
 } from './testnet.ts';
+import { TowerElement } from './tower-element.ts';
 import { page } from './views/shell.ts';
 import type { Signer } from './wallet.ts';
 
@@ -82,7 +83,6 @@ let state: State = {
   now: seconds(),
   reading: null,
   search: { text: '', invalid: false },
-  fall: 0,
   trial: noTrial,
   scenario: {},
   ...calm,
@@ -401,6 +401,18 @@ root.addEventListener('click', (event) => {
     if (of !== null) void read(of);
     return;
   }
+  if (action === 'tower') {
+    const tower = document.querySelector('safer-tower');
+    if (tower instanceof TowerElement) tower.press(value);
+    if (value !== 'sound') tower?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
+  if (action === 'ask') {
+    const field = document.querySelector<HTMLInputElement>('#query');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+    return;
+  }
   const deed = deeds[action];
   if (deed) {
     void deed(value);
@@ -434,6 +446,11 @@ root.addEventListener('submit', (event) => {
   else location.hash = found.to;
 });
 
+root.addEventListener('stage', (event) => {
+  // Written by the tower, in the same bundle.
+  update({ ...state, stage: (event as CustomEvent<Stage>).detail });
+});
+
 addEventListener('hashchange', open);
 setInterval(() => {
   if (!document.hidden) update({ ...state, now: seconds() });
@@ -444,6 +461,7 @@ setInterval(() => {
 }, LOOK);
 
 customElements.define('safer-drawing', DrawingElement);
+customElements.define('safer-tower', TowerElement);
 open();
 // Whoever practised here before can go on signing. Varial would ask, so it waits for a press.
 if (remember.get('wallet') === 'practice') void connect('practice').catch(() => undefined);

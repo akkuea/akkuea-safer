@@ -44,8 +44,6 @@ export function input(state: State, field: string, value: string): State {
   switch (field) {
     case 'query':
       return { ...state, search: { ...state.search, text: value } };
-    case 'fall':
-      return { ...state, fall: Number(value) };
     case 'move':
       return withTrial(state, () => ({ move: Number(value) }));
     case 'amount':
@@ -68,7 +66,7 @@ export function search(state: State): { state: State; to?: string } {
   if (!query) return { state: { ...state, search: { ...state.search, invalid: true } } };
   return {
     state: { ...state, search: { text: '', invalid: false } },
-    to: hrefOf({ page: 'overview', of: queryText(query) }),
+    to: hrefOf({ page: 'tower', of: queryText(query) }),
   };
 }
 

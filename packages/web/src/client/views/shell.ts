@@ -13,6 +13,7 @@ import { overview } from './overview.ts';
 import { icon, levelMark, notice, outLink } from './parts.ts';
 import { practice } from './practice.ts';
 import { movable, scenario } from './scenario.ts';
+import { towerLoading, towerPage, towersOf } from './tower.ts';
 
 /** Akkuea's mark, redrawn from its logo. */
 const LOGO = trusted(
@@ -35,14 +36,24 @@ export function page(state: State): Html {
 
 function contentOf(state: State): Html {
   const { route, reading } = state;
-  if (route.page === 'home') return site(state, home(state));
+  if (route.page === 'home') return site(state, home(state), true);
   if (route.page === 'method') return site(state, method(state));
   if (route.page === 'practice') return site(state, practice(state));
   if (route.page === 'net') return site(state, netPage(state));
   if (reading?.status === 'failed') return site(state, failed(state, reading.failure));
   const shown = shownOf(state);
-  if (!shown) return workspace(state, null, loading(state));
+  if (shown?.of !== route.of) {
+    return route.page === 'tower'
+      ? site(state, towerLoading(state), true)
+      : workspace(state, null, loading(state));
+  }
   if (shown.lookup.loans.length === 0) return site(state, nothing(state));
+  if (route.page === 'tower') {
+    const towers = towersOf(shown);
+    const loan = towers.find(({ id }) => id === route.loan) ?? towers[0];
+    // Without a debt, or without a price, there is nothing to build.
+    if (loan) return site(state, towerPage(state, shown, loan), true);
+  }
   return workspace(state, shown, html`${banners(shown)}${loansPage(state, shown)}`);
 }
 
@@ -81,9 +92,9 @@ const switches = (state: State): Html => {
 };
 
 /** The start page and the pages without a loan. */
-const site = (state: State, content: Html): Html => {
+const site = (state: State, content: Html, isTower = false): Html => {
   const m = messagesOf(state);
-  return html`<div class="site" data-key="site">
+  return html`<div class="site ${isTower && 'with-tower'}" data-key="site">
     <header class="wrap site-head">
       ${brand}
       <nav aria-label="${m.nav.sections}">
@@ -92,7 +103,7 @@ const site = (state: State, content: Html): Html => {
         ${switches(state)}
       </nav>
     </header>
-    <main id="content" data-key="${state.route.page}">${content}</main>
+    <main id="content" data-key="${isTower ? 'tower' : state.route.page}">${content}</main>
     <footer class="wrap foot"><p>${m.foot}</p></footer>
   </div>`;
 };

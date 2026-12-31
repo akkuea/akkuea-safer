@@ -46,9 +46,16 @@ const blend = 'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
 const screens: readonly (readonly [name: string, hash: string])[] = [
   ['start', '#/'],
   ['method', '#/method'],
+  ['example-tower', '#/example/tower'],
   ['example-overview', '#/example'],
   ['example-loan', '#/example/one'],
   ['example-scenario', '#/example/scenario'],
+  ['recorded-tower', `#/at/${NOBODY}/tower`],
+  ['open-tower', '#/at/1/tower'],
+  ['old-price-tower', '#/at/2/tower'],
+  ['dollars-tower', '#/at/7/tower'],
+  ['no-debt-tower', '#/at/3/tower'],
+  ['reading-tower', '#/at/22/tower'],
   ['recorded-overview', `#/at/${NOBODY}`],
   ['recorded-xoxno', `#/at/${NOBODY}/xoxno-0`],
   ['recorded-blend', `#/at/${NOBODY}/${blend}`],
@@ -95,11 +102,13 @@ async function visitAll(size: Size, theme: 'light' | 'dark', language: 'en' | 'e
   page.close();
 }
 
-await visitAll(PHONE, 'dark', 'es');
-await visitAll(PHONE, 'light', 'en');
-await visitAll(DESKTOP, 'dark', 'en');
-await visitAll(DESKTOP, 'light', 'es');
-await visitAll(SMALLEST, 'dark', 'es');
+await Promise.all([
+  visitAll(PHONE, 'dark', 'es'),
+  visitAll(PHONE, 'light', 'en'),
+  visitAll(DESKTOP, 'dark', 'en'),
+  visitAll(DESKTOP, 'light', 'es'),
+  visitAll(SMALLEST, 'dark', 'es'),
+]);
 
 /** What a person does, from the search to the plan. */
 async function walk(page: Page) {
@@ -120,8 +129,34 @@ async function walk(page: Page) {
   await page.evaluate("document.querySelector('#query').select()");
   await page.type(NOBODY);
   await page.press('Enter');
-  await check('a search opens the loans of an address', says('Loans side by side'));
+  await check(
+    'a search raises a tower',
+    says('See the whole loan') + " && document.querySelector('safer-tower canvas')",
+  );
   await check('the title has the focus', "document.activeElement.tagName === 'H1'");
+
+  await page.go('#/');
+  const press = (what: string) => page.click(`[data-action="tower"][data-value="${what}"]`);
+  await press('net');
+  await check('a net goes up', says('Net is up'));
+  await press('crash');
+  await check('the net catches the word and pays', says('The net paid 303.45 USDC'));
+  await check('it is used up', "!document.querySelector('.acts .switch[aria-checked=true]')");
+  await page.until("document.querySelector('.handle').textContent.includes('33.3%')");
+  await Bun.sleep(1500);
+  await press('crash');
+  await check('without a net the sea covers everything', says('Liquidated at $0.0569'));
+  // The water needs a moment to cover the words.
+  await Bun.sleep(1200);
+  report('walk', await page.faults());
+  await Bun.write(`${OUT}/walk-tower-lost.jpg`, await page.picture());
+  await press('again');
+  await check('the tower can be raised again', "!document.querySelector('.stage.high')");
+  await page.press('PageDown');
+  await check(
+    'a key moves the price',
+    "document.querySelector('.handle').getAttribute('aria-valuenow') === '28.3'",
+  );
 
   await page.go('#/example/one');
   await page.focus('#move');
@@ -196,7 +231,7 @@ async function walk(page: Page) {
   await page.click('[data-action="language"]');
   await check(
     'the language changes',
-    says('Mira qué tan lejos') + " && document.documentElement.lang === 'es'",
+    says('¿Cuánto puede') + " && document.documentElement.lang === 'es'",
   );
   await page.click('[data-action="theme"]');
   await check('the theme changes', "document.documentElement.dataset.theme === 'light'");

@@ -91,12 +91,18 @@ export async function openPage(
     },
     async picture() {
       // A window as tall as the page, so that what sticks to its edges is drawn at the edges.
-      const { contentSize } = await view.cdp<{ contentSize: { height: number } }>(
-        'Page.getLayoutMetrics',
-      );
-      const all = Math.ceil(contentSize.height);
+      const measure = async () => {
+        const { contentSize } = await view.cdp<{ contentSize: { height: number } }>(
+          'Page.getLayoutMetrics',
+        );
+        return Math.ceil(contentSize.height);
+      };
+      await setSize(await measure());
+      await Bun.sleep(150);
+      // Whatever is as tall as the window has grown with it.
+      const all = await measure();
       await setSize(all);
-      await Bun.sleep(100);
+      await Bun.sleep(150);
       const { data } = await view.cdp<{ data: string }>('Page.captureScreenshot', {
         format: 'jpeg',
         quality: 82,
@@ -178,8 +184,8 @@ function inspect(): string[] {
   }
 
   // A drawing that never drew.
-  for (const element of document.querySelectorAll('safer-drawing')) {
-    if (!element.querySelector('svg')) found.push('an empty drawing');
+  for (const element of document.querySelectorAll('safer-drawing, safer-tower')) {
+    if (!element.querySelector('svg, canvas')) found.push('an empty drawing');
   }
   return [...new Set(found)].slice(0, 12);
 }

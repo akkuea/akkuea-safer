@@ -32,15 +32,7 @@ export type Drawing =
       readonly line: string;
     }
   /** Several loans at the same scale. */
-  | { readonly kind: 'loans'; readonly stacks: readonly Stack[]; readonly alt: string }
-  /** The start page's four large layers. */
-  | {
-      readonly kind: 'hero';
-      readonly stack: Stack;
-      readonly now: Label;
-      readonly line: string;
-      readonly alt: string;
-    };
+  | { readonly kind: 'loans'; readonly stacks: readonly Stack[]; readonly alt: string };
 
 const LAYER = 0.05;
 /** Taller stacks are cut here, and three fading lines say that they go on. */
@@ -53,7 +45,6 @@ const SLIP = 12;
 /** Where the flare toward the base starts and ends, as shares. */
 type Flare = readonly [low: number, high: number];
 const FLARE: Flare = [0.03, 0.36];
-const HERO_FLARE: Flare = [0.02, 0.17];
 
 const r = (value: number) => Math.round(value * 10) / 10;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -242,23 +233,6 @@ export function draw(drawing: Drawing, width: number): Html {
           ),
         ),
         line(width, ground),
-      ]);
-    }
-    case 'hero': {
-      const { stack, now } = drawing;
-      const layer = small ? 56 : 84;
-      const frame: Frame = {
-        x: 0,
-        ground: 4 * layer + 16,
-        width: Math.round(width * (small ? 0.6 : 0.64)),
-        layer,
-        flare: HERO_FLARE,
-      };
-      return svg(width, frame.ground + 36, drawing.alt, [
-        ...drawStack(frame, stack),
-        ...drawLabels(frame, [{ share: stack.now, label: now }]),
-        line(width, frame.ground),
-        html`<text class="starts" x="0" y="${frame.ground + 27}">${drawing.line}</text>`,
       ]);
     }
   }

@@ -1,5 +1,6 @@
 import { healthFactor, mulDiv, total, WAD, type Leg } from '@akkuea/safer-core';
 import type { Loan, UnpricedLoan, ValuedLoan } from '../../shared/loans.ts';
+import { fallOf } from '../fall.ts';
 import { amount, health, percent, price, usd } from '../format.ts';
 import { html, type Html } from '../html.ts';
 import {
@@ -103,7 +104,12 @@ function headline(shown: Shown, loans: readonly ValuedLoan[]): Html {
       <a class="button main" href="${hrefTo(shown, loan)}">${t.open(title)}</a>
       ${
         level !== 'none' &&
-        html`<a class="button" href="${hrefOf({ page: 'scenario', of })}">${t.test}</a>`
+        html`<a class="button" href="${hrefOf({ page: 'scenario', of })}">${t.test}</a> ${
+            fallOf(loan) &&
+            html`<a class="button" href="${hrefOf({ page: 'tower', of, loan: loan.id })}"
+              >${m.tower.view}</a
+            >`
+          }`
       }
     </div>
   </div>`;

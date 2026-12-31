@@ -21,7 +21,6 @@ const words = (loan: ValuedLoan, move = 0) => {
     now: NOW,
     reading: { status: 'ready', of: '1', lookup: only(loan), readAt: NOW, again: 'no' },
     search: { text: '', invalid: false },
-    fall: 0,
     trial: { ...noTrial, move },
     scenario: {},
     ...calm,

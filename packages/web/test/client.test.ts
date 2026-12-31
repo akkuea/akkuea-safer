@@ -38,6 +38,8 @@ describe('addresses', () => {
     { page: 'method' },
     { page: 'overview', of: 'example' },
     { page: 'scenario', of: NOBODY },
+    { page: 'tower', of: NOBODY },
+    { page: 'tower', of: `testnet/${NOBODY}`, loan: 'xoxno-127' },
     { page: 'loan', of: '127', loan: 'xoxno-127' },
     { page: 'loan', of: `testnet/${NOBODY}`, loan: 'xoxno-127' },
     { page: 'practice' },

@@ -14,6 +14,7 @@ test('bundles a page whose every file is there', async () => {
   expect(fonts.map(([, font = '']) => font)).toEqual([
     '/fonts/geist.woff2',
     '/fonts/geist-mono.woff2',
+    '/fonts/archivo.woff2',
   ]);
   expect(assets.has('/fonts/geist.woff2')).toBe(true);
 });

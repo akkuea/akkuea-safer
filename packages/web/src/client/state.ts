@@ -31,8 +31,8 @@ export interface State {
   readonly now: number;
   readonly reading: Reading | null;
   readonly search: { readonly text: string; readonly invalid: boolean };
-  /** How far the price of the loan on the start page fell, in thousandths. */
-  readonly fall: number;
+  /** What the tower on screen says about itself. */
+  readonly stage: Stage;
   /** What somebody is trying on one loan. */
   readonly trial: Trial;
   /** Change of each price in the scenario, in hundredths. */
@@ -52,6 +52,16 @@ export interface State {
   readonly watched: Watched | null;
 }
 
+/** How it goes with the tower, which moves by itself. */
+export interface Stage {
+  readonly net: 'off' | 'on' | 'used';
+  readonly sound: boolean;
+  /** Rising once nothing is left of the tower, and high once it covers the words. */
+  readonly sea: 'low' | 'rising' | 'high';
+  /** The price that starts a liquidation, in words. */
+  readonly at: string;
+}
+
 export type Checking =
   | { readonly status: 'busy' }
   | { readonly status: 'failed'; readonly failure: Failure }
@@ -66,6 +76,7 @@ export const firstWish: Wish = { limit: parseWad('1.20'), days: 7, half: true };
 
 /** How everything that asks for more than a lookup starts. */
 export const calm = {
+  stage: { net: 'off', sound: false, sea: 'low', at: '' },
   check: null,
   rehearsal: null,
   wallet: null,
