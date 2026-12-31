@@ -71,7 +71,7 @@ They are in [CONTRIBUTING.md](https://github.com/akkuea/akkuea-safer/blob/main/C
 ## This documentation
 
 It is Markdown in [`docs`](https://github.com/akkuea/akkuea-safer/tree/main/docs), in the format of
-[Mintlify](https://www.mintlify.com/docs). It reads the same on GitHub.
+[Mintlify](https://www.mintlify.com/docs), and it is online at [akkuea.mintlify.site](https://akkuea.mintlify.site). It reads the same on GitHub.
 
 - [`docs.json`](https://github.com/akkuea/akkuea-safer/blob/main/docs/docs.json) has the menu. A page that is not there fails the tests.
 - Every page starts with a `title` and a `description`. The description has to make sense alone, because lists and search

@@ -42,7 +42,7 @@ export async function pack(): Promise<string> {
     version,
     description,
     keywords: ['stellar', 'soroban', 'lending', 'liquidation', 'health factor', 'blend', 'xoxno'],
-    homepage: 'https://github.com/akkuea/akkuea-safer#readme',
+    homepage: 'https://akkuea.mintlify.site/sdk',
     bugs: 'https://github.com/akkuea/akkuea-safer/issues',
     repository: {
       type: 'git',

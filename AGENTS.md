@@ -24,6 +24,7 @@ later. It reads two protocols, XOXNO Lending and Blend v2.1. TypeScript, run and
 | [docs](docs)                         | The documentation. [docs.json](docs/docs.json) is its menu           |
 
 [Architecture](docs/architecture.md) follows a lookup and a safety net through the files.
+The documentation is online at [akkuea.mintlify.site](https://akkuea.mintlify.site), made from `docs`.
 
 ## Commands
 

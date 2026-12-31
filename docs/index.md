@@ -59,4 +59,5 @@ Everything that signs stays on testnet until a second person has reviewed that c
 
 - **Code:** [github.com/akkuea/akkuea-safer](https://github.com/akkuea/akkuea-safer), under Apache 2.0
 - **Web app:** [safer.acachete.xyz](https://safer.acachete.xyz)
+- **This documentation:** [akkuea.mintlify.site](https://akkuea.mintlify.site), and as Markdown in [`docs`](https://github.com/akkuea/akkuea-safer/tree/main/docs)
 - **Package:** [`@akkuea/safer`](https://www.npmjs.com/package/@akkuea/safer) on npm

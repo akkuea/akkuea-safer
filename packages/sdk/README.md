@@ -8,6 +8,8 @@ wallets, lending pages and bots, on [XOXNO Lending](https://github.com/XOXNO/rs-
 npm install @akkuea/safer
 ```
 
+**[Documentation](https://akkuea.mintlify.site/sdk)** · [Safety nets](https://akkuea.mintlify.site/sdk-safety-nets) · [Every function](https://akkuea.mintlify.site/sdk-reference) · [The app that is made with it](https://safer.acachete.xyz)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/diagrams/sdk-parts-dark.svg">
   <img alt="What is in the package. From @akkuea/safer, createSafer, riskOf and repaymentFor read a loan on mainnet or testnet, and createNets signs, reads, watches and cancels safety nets on testnet. The practice part opens loans with test money. All of them ask public Stellar servers, which read the contracts of XOXNO and Blend. The math part asks nobody." src="../../docs/diagrams/sdk-parts-light.svg">
@@ -83,7 +85,7 @@ npx @akkuea/safer watch safer-net-1.1_2000.AAAA…
   refuses anything else than one repayment to a contract that it knows. Use it on a net that comes from somebody
   else.
 - **`nets.cancel(wallet, net)`** makes every copy worthless.
-- **[The format](https://github.com/akkuea/akkuea-safer/blob/main/docs/net-format.md)** is written down, for a
+- **[The format](https://akkuea.mintlify.site/net-format)** is written down, for a
   watcher in another language.
 
 ## Try it with test money
@@ -117,7 +119,7 @@ import { healthFactor, withPrices, withRepayment } from '@akkuea/safer/math';
 - **It runs in browsers and in Node.js 22.12 or later**, as ES modules. Its only dependency is
   `@stellar/stellar-sdk`, and no object of that package goes in or out, so yours can be another version.
 - **No promises.** The limit is a wish of the borrower that whoever watches keeps, and nobody can promise to stop a
-  liquidation. [All the risks](https://github.com/akkuea/akkuea-safer/blob/main/docs/risks.md).
+  liquidation. [All the risks](https://akkuea.mintlify.site/risks).
 
 Two programs that use it are in [examples](https://github.com/akkuea/akkuea-safer/tree/main/examples).
 Apache 2.0.

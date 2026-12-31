@@ -159,7 +159,7 @@ A lookup takes 10 to 25 requests to the RPC server, and up to 110 for an address
 
 ## Online
 
-It is at [safer.acachete.xyz](https://safer.acachete.xyz). What is done, and what is still missing:
+It is at [safer.acachete.xyz](https://safer.acachete.xyz), and [its documentation](https://akkuea.mintlify.site/web-app) explains every page. What is done, and what is still missing:
 
 - [x] RPC servers that take the visitors of a launch. [Four public ones](../../docs/rpc.md), one behind
       the other. A server with a key can go in front of them if many people come.

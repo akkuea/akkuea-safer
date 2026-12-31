@@ -49,6 +49,7 @@ export async function renderLlms(): Promise<string> {
     [
       `- Source: ${REPO}`,
       '- Web app: https://safer.acachete.xyz',
+      '- Documentation: https://akkuea.mintlify.site',
       '- Package: https://www.npmjs.com/package/@akkuea/safer',
       '- Check it: `git clone`, `bun install`, `bun run check` without a network, and `bun run judge` against Stellar',
     ],

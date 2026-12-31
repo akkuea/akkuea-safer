@@ -2,7 +2,7 @@
 
 **See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
 
-**[Watch a real rescue, with one click](https://safer.acachete.xyz/#/demo)** · [Open Safer](https://safer.acachete.xyz) · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
+**[Watch a real rescue, with one click](https://safer.acachete.xyz/#/demo)** · [Open Safer](https://safer.acachete.xyz) · [Documentation](https://akkuea.mintlify.site) · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
 [How to run](#how-to-run) · [Build on it](#build-on-it) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
 [What is finished](#what-is-finished)
 
@@ -337,7 +337,7 @@ It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other li
 
 ## More
 
-- [The documentation](docs/index.md): every page, by what you came to do
+- **[The documentation](https://akkuea.mintlify.site)**: every page, with a search. The same pages are in [`docs`](docs/index.md)
 - [Claims and proof](docs/claims.md): each claim with its test or its transaction, and what that does not show
 - [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Verification](docs/verification.md): how we compared, and what is not covered
