@@ -21,15 +21,15 @@ The types are in [`position.ts`](https://github.com/akkuea/akkuea-safer/blob/mai
 
 ## The two protocols
 
-| Word           | Protocol | What it means                                                                                                                       |
-| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Controller** | XOXNO    | The one contract that people call to supply, borrow and repay                                                                       |
-| **Account**    | XOXNO    | A loan with a number. Its owner is whoever holds the token with that number                                                         |
-| **Spoke**      | XOXNO    | A group of assets with its own risk settings. An account belongs to one                                                             |
-| **Hub**        | XOXNO    | A place where assets are lent, each with its own interest                                                                           |
-| **Pool**       | Blend    | The contract that lends a set of assets. Safer reads one for each network, [Fixed v2.1](./decisions.md#9-only-blend-v21) on mainnet |
-| **Reserve**    | Blend    | One asset of a pool                                                                                                                 |
-| **Backstop**   | Blend    | The insurance behind the pools. Safer uses it only to know which pools are of v2.1                                                  |
+| Word           | Protocol | What it means                                                                                                                                         |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Controller** | XOXNO    | The one contract that people call to supply, borrow and repay                                                                                         |
+| **Account**    | XOXNO    | A loan with a number. Its owner is whoever holds the token with that number                                                                           |
+| **Spoke**      | XOXNO    | A group of assets with its own risk settings. An account belongs to one                                                                               |
+| **Hub**        | XOXNO    | A place where assets are lent, each with its own interest                                                                                             |
+| **Pool**       | Blend    | The contract that lends a set of assets. Safer reads one for each network, [Fixed v2.1](./decisions.md#9-only-the-newest-version-of-blend) on mainnet |
+| **Reserve**    | Blend    | One asset of a pool                                                                                                                                   |
+| **Backstop**   | Blend    | The insurance behind the pools. Safer uses it only to know which pools are of v2.1                                                                    |
 
 ## The safety net
 

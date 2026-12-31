@@ -108,6 +108,7 @@ test('a page that lacks its beginning is noticed', () => {
 });
 
 test('names headings as GitHub does', () => {
-  const page = '## 1. No `code`, please\n## Twice\n## Twice\n```bash\n# not one\n```\n';
+  const page =
+    '## 1. No `code`, please\n## Twice\n## Twice\n## Version 2.1\n```bash\n# not one\n```\n';
   expect([...anchorsOf(page)]).toEqual(['1-no-code-please', 'twice', 'twice-1']);
 });

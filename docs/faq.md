@@ -45,7 +45,7 @@ extension, which was not tried with the extension itself. [How to connect one](.
 ## Which loans does it read?
 
 Every account of XOXNO Lending, and the Fixed v2.1 pool of Blend. Not Blend v2, and not other pools in the web app.
-[Why](./decisions.md#9-only-blend-v21).
+[Why](./decisions.md#9-only-the-newest-version-of-blend).
 
 ## Why is my health factor missing?
 

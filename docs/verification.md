@@ -126,7 +126,7 @@ answer about a loan that can be liquidated now, and we found none on either netw
 
 - **Every borrower on Blend.** A server only remembers recent events, so borrowers who have not moved
   for days are not in the sample.
-- **Blend v2.** Safer does not read it. [Why](./decisions.md#9-only-blend-v21).
+- **Blend v2.** Safer does not read it. [Why](./decisions.md#9-only-the-newest-version-of-blend).
 - **A health factor under 1.** Nobody in the sample had one.
 - **Prices that the contract refuses.** None came up. Safer then gives no health factor, as the
   contract does, and only the unit tests cover it.

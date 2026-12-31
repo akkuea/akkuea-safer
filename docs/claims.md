@@ -134,5 +134,5 @@ All of this is on testnet.
 - **No alerts.** Safer has no service that watches. The package has what one needs, in [`follow`](./sdk.md#look-again-and-again).
 - **The Varial extension was not tried itself.** The code follows its source and is tested against a stand-in.
 - **What a liquidation costs on XOXNO** has not been compared with a real one, because none was found.
-- **Not every pool of Blend.** Safer reads Fixed v2.1 on mainnet, and [nothing of v2](./decisions.md#9-only-blend-v21).
+- **Not every pool of Blend.** Safer reads Fixed v2.1 on mainnet, and [nothing of v2](./decisions.md#9-only-the-newest-version-of-blend).
 - **No terms or privacy notice** on the web app yet.

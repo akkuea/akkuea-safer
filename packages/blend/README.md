@@ -21,5 +21,5 @@ healthFactor(value.position);
   an auction, so the answer depends on when somebody takes it.
 - **Only v2.1.** Its pools run the same
   [code](https://github.com/blend-capital/blend-contracts-v2) as those of v2, with another backstop
-  behind them. [Why we leave v2 out](../../docs/decisions.md#9-only-blend-v21).
+  behind them. [Why we leave v2 out](../../docs/decisions.md#9-only-the-newest-version-of-blend).
 - **Only collateral counts.** Supply that the user did not enable as collateral is left out.

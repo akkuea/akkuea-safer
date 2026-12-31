@@ -40,11 +40,15 @@ export function parsePage(text: string): Omit<Page, 'name'> {
 export const withoutCode = (markdown: string): string =>
   markdown.replaceAll(/^(\s*)```[\s\S]*?^\1```$/gm, '').replaceAll(/`[^`\n]*`/g, '');
 
-/** What the headings of a page are called in an address, as GitHub and Mintlify do it. */
+/**
+ * What the headings of a page are called in an address. One with a dot inside a word is left out, because
+ * GitHub and Mintlify do not agree on its name.
+ */
 export function anchorsOf(markdown: string): Set<string> {
   const anchors = new Set<string>();
   const prose = markdown.replaceAll(/^```[\s\S]*?^```$/gm, '');
   for (const [, heading = ''] of prose.matchAll(/^#{1,6} (.+)$/gm)) {
+    if (/\w\.\w/.test(heading)) continue;
     const name = heading
       .toLowerCase()
       .replaceAll(/[^\p{L}\p{N}_\- ]/gu, '')

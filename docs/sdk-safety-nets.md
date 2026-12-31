@@ -26,9 +26,9 @@ Without a wallet, `practiceWallet()` makes one with a new key, for tests.
 import { createNets, createSafer, parseWad, shareOf } from '@akkuea/safer';
 
 const { loans } = await createSafer({ network: 'testnet' }).loansOf(wallet.address);
-const [loan] = loans;
+const loan = loans[0];
 if (loan?.status !== 'valued') throw new Error('there is no loan');
-const [debt] = loan.position.debt;
+const debt = loan.position.debt[0];
 if (!debt) throw new Error('nothing is owed');
 
 const nets = createNets();
