@@ -1,6 +1,6 @@
 ---
 title: 'The command line'
-description: 'The safer command reads a loan on XOXNO or Blend and watches a safety net on testnet. Every option, what it prints and what its exit code means.'
+description: 'The safer command reads a loan on XOXNO or Blend, follows it and tells you when it is close, and watches a safety net on testnet. Every option, what it prints and what its exit code means.'
 ---
 
 There are two ways to have the command. They run the same code.
@@ -34,6 +34,16 @@ testnet. [Other ways to watch, and how often](./watching.md).
 With an address in the variable `SAFER_ALERTS`, it also [writes to you](./watching.md#alerts) when the limit is close and when the net
 pays.
 
+## Follow a loan
+
+```bash
+bun safer follow xoxno 8 --network mainnet --warn 1.3      # until you stop it
+bun safer follow blend G… --network mainnet --once         # one look, for something else to repeat
+```
+
+It reads a loan again and again, prints its health, and [writes to you](./watching.md#follow-a-loan-on-mainnet-too) when it is low. It signs nothing, so it works
+for real loans. It never prints whose loan it is.
+
 ## Options
 
 | Option              | What it does                                          | Without it                                                                   |
@@ -42,16 +52,16 @@ pays.
 | `--rpc <url>`       | The Stellar RPC server to read a loan from            | [Public ones](./rpc.md)                                                      |
 | `--pool <address>`  | A Blend pool, when it is not the default one          | [Fixed v2.1](./verification.md#the-contracts-that-it-uses), or the test pool |
 | `--target <health>` | The health to suggest a way back to                   | 1.5                                                                          |
-| `--every <seconds>` | How often to look while watching                      | 15                                                                           |
+| `--every <seconds>` | How often to look                                     | 15, or 60 to follow a loan                                                   |
 | `--once`            | Looks a single time                                   |                                                                              |
-| `--warn <health>`   | Tells you when health is below this, while watching   | A twentieth above the limit of the net                                       |
+| `--warn <health>`   | Tells you when health is below this                   | 1.25, or a twentieth above the limit of a net                                |
 
 ## Exit codes
 
-| Code | When                                                                                                                                                                         |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | It answered. When watching: the net was sent, now or before, or cancelled, or with `--once` it would work                                                                    |
-| 1    | Something is wrong with what was asked, or the network did not answer. When watching: the net expired, with `--once` it would not work now, or the last alert did not arrive |
+| Code | When                                                                                                                                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | It answered. When watching: the net was sent, now or before, or cancelled, or with `--once` it would work                                                                                                                 |
+| 1    | Something is wrong with what was asked, or the network did not answer. When watching: the net expired, with `--once` it would not work now, or the last alert did not arrive. When following with `--once`: health is low |
 
 So a schedule that runs it with `--once` fails when the net expired or would not work now. One that was already sent or
 cancelled gives 0, though it protects nothing any more. The text says which.

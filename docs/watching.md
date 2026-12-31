@@ -45,9 +45,25 @@ bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to re
 Somebody who installed [the package](https://github.com/akkuea/akkuea-safer/blob/main/packages/sdk/README.md) has the same command, with Node.js and without this
 repository: `npx @akkuea/safer watch`.
 
+## Follow a loan, on mainnet too
+
+A loan without a safety net can be watched as well. This signs nothing and pays nothing: it reads the loan every minute,
+and tells you when health is low, what would end the loan and what would fix it.
+
+```bash
+export SAFER_ALERTS=https://ntfy.sh/a-long-name-that-nobody-can-guess
+bun safer follow xoxno 8 --network mainnet --warn 1.3
+bun safer follow blend G… --network mainnet
+```
+
+You hear when health is below what you say with `--warn`, 1.25 without it, and again for each twentieth that it falls
+further. Repaying is up to you, in the app of the protocol. In [a schedule](#a-schedule-on-github), add `--once`: the look fails when health
+is low, so GitHub writes to you even without an address for alerts.
+
 ## Alerts
 
-The command can write to you, so that you hear about your loan while you are away from it:
+The command can write to you, so that you hear about your loan while you are away from it. When it watches a safety net,
+that is:
 
 - when it begins, so that you know today whether the messages arrive
 - when health is less than a twentieth above the limit, or below what you say with `--warn`
@@ -71,7 +87,8 @@ export SAFER_ALERTS=https://ntfy.sh/a-long-name-that-nobody-can-guess
 bun safer watch safer-net-1.1_10.AAAA… --warn 1.25
 ```
 
-Any other address that starts with `https://` gets the message as plain text. **That address is a secret:** whoever knows it
+We tried ntfy, [on testnet](./verification.md#the-alerts). The other three follow what each service documents, and nobody has tried them yet. Any other
+address that starts with `https://` gets the message as plain text. **That address is a secret:** whoever knows it
 can write to you, and with ntfy also read what you get. So it is no option of the command, because other
 programs can see those, and no message or error repeats it. A message says the health of the loan, and which account of
 XOXNO it is. The service that carries it can read that too.

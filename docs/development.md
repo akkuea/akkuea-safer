@@ -29,6 +29,7 @@ about half a minute.
 | `bun run verify`            | Compares loans with the contracts. `--network mainnet --sample all` for all of them | Network, some minutes       |
 | `bun run mutants`           | Makes mistakes on purpose, and sees whether the tests notice                        | Two minutes                 |
 | `bun run evidence`          | Checks the saved rescues                                                            | Nothing                     |
+| `bun run verify:alerts`     | Has the command watch a loan, and reads the alerts that arrive                      | Network, a minute           |
 | `bun run backtest`          | A year of prices                                                                    | Nothing                     |
 | `bun run try`               | Installs the package from its file, outside the repository, and uses it             | npm, Node.js 22.18, network |
 | `bun run try --published`   | The same, with the version that npm serves                                          | npm, Node.js 22.18, network |

@@ -7,6 +7,7 @@ Shows how close a lending position is to liquidation, and watches a
 bun run safer xoxno 7
 bun run safer blend G... --target 2
 bun run safer xoxno 7 --network mainnet
+bun run safer follow xoxno 7 --network mainnet    # tells you when health is low
 bun run safer watch safer-net-1.1_10.AAAA…    # sends it when health falls below its limit
 ```
 

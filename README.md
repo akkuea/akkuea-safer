@@ -270,6 +270,7 @@ Then, in three steps:
 
 There is a command too. `bun safer xoxno 8 --network mainnet` says the same about a loan,
 `bun safer blend <address>` does it for Blend, and `bun safer watch <safety net>` watches one.
+`bun safer follow xoxno 8 --network mainnet` looks again every minute, and [writes to your phone](docs/watching.md#follow-a-loan-on-mainnet-too) when health is low.
 
 Nothing needs a setting. [The ones there are](packages/web/README.md#settings).
 
@@ -396,21 +397,22 @@ bun run try
 
 ## What is finished
 
-| Part                                                   | State                                                                            |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Loans on XOXNO and Blend v2.1, read from the contracts | Works on mainnet and testnet                                                     |
-| Distance to liquidation, scenarios and plans           | Works, checked against the contracts                                             |
-| Paying, and signing, sending and cancelling a net      | Works on testnet, on both protocols                                              |
-| Paying a smaller amount when the wallet holds less     | Works on testnet, on both protocols                                              |
-| Calling off a liquidation that has begun               | Works on testnet, on Blend. XOXNO liquidates at once                             |
-| Rehearsing a payment of a real loan                    | Works on mainnet, as a simulation                                                |
-| The package for others, `@akkuea/safer`                | On npm. Works in Node.js and in a browser                                        |
-| Watching while you are away                            | Works for safety nets, with a command or [a schedule of yours](docs/watching.md) |
-| What a liquidation would cost                          | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet     |
-| Four public servers, each behind the other             | Works, [measured](docs/rpc.md) on 29 December 2026                               |
-| Signing with the Varial extension                      | Written from its source, and not tried with the extension itself                 |
-| Signing on mainnet                                     | Not open, until a second person reviews the code                                 |
-| An outside audit, and users                            | None yet                                                                         |
+| Part                                                                       | State                                                                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Loans on XOXNO and Blend v2.1, read from the contracts                     | Works on mainnet and testnet                                                                                  |
+| Distance to liquidation, scenarios and plans                               | Works, checked against the contracts                                                                          |
+| Paying, and signing, sending and cancelling a net                          | Works on testnet, on both protocols                                                                           |
+| Paying a smaller amount when the wallet holds less                         | Works on testnet, on both protocols                                                                           |
+| Calling off a liquidation that has begun                                   | Works on testnet, on Blend. XOXNO liquidates at once                                                          |
+| Rehearsing a payment of a real loan                                        | Works on mainnet, as a simulation                                                                             |
+| The package for others, `@akkuea/safer`                                    | On npm. Works in Node.js and in a browser                                                                     |
+| Watching while you are away                                                | Works for safety nets, with a command or [a schedule of yours](docs/watching.md)                              |
+| [Alerts](docs/watching.md#follow-a-loan-on-mainnet-too) when health is low | Work from the command, for loans on mainnet too. Tried with ntfy, and not yet with Telegram, Discord or Slack |
+| What a liquidation would cost                                              | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet                                  |
+| Four public servers, each behind the other                                 | Works, [measured](docs/rpc.md) on 29 December 2026                                                            |
+| Signing with the Varial extension                                          | Written from its source, and not tried with the extension itself                                              |
+| Signing on mainnet                                                         | Not open, until a second person reviews the code                                                              |
+| An outside audit, and users                                                | None yet                                                                                                      |
 
 ## Documentation
 

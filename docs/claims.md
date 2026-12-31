@@ -135,8 +135,8 @@ All of this is on testnet.
 - **No outside audit.** Nobody but its author has reviewed the code that signs.
 - **No users**, and no safety net on a real loan.
 - **No signing on mainnet.** It waits for that review.
-- **No service that watches for you.** The command writes to you when a loan with a safety net gets close, but only while somebody
-  runs it, and on testnet. [How](./watching.md#alerts). The web app sends nothing.
+- **No service that watches for you.** The command [writes to you](./watching.md#follow-a-loan-on-mainnet-too) when a loan gets close, on mainnet too, but only while somebody
+  runs it. The web app sends nothing.
 - **The Varial extension was not tried itself.** The code follows its source and is tested against a stand-in.
 - **What a liquidation costs on XOXNO** has not been compared with a real one, because none was found.
 - **Not every pool of Blend.** Safer reads Fixed v2.1 on mainnet, and [nothing of v2](./decisions.md#9-only-the-newest-version-of-blend).

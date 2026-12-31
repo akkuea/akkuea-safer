@@ -13,14 +13,19 @@ import {
   type View,
 } from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
+import { follow } from './follow.ts';
 import { renderReport } from './report.ts';
 import { tellAt } from './alerts.ts';
+import type { End, LookOptions } from './look.ts';
 import { watch } from './watch.ts';
 
 const usage = `Shows how close a lending position is to liquidation, and looks after a loan on testnet.
 
   safer xoxno <account number>
   safer blend <address>
+  safer follow xoxno <account number>
+  safer follow blend <address>
+                              reads it again and again, and tells you when health is low
   safer watch <safety net>    sends a signed repayment when health falls below its limit
 
 Options
@@ -28,9 +33,11 @@ Options
   --rpc <url>        Stellar RPC server, public ones by default
   --pool <address>   Blend pool, when it is not the default one
   --target <health>  health to suggest a way back to, 1.5 by default
-  --every <seconds>  how often to look at a loan, 15 by default
-  --once             look a single time, for something else to repeat. Fails if the net would not work
-  --warn <health>    tell you when health is below this. By default, a twentieth above the limit
+  --every <seconds>  how often to look, 15 by default, or 60 to follow a loan
+  --once             look a single time, for something else to repeat. Fails if the net would not work,
+                     or if health is low
+  --warn <health>    tell you when health is below this. By default 1.25, or a twentieth above the
+                     limit of a net
 
 SAFER_ALERTS, a variable of the environment, is where to tell you: an address of ntfy, Telegram, Discord
 or Slack. It is a secret, so it is not an option. https://akkuea.mintlify.site/watching#alerts
@@ -78,7 +85,7 @@ async function run(argv: string[]): Promise<string> {
       pool: { type: 'string' },
       rpc: { type: 'string' },
       target: { type: 'string', default: '1.5' },
-      every: { type: 'string', default: '15' },
+      every: { type: 'string' },
       once: { type: 'boolean', default: false },
       warn: { type: 'string' },
     },
@@ -90,37 +97,55 @@ async function run(argv: string[]): Promise<string> {
   }
   const network = values.network;
 
-  if (positionals[0] === 'watch') {
-    const every = Number(values.every);
-    if (!(every >= 1)) throw new UsageError(`not a number of seconds: ${values.every}`);
+  const [command] = positionals;
+  const every = Number(values.every ?? (command === 'follow' ? 60 : 15)) * 1000;
+  if (!(every >= 1000)) throw new UsageError(`not a number of seconds: ${String(values.every)}`);
+  const warn = values.warn === undefined ? undefined : parseWad(values.warn);
+  /** Sees to it that cron, or GitHub, tells whoever owes when all is not well. */
+  const watching = async (begin: (options: LookOptions) => Promise<End>): Promise<string> => {
     const address = process.env['SAFER_ALERTS'];
-    const { text, ok } = await watch(createTestnet(), positionals[1] ?? '', {
-      every: every * 1000,
+    const { text, ok } = await begin({
+      every,
       once: values.once,
-      warn: values.warn === undefined ? undefined : parseWad(values.warn),
       tell: address ? tellAt(address) : undefined,
       say: (line) => process.stdout.write(`${line}\n`),
     });
-    // So that cron, or GitHub, tells whoever owes that nothing protects them now, or that an alert did not arrive.
     if (!ok) process.exitCode = 1;
     return text;
+  };
+
+  if (command === 'watch') {
+    const net = positionals[1] ?? '';
+    return watching((options) => watch(createTestnet(), net, { ...options, warn }));
   }
 
-  const { title, read } = chooseReader(positionals[0], positionals[1], network, values.pool);
-  const { ledger, value } = await snapshot(
+  const [protocol, id] = command === 'follow' ? positionals.slice(1) : positionals;
+  const { title, read } = chooseReader(protocol, id, network, values.pool);
+  const transport =
     values.rpc === undefined
       ? connect(networks[network])
-      : rpcTransport({ url: values.rpc, networkPassphrase: networks[network].passphrase }),
-    async (view, ledger) => {
+      : rpcTransport({ url: values.rpc, networkPassphrase: networks[network].passphrase });
+  const target = parseWad(values.target);
+  const look = async () => {
+    const { ledger, value } = await snapshot(transport, async (view, ledger) => {
       const account = await read(view, ledger);
       const names = await readTokenNames(
         view,
         account.prices.map(({ asset }) => asset),
       );
       return { account, names };
-    },
+    });
+    return { ledger, ...value, target };
+  };
+  if (command !== 'follow') return renderReport({ title, ...(await look()) });
+
+  const subject =
+    protocol === 'xoxno'
+      ? `Your XOXNO account ${id ?? ''} on ${network}`
+      : `Your Blend loan on ${network}`;
+  return watching((options) =>
+    follow(look, { ...options, subject, warn: warn ?? parseWad('1.25') }),
   );
-  return renderReport({ title, ledger, ...value, target: parseWad(values.target) });
 }
 
 try {

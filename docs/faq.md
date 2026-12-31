@@ -26,7 +26,8 @@ loans, and it would need audits. [What we gave up](./decisions.md#12-a-signature
 ## Who watches my loan?
 
 Whoever you choose: a page left open, a computer that runs the command, a schedule of your own, or a friend. Safer runs no
-service that does. [Three ways](./watching.md).
+service that does. [Three ways](./watching.md). The command can also
+[write to your phone](./watching.md#follow-a-loan-on-mainnet-too) when the health of a loan on mainnet is low.
 
 ## What does it cost?
 

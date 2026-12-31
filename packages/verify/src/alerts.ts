@@ -45,16 +45,36 @@ const net = await borrower.signAhead(loan, quarter, { limit: parseWad('1.2'), le
 
 const command = fileURLToPath(new URL('../../cli/src/main.ts', import.meta.url));
 // The loan opens with a health of 1.30, so it is already close to a warning at 1.35.
+const env = { ...process.env, SAFER_ALERTS: address };
+
+// Following a loan signs nothing, so it is also for mainnet. Here it is low from the start.
+const which = loan.protocol === 'xoxno' ? loan.account : borrower.owner;
+const args = ['follow', protocol, which, '--once', '--warn', '1.35'];
+const follower = Bun.spawnSync(['bun', command, ...args], { env, stderr: 'inherit' });
+if (follower.exitCode !== 1) throw new Error('nobody would hear that health is low');
+console.log(`PASS  It says what would fix a loan: ${await waitFor('brings health to 1.50')}`);
+
 const watcher = Bun.spawn(
   ['bun', command, 'watch', netToText(net), '--every', '5', '--warn', '1.35'],
-  { env: { ...process.env, SAFER_ALERTS: address }, stdout: 'inherit', stderr: 'inherit' },
+  { env, stdout: 'inherit', stderr: 'inherit' },
 );
 try {
   console.log(`PASS  It said that it began: ${await waitFor('Watching')}`);
-  console.log(`PASS  It warned before the limit: ${await waitFor('health is')}`);
+  console.log(`PASS  It warned before the limit: ${await waitFor('Its safety net pays below')}`);
   await borrower.fall(loan);
   console.log(`PASS  It said what it paid: ${await waitFor('Repaid')}`);
   if ((await watcher.exited) !== 0) throw new Error('the command did not end well');
+
+  // On mainnet the loan is somebody's, so nothing that it says goes into this log.
+  if (protocol === 'xoxno') {
+    const answers = [1, 2, 3, 4, 5].map((account) => {
+      const mainnet = [String(account), '--network', 'mainnet', '--once'];
+      const { stdout } = Bun.spawnSync(['bun', command, 'follow', 'xoxno', ...mainnet]);
+      return stdout.toString();
+    });
+    if (!answers.some((text) => /^Health \d/.test(text))) throw new Error('it read no real loan');
+    console.log('PASS  It follows a loan on mainnet');
+  }
 } finally {
   watcher.kill();
   await borrower.settle(loan);

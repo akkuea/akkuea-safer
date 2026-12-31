@@ -37,6 +37,7 @@ Safer has no smart contract of its own, holds no money and asks for no key.
 | Read loans on XOXNO and on Blend v2.1                     | Yes                           | Yes     |
 | Distance to liquidation, scenarios, what would fix a loan | Yes                           | Yes     |
 | Compare our number with the contract                      | Yes                           | Yes     |
+| Tell you when health is low, from the command             | Yes                           | Yes     |
 | Pay, and sign, send, watch and cancel a safety net        | Only a simulation, not a send | Yes     |
 | Pay a smaller amount when the wallet holds less           | No                            | Yes     |
 | Call off a liquidation that has begun, on Blend           | No                            | Yes     |

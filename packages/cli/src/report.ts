@@ -71,7 +71,10 @@ function holdings({ ledger, account, names }: ReportInput): string {
 }
 
 /** The price of each asset at which liquidation starts, while every other price stays. */
-function limits({ account: { position, prices }, names }: ReportInput): string {
+export function limits({
+  account: { position, prices },
+  names,
+}: Pick<ReportInput, 'account' | 'names'>): string {
   const health = healthFactor(position);
   if (health === null || health < WAD) return '';
 
@@ -89,7 +92,12 @@ function limits({ account: { position, prices }, names }: ReportInput): string {
     : 'No price on its own is close to starting a liquidation';
 }
 
-function remedies({ account: { position }, names, target }: ReportInput): string {
+/** What would bring health back to the target. */
+export function remedies({
+  account: { position },
+  names,
+  target,
+}: Omit<ReportInput, 'title' | 'ledger'>): string {
   const line = (verb: string, { asset }: Leg, amount: bigint | null) =>
     amount ? [`${verb} ${group(atLeast(amount))} ${nameOf(asset, names)}`] : [];
   const lines = [

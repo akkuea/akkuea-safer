@@ -108,6 +108,11 @@ fast fall of the market is not tried.
 What nobody has tried: a net on mainnet, many people sending at once, and signing with the
 Varial extension itself. We follow the messages in its source, and test them against a stand-in.
 
+## The alerts
+
+`bun run verify:alerts` opens a loan on testnet, and gives [the command](./watching.md#alerts) an address at ntfy that it makes up. Then
+it reads what arrived there, as the phone of that person would.
+
 ## What a liquidation costs
 
 Safer also says what a liquidation would take. That is harder to compare, because the contracts only
@@ -187,6 +192,7 @@ bun run judge                                     # 25 claims, in about five min
 bun run evidence                                  # the rescues in the README, without a network
 bun run mutants                                   # 314 mistakes made on purpose, in about two minutes
 bun run backtest                                  # a year of real prices, without a network
+bun run verify:alerts                             # does an alert arrive? In about a minute
 bun run verify --network mainnet --sample all     # every loan that we can find
 ```
 
