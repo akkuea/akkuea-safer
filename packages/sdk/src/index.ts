@@ -4,7 +4,15 @@ export { publicServers, type Server } from '@akkuea/safer-soroban';
 export type { Loan, Lookup, Query, Source, UnpricedLoan, ValuedLoan } from './loans.ts';
 export { createNets, shareOf, type NetLook, type Nets, type NetTerms, type Wish } from './nets.ts';
 export { createReader, type Reader, type ReaderOptions } from './reader.ts';
-export { repaymentFor, riskOf, type Move, type Repayment, type Risk } from './risk.ts';
+export {
+  repaymentFor,
+  riskOf,
+  stepsFor,
+  type Move,
+  type Repayment,
+  type Risk,
+  type Step,
+} from './risk.ts';
 export {
   createSafer,
   type FollowOptions,

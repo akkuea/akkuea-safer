@@ -2,9 +2,11 @@ import {
   healthFactor,
   liquidationPoint,
   mulDiv,
+  repayFrom,
   repayToReach,
   rescale,
   WAD,
+  withRepayment,
   type Leg,
 } from '@akkuea/safer-core';
 import type { ValuedLoan } from './loans.ts';
@@ -85,12 +87,53 @@ export function repaymentFor(
   if (now === null || now >= health) return null;
   const debt = largest(position.debt);
   if (!debt) return null;
-  const { market, asset } = debt;
-  const needed = repayToReach(position, market, health) ?? debt.amount;
+  return payable(debt, names, repayToReach(position, debt.market, health));
+}
+
+/** What to sign now, so that a safety net sent at its `limit` leaves the loan with a health of `goal`. */
+export interface Step {
+  /** Send it when health falls below this, as a wad. */
+  readonly limit: bigint;
+  /** The health to go back to then, as a wad. */
+  readonly goal: bigint;
+}
+
+/**
+ * The repayments for one or more safety nets of a loan, of the debt that counts the most: a small one
+ * first, say, and another one if health goes on falling. Each counts on the ones before it being paid, so
+ * give the highest limit first. When that debt is not enough for a goal, the step is all that is left of it.
+ *
+ * A net that is sent late, below its limit, leaves health lower than its goal. Interest until then does too.
+ */
+export function stepsFor(
+  { position, names }: Pick<ValuedLoan, 'position' | 'names'>,
+  steps: readonly Step[],
+): (Repayment & Step)[] {
+  const debt = largest(position.debt);
+  if (!debt) return [];
+  let left = position;
+  let above: bigint | null = null;
+  return steps.flatMap(({ limit, goal }) => {
+    if (above !== null && limit >= above) throw new RangeError('give the highest limit first');
+    above = limit;
+    const now = left.debt.find(({ market }) => market === debt.market) ?? debt;
+    const repayment = payable(now, names, repayFrom(left, now.market, limit, goal));
+    // The ones before it already repay everything.
+    if (repayment.amount === 0n) return [];
+    left = withRepayment(left, now.market, repayment.amount);
+    return [{ ...repayment, limit, goal }];
+  });
+}
+
+/** An amount that a wallet can pay: all of the debt when `needed` is null. */
+function payable(
+  { market, asset, amount: owed }: Leg,
+  names: ValuedLoan['names'],
+  needed: bigint | null,
+): Repayment {
   // No token here is finer than this, and rounding up lands on the safe side.
-  const payable = rescale(rescale(needed, 18, DECIMALS, 'up'), DECIMALS, 18, 'up');
-  const amount = payable > debt.amount ? debt.amount : payable;
-  return { market, asset, name: names[asset] ?? asset, amount };
+  const amount = rescale(rescale(needed ?? owed, 18, DECIMALS, 'up'), DECIMALS, 18, 'up');
+  return { market, asset, name: names[asset] ?? asset, amount: amount > owed ? owed : amount };
 }
 
 export const largest = (debt: readonly Leg[]): Leg | undefined =>

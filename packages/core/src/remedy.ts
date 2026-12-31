@@ -16,6 +16,28 @@ export function repayToReach(position: Position, market: string, target: bigint)
 }
 
 /**
+ * How much of its asset to repay in one market, as a wad, once prices have brought health down to `from`,
+ * for it to go up to `target`. It is the same whichever price fell, because a repayment changes health by a
+ * share that depends on the debt alone. `null` when repaying all of that market's debt is not enough.
+ */
+export function repayFrom(
+  position: Position,
+  market: string,
+  from: bigint,
+  target: bigint,
+): bigint | null {
+  const leg = findLeg(position.debt, market);
+  if (from <= 0n || target <= from)
+    throw new RangeError('the target health must be above the other');
+  if (target <= WAD) throw new RangeError('the target health must be above 1');
+  if (leg.weighted === 0n) return null;
+  // What is left of the debt has to be from / target of it.
+  const excess = total(position.debt, 'weighted') * (target - from);
+  const repayment = mulDiv(excess, leg.amount, target * leg.weighted, 'up');
+  return repayment <= leg.amount ? repayment : null;
+}
+
+/**
  * How much of its asset to add as collateral in one market, as a wad, to bring health up to
  * `target`. Zero when it is already there, and `null` when that market does not count as collateral.
  */

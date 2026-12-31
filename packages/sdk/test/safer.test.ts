@@ -7,6 +7,7 @@ import {
   parseWad,
   repaymentFor,
   riskOf,
+  stepsFor,
   type ValuedLoan,
 } from '../src/index.ts';
 import { withRepayment } from '../src/math.ts';
@@ -41,6 +42,40 @@ test('says what to repay for a health, and that it is right', async () => {
     expect(after === null || after >= goal || repay.amount === first?.amount).toBe(true);
     expect(repaymentFor(loan, now)).toBeNull();
   }
+});
+
+test('says what to sign for one fall, and for another one after it', async () => {
+  const [limit, second, goal] = [parseWad('1.2'), parseWad('1.1'), parseWad('1.3')];
+  for (const loan of await valued()) {
+    const [first, then] = stepsFor(loan, [
+      { limit, goal },
+      { limit: second, goal },
+    ]);
+    if (!first || !then) throw new Error('something is owed');
+    const counted = (position: typeof loan.position) =>
+      position.debt.reduce((sum, { weighted }) => sum + weighted, 0n);
+    const after = withRepayment(loan.position, first.market, first.amount);
+    const last = withRepayment(after, then.market, then.amount);
+    const debt = loan.position.debt.find(({ market }) => market === first.market);
+    if (first.amount + then.amount === debt?.amount) continue;
+    // What is left of the debt is what the fall left of health, and the same again.
+    const close = (left: bigint, whole: bigint) => Number((left * 1_000_000n) / whole) / 1_000_000;
+    expect(close(counted(after), counted(loan.position))).toBeCloseTo(1.2 / 1.3, 4);
+    expect(close(counted(last), counted(after))).toBeCloseTo(1.1 / 1.3, 4);
+  }
+});
+
+test('never asks for more than is owed, and wants the first step first', async () => {
+  const [loan] = await valued();
+  const [debt] = loan?.position.debt ?? [];
+  if (!loan || !debt) throw new Error('there is a loan');
+  const only = { ...loan, position: { ...loan.position, debt: [debt] } };
+  const step = (limit: string, goal: string) => ({ limit: parseWad(limit), goal: parseWad(goal) });
+  const all = stepsFor(only, [step('1.2', '1000000000000000000'), step('1.1', '1.3')]);
+  expect(all.map(({ amount }) => amount)).toEqual([debt.amount]);
+  expect(() => stepsFor(only, [step('1.1', '1.3'), step('1.2', '1.3')])).toThrow('highest limit');
+  const paid = { ...loan, position: { ...loan.position, debt: [] } };
+  expect(stepsFor(paid, [step('1.1', '1.3')])).toEqual([]);
 });
 
 test('says nothing about a loan that owes nothing', async () => {

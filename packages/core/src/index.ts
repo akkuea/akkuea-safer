@@ -15,5 +15,5 @@ export {
   type Leg,
   type Position,
 } from './position.ts';
-export { depositToReach, repayToReach, withDeposit, withRepayment } from './remedy.ts';
+export { depositToReach, repayFrom, repayToReach, withDeposit, withRepayment } from './remedy.ts';
 export { liquidationPoint, withPrices, type LiquidationPoint } from './scenario.ts';

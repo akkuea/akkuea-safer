@@ -5,7 +5,9 @@ import {
   depositToReach,
   healthFactor,
   parseWad,
+  repayFrom,
   repayToReach,
+  withPrices,
   withDeposit,
   withRepayment,
   type Leg,
@@ -48,6 +50,65 @@ describe('repayToReach', () => {
   test('refuses an unknown market and a target that is not safe', () => {
     expect(() => repayToReach(hubs, 'USDC', target)).toThrow(RangeError);
     expect(() => repayToReach(hubs, 'hub2:USDC', parseWad('1'))).toThrow(RangeError);
+  });
+});
+
+describe('repayFrom', () => {
+  test('is what a fall to that health takes to undo', () => {
+    // Of 760, a net at 1.10 that goes back to 1.25 has to leave 1.10 / 1.25 of it: 91.2 less.
+    expect(repayFrom(hubs, 'hub2:USDC', parseWad('1.1'), target)).toBe(parseWad('91.2'));
+    expect(repayFrom(hubs, 'hub1:USDC', parseWad('1.1'), target)).toBe(parseWad('91.2'));
+    expect(repayFrom(hubs, 'hub1:USDC', parseWad('1.05'), target)).toBeNull();
+  });
+
+  test('takes all of the debt when that is exactly enough, and rounds up', () => {
+    // 100 of 760 is 13.157...%.
+    const from = 1_085_526_315_789_473_685n;
+    expect(repayFrom(hubs, 'hub1:USDC', from, target)).toBeLessThanOrEqual(parseWad('100'));
+    expect(repayFrom(hubs, 'hub1:USDC', from - 10n, target)).toBeNull();
+  });
+
+  test('refuses a goal that is no better, or not safe', () => {
+    const wrong: [string, string][] = [
+      ['1.25', '1.25'],
+      ['1.3', '1.25'],
+      ['0', '1.25'],
+      ['0.9', '1'],
+    ];
+    for (const [from, goal] of wrong) {
+      expect(() => repayFrom(hubs, 'hub2:USDC', parseWad(from), parseWad(goal))).toThrow(
+        RangeError,
+      );
+    }
+    expect(repayFrom(hubs, 'hub2:USDC', parseWad('0.9'), parseWad('1.01'))).not.toBeNull();
+    const settled = createPosition({
+      ...hubs,
+      debt: [...hubs.debt, leg('hub3:USDC', '0', '0', '0')],
+    });
+    expect(repayFrom(settled, 'hub3:USDC', parseWad('1.1'), target)).toBeNull();
+  });
+
+  test('reaches its goal after a price has fallen that far', () => {
+    fc.assert(
+      fc.property(positions, targets, fc.bigInt({ min: 1n, max: 999n }), (legs, goal, part) => {
+        const position = createPosition(legs);
+        const [debt] = position.debt;
+        const [collateral] = position.collateral;
+        if (!debt || !collateral) throw new Error('the generator always makes both');
+        // Only one collateral, so that its price alone decides health.
+        const alone = createPosition({ collateral: [collateral], debt: position.debt });
+        const fallen = withPrices(
+          alone,
+          new Map([[collateral.asset, (parseWad('1') * part) / 1000n]]),
+        );
+        const from = healthFactor(fallen) ?? 0n;
+        if (from <= 0n || from >= goal) return;
+        const repayment = repayFrom(alone, debt.market, from, goal);
+        if (repayment === null) return;
+        const after = healthFactor(withRepayment(fallen, debt.market, repayment)) ?? goal;
+        expect(after).toBeGreaterThanOrEqual(goal - goal / 10n ** 6n);
+      }),
+    );
   });
 });
 
