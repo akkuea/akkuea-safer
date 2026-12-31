@@ -57,7 +57,7 @@ export async function renderLlms(): Promise<string> {
     ['## Code', ...CODE.map(([path, says]) => `- [${path}](${RAW}/${path}): ${says}`)],
     [
       '## Optional',
-      `- [README](${RAW}/README.md): The same project in one long page, with the transactions of two rescues`,
+      `- [README](${RAW}/README.md): The whole project in one page, with the transactions of its rescues`,
       `- [Contributing](${RAW}/CONTRIBUTING.md): The rules of the code, and what each package does`,
       `- [Examples](${RAW}/examples/README.md): Two programs that use only the package`,
     ],

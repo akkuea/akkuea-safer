@@ -1,12 +1,37 @@
-<img src="docs/favicon.svg" width="96" height="96" alt="The logo of Akkuea Safer: a tower of three steps on an orange line">
+<p align="center">
+  <a href="https://safer.acachete.xyz"><img src="docs/favicon.svg" width="88" height="88" alt="The logo of Akkuea Safer: a tower of three steps on an orange line"></a>
+</p>
 
-# Akkuea Safer
+<h1 align="center">Akkuea Safer</h1>
 
-**See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
+<p align="center">
+  <strong>Know how far your loan on Stellar is from liquidation.<br>Sign today the repayment that can save it tomorrow.</strong>
+</p>
 
-**[Watch a real rescue, with one click](https://safer.acachete.xyz/#/demo)** · [Open Safer](https://safer.acachete.xyz) · [Documentation](https://akkuea.mintlify.site) · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
-[How to run](#how-to-run) · [Build on it](#build-on-it) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
-[What is finished](#what-is-finished)
+<p align="center">
+  <a href="https://github.com/akkuea/akkuea-safer/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/akkuea/akkuea-safer/ci.yml?branch=main&style=flat-square&label=checks&labelColor=0a0a0a" alt="State of the checks"></a>
+  <a href="https://www.npmjs.com/package/@akkuea/safer"><img src="https://img.shields.io/npm/v/@akkuea/safer?style=flat-square&label=npm&labelColor=0a0a0a&color=ff3e00" alt="Version on npm"></a>
+  <a href="https://akkuea.mintlify.site"><img src="https://img.shields.io/badge/docs-online-ff3e00?style=flat-square&labelColor=0a0a0a" alt="Documentation"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-ff3e00?style=flat-square&labelColor=0a0a0a" alt="License: Apache 2.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://safer.acachete.xyz"><strong>Open the app</strong></a> &nbsp;·&nbsp;
+  <a href="https://safer.acachete.xyz/#/demo"><strong>Watch a live rescue</strong></a> &nbsp;·&nbsp;
+  <a href="https://akkuea.mintlify.site"><strong>Documentation</strong></a> &nbsp;·&nbsp;
+  <a href="#build-on-it"><strong>Use the package</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://safer.acachete.xyz">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/rescue-dark.gif">
+      <img alt="A loan as a tower that stands in an orange sea, where liquidation starts. Its owner signs a safety net and the price crashes. The tower falls into the net, which repays 303.45 USDC of the debt, and it stands again. Liquidation starts at $0.0569 now, and it was $0.0794." src="docs/images/rescue-light.gif">
+    </picture>
+  </a>
+</p>
+
+<p align="center"><sub>The first page of the app, with an invented loan. Paste an address there and the tower is yours.</sub></p>
 
 If you borrow against your XLM and its price falls too far, anyone can sell part of it to pay your debt, and
 keep a bonus out of your pocket. That is a liquidation, and it does not wait until you wake up.
@@ -26,75 +51,51 @@ install. Our web app is made of the same code.
 You keep the loan, the money and the keys. **Safer has no smart contract of its own**, so there is nothing new
 to trust with your funds.
 
+> [!IMPORTANT]
+> Safer has had no outside audit and has no users yet. Everything that signs stays on testnet until somebody other than
+> its author has reviewed it. [What is not true yet](https://akkuea.mintlify.site/claims#not-true-yet).
+
+## Contents
+
+| Understand it                       | Check it                                                 | Use it                          |
+| ----------------------------------- | -------------------------------------------------------- | ------------------------------- |
+| [What Safer does](#what-safer-does) | [Check it yourself](#check-it-yourself)                  | [How to run](#how-to-run)       |
+| [Who it is for](#who-it-is-for)     | [Rescues that happened](#rescues-that-happened)          | [Build on it](#build-on-it)     |
+| [The safety net](#the-safety-net)   | [Can you trust the numbers?](#can-you-trust-the-numbers) | [Documentation](#documentation) |
+| [How it works](#how-it-works)       | [What is finished](#what-is-finished)                    | [Contributing](#contributing)   |
+
+## What Safer does
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/rescue-dark.svg">
-  <img alt="Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. A second signature in its safety net repays, calls that off, and health goes up to 1.15." src="docs/diagrams/rescue-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/idea-dark.svg">
+  <img alt="A loan has room above the line where liquidation starts. When the price falls, it loses room. If nobody acts, others sell the collateral. With Safer, the borrower sees it coming and repays or adds collateral in time." src="docs/diagrams/idea-light.svg">
 </picture>
 
-Both happened on testnet, on Blend's own contract. [The transactions](#open-them-on-stellar).
+| 1. It says how close you are                                                                                                                           | 2. It lets you sign a safety net                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg) | ![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](docs/images/net.jpg) |
+| On mainnet, with no wallet to connect                                                                                                                  | On testnet for now                                                                                                                                                                                                   |
 
-## Check it yourself
+### What it answers
 
-**In the browser, with one click.** Open [the live rescue](https://safer.acachete.xyz/#/demo) and choose XOXNO or Blend. It
-opens a loan on Stellar's test network with free test money, signs its safety net, tries to steal with that signature,
-brings the loan down, and lets the net repay it. It takes less than a minute most times, needs no wallet, and links to each
-transaction.
+| You ask                           | Safer says, for example                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| How close am I?                   | XLM can fall 3.2% before liquidation starts, at $0.1152                                 |
+| What if the market falls 10%?     | Which of your loans falls first, and how much is left in the others                     |
+| What fixes it?                    | Repay 484 USDC and XLM can fall 33.3%                                                   |
+| What would a liquidation cost me? | What somebody would pay for you, what they would take, and the difference that you lose |
+| Can I believe this number?        | How old each price is, and a button that asks the contract and shows both               |
 
-![The page of a live rescue that just ended: the tower of the loan stands again, and beside it are the six steps with their figures. A real loan with 400 XLM as collateral and 25.55 USDC owed, a net that pays 3.41 USDC below a health of 1.20, three attempts to steal that Stellar refused, a fall to 1.09, and a health of 1.26 after the net paid](docs/images/rescue.jpg)
+### Who it is for
 
-**From the code, with one command.** You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and no settings.
+People with small loans, for whom paying a service makes little sense. On 29 December 2026 we read
+37 loans with a debt on mainnet: half of the ones on Blend owed less than $756, and half of the ones on XOXNO less than
+$29. In 10 of the 37 wallets there was already enough to lift health by a tenth or more with a safety net, and the
+contracts would have taken it. One loan owes nearly all the debt, and that one can pay people to watch.
+[The numbers](docs/verification.md#what-people-owe).
 
-```bash
-git clone https://github.com/akkuea/akkuea-safer
-cd akkuea-safer
-bun install
-bun run judge --quick   # 24 claims, in three to four minutes
-bun run judge           # one more: a liquidation called off. Interest has to do its work, so about five
-```
-
-It reads real loans on mainnet. On testnet it opens its own with free test money, makes them fall, and has two
-watchers save them. Each claim gets a verdict, and a ledger or a transaction to look up. This is part of what it
-prints:
-
-```console
-PASS  Our health factor equals the one of XOXNO, in all 18 decimals
-PASS  A repayment signed in advance waits while the loan is healthy
-PASS  A copy with anything changed is worth nothing
-PASS  Health really falls: the borrower takes collateral out
-PASS  Two watchers send it at once, and the loan is repaid once
-PASS  The other loan, which nobody looked after, is still down there
-PASS  A second signature with the same number calls off the liquidation and repays
-```
-
-Or run nothing: from 30 December 2026 to 31 January 2027,
-[GitHub does it](https://github.com/akkuea/akkuea-safer/actions/workflows/watcher.yml) again and again, on testnet, with loans of its own. Every run is there, with its transactions.
-
-### Open them on Stellar
-
-One run of that command, on 29 December 2026, left these on testnet:
-
-| What happened                                                  | On XOXNO                                                                                                                             | On Blend                                                                                                                             |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The loan opened, with a health of 1.30                         | [`ebeb801f…`](https://stellar.expert/explorer/testnet/tx/ebeb801fdae5492a13f552089893464ae85bd853a63cbf14d05233fed37e43a6)           | [`59537631…`](https://stellar.expert/explorer/testnet/tx/59537631815f2f87a68e474ecd66c8321b2ec0705e2d806aa7dabde3f9950a8e)           |
-| Its owner took collateral out, and health fell below the limit | [`693ac7f5…`](https://stellar.expert/explorer/testnet/tx/693ac7f5ad7b5260d43196093d437d5e3f30be7cae4c3474aa8f95a478cb836e) to 1.0999 | [`3a0fbe70…`](https://stellar.expert/explorer/testnet/tx/3a0fbe70e697e80301668e00e13d2d52521a15f718e0927f1bebb2341f2cb141) to 1.0450 |
-| A stranger sent the safety net                                 | [`d3a6df72…`](https://stellar.expert/explorer/testnet/tx/d3a6df72d58f7bc1fb0445a05b0d37943fcfd79f74aeeac420987c574c7a928c) to 1.4666 | [`00baab5a…`](https://stellar.expert/explorer/testnet/tx/00baab5a207fcf427ad3d5c6a68366515f877fb7bb689a3a3179e7c37fa7bca6) to 1.3933 |
-| An equal loan without one fell, and stayed there               | [`1675090d…`](https://stellar.expert/explorer/testnet/tx/1675090d2efa1dfa94ba9ee825fe8a94e6bcc4c3443da91b295210b27fc829d9)           | [`51dda24a…`](https://stellar.expert/explorer/testnet/tx/51dda24af916a0ffae0772a9c09864cbcbf1738ac430e3026e38142da68a6bc6)           |
-| The owner of another cancelled it                              | [`2fb77c8e…`](https://stellar.expert/explorer/testnet/tx/2fb77c8e51659214af981922b90596b0213fa32ba1cde3a15d27191cadc8b3ea)           | [`e6a977f3…`](https://stellar.expert/explorer/testnet/tx/e6a977f3ea5b930b01776acbe0be009f5dd866163afb9a305d14d90b4680dc2b)           |
-
-And on Blend, too late for an ordinary repayment:
-
-1. A loan borrowed the most that Blend lends: [`ce9b1a76…`](https://stellar.expert/explorer/testnet/tx/ce9b1a762ad7489b46173585f1cda89bb40ca92ccbe9187a0d095e51d91efd15)
-2. In 216 seconds, interest alone brought its health to 0.999999, and somebody opened its liquidation:
-   [`559b09db…`](https://stellar.expert/explorer/testnet/tx/559b09db739cd88510b07145da2cd81e3bebafce360c78cd9dfc007571ec040c)
-3. A stranger sent the safety net, which called it off, and health was 1.1539:
-   [`14429924…`](https://stellar.expert/explorer/testnet/tx/14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc)
-
-Nobody can move a price on testnet. So these loans fell because collateral was taken out, or because of interest.
-
-Testnet is erased from time to time. So the six transactions of these rescues are also
-[in this repository](packages/verify/src/evidence.json), and `bun run evidence` checks them without a network: that
-they are the ones above, that the borrower signed the repayment, and that somebody else sent it. That Stellar took them, and when, is what its
-server said that day, and Stellar does not sign that.
+It is also for wallets and lending pages that want to give this to the users that they already have, with
+[one package](#build-on-it). The web app is in English and Spanish.
 
 ## The safety net
 
@@ -124,11 +125,15 @@ week and pay the fee.
 Do not take our word for it: on the page of a safety net, press **Try to steal**. It puts the signature on a payment
 to another wallet, on a withdrawal of the collateral and on twice the amount, and shows how Stellar refuses each one.
 
-**Why it also works late.** Blend sells the collateral of a loan in an auction that takes minutes, and while it is
+### Why it also works late
+
+Blend sells the collateral of a loan in an auction that takes minutes, and while it is
 open refuses any plain repayment. But it takes a repayment that calls the auction off in the same call, if health
 ends above 1. So on Blend you sign both, with one number. Stellar takes each number once, so only one of the two can ever pay.
 
-**Why it can pay less.** A payment that your wallet cannot make in full fails, and pays nothing. So you can sign smaller amounts too, all with that same number. Whoever watches sends the largest one that your wallet can pay, and at that moment all the others are worthless.
+### Why it can pay less
+
+A payment that your wallet cannot make in full fails, and pays nothing. So you can sign smaller amounts too, all with that same number. Whoever watches sends the largest one that your wallet can pay, and at that moment all the others are worthless.
 
 ### Next to the other ways
 
@@ -167,36 +172,80 @@ Stellar checks the payment and not your health, so your limit is a promise of wh
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
 it. [All the risks](docs/risks.md).
 
-![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](docs/images/net.jpg)
-
 It is on testnet until somebody other than its author has reviewed it. For a real loan, **Rehearse it** asks the
 contract on mainnet whether it would take the repayment today. That is a simulation: nothing is signed or sent.
 
-## What Safer answers
+## Check it yourself
+
+### In the browser, with one click
+
+Open [the live rescue](https://safer.acachete.xyz/#/demo) and choose XOXNO or Blend. It
+opens a loan on Stellar's test network with free test money, signs its safety net, tries to steal with that signature,
+brings the loan down, and lets the net repay it. It takes less than a minute most times, needs no wallet, and links to each
+transaction.
+
+![The page of a live rescue that just ended: the tower of the loan stands again, and beside it are the six steps with their figures. A real loan with 400 XLM as collateral and 25.55 USDC owed, a net that pays 3.41 USDC below a health of 1.20, three attempts to steal that Stellar refused, a fall to 1.09, and a health of 1.26 after the net paid](docs/images/rescue.jpg)
+
+### From the code, with one command
+
+You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and no settings.
+
+```bash
+git clone https://github.com/akkuea/akkuea-safer
+cd akkuea-safer
+bun install
+bun run judge --quick   # 24 claims, in three to four minutes
+bun run judge           # one more: a liquidation called off. Interest has to do its work, so about five
+```
+
+It reads real loans on mainnet. On testnet it opens its own with free test money, makes them fall, and has two
+watchers save them. Each claim gets a verdict, and a ledger or a transaction to look up. This is part of what it
+prints:
+
+```console
+PASS  Our health factor equals the one of XOXNO, in all 18 decimals
+PASS  A repayment signed in advance waits while the loan is healthy
+PASS  A copy with anything changed is worth nothing
+PASS  Health really falls: the borrower takes collateral out
+PASS  Two watchers send it at once, and the loan is repaid once
+PASS  The other loan, which nobody looked after, is still down there
+PASS  A second signature with the same number calls off the liquidation and repays
+```
+
+Or run nothing: from 30 December 2026 to 31 January 2027,
+[GitHub does it](https://github.com/akkuea/akkuea-safer/actions/workflows/watcher.yml) again and again, on testnet, with loans of its own. Every run is there, with its transactions.
+
+## Rescues that happened
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/idea-dark.svg">
-  <img alt="A loan has room above the line where liquidation starts. When the price falls, it loses room. If nobody acts, others sell the collateral. With Safer, the borrower sees it coming and repays or adds collateral in time." src="docs/diagrams/idea-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/rescue-dark.svg">
+  <img alt="Two rescues that happened on testnet. On the left, two equal loans fall from a health of 1.30 to 1.045. The one with a safety net goes back up to 1.39, and the other stays down. On the right, interest brings a loan below 1 and somebody opens its liquidation. A second signature in its safety net repays, calls that off, and health goes up to 1.15." src="docs/diagrams/rescue-light.svg">
 </picture>
 
-| You ask                           | Safer says, for example                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| How close am I?                   | XLM can fall 3.2% before liquidation starts, at $0.1152                                 |
-| What if the market falls 10%?     | Which of your loans falls first, and how much is left in the others                     |
-| What fixes it?                    | Repay 484 USDC and XLM can fall 33.3%                                                   |
-| What would a liquidation cost me? | What somebody would pay for you, what they would take, and the difference that you lose |
-| Can I believe this number?        | How old each price is, and a button that asks the contract and shows both               |
+Both happened on testnet, on Blend's own contract. One run of `bun run judge`, on 29 December 2026, left these on testnet:
 
-![The web app on an invented loan: XLM can fall 3.2% before liquidation starts, and repaying 484 USDC would raise that to 33.3%](docs/images/loan.jpg)
+| What happened                                                  | On XOXNO                                                                                                                             | On Blend                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The loan opened, with a health of 1.30                         | [`ebeb801f…`](https://stellar.expert/explorer/testnet/tx/ebeb801fdae5492a13f552089893464ae85bd853a63cbf14d05233fed37e43a6)           | [`59537631…`](https://stellar.expert/explorer/testnet/tx/59537631815f2f87a68e474ecd66c8321b2ec0705e2d806aa7dabde3f9950a8e)           |
+| Its owner took collateral out, and health fell below the limit | [`693ac7f5…`](https://stellar.expert/explorer/testnet/tx/693ac7f5ad7b5260d43196093d437d5e3f30be7cae4c3474aa8f95a478cb836e) to 1.0999 | [`3a0fbe70…`](https://stellar.expert/explorer/testnet/tx/3a0fbe70e697e80301668e00e13d2d52521a15f718e0927f1bebb2341f2cb141) to 1.0450 |
+| A stranger sent the safety net                                 | [`d3a6df72…`](https://stellar.expert/explorer/testnet/tx/d3a6df72d58f7bc1fb0445a05b0d37943fcfd79f74aeeac420987c574c7a928c) to 1.4666 | [`00baab5a…`](https://stellar.expert/explorer/testnet/tx/00baab5a207fcf427ad3d5c6a68366515f877fb7bb689a3a3179e7c37fa7bca6) to 1.3933 |
+| An equal loan without one fell, and stayed there               | [`1675090d…`](https://stellar.expert/explorer/testnet/tx/1675090d2efa1dfa94ba9ee825fe8a94e6bcc4c3443da91b295210b27fc829d9)           | [`51dda24a…`](https://stellar.expert/explorer/testnet/tx/51dda24af916a0ffae0772a9c09864cbcbf1738ac430e3026e38142da68a6bc6)           |
+| The owner of another cancelled it                              | [`2fb77c8e…`](https://stellar.expert/explorer/testnet/tx/2fb77c8e51659214af981922b90596b0213fa32ba1cde3a15d27191cadc8b3ea)           | [`e6a977f3…`](https://stellar.expert/explorer/testnet/tx/e6a977f3ea5b930b01776acbe0be009f5dd866163afb9a305d14d90b4680dc2b)           |
 
-**Who it is for.** People with small loans, for whom paying a service makes little sense. On 29 December 2026 we read
-37 loans with a debt on mainnet: half of the ones on Blend owed less than $756, and half of the ones on XOXNO less than
-$29. In 10 of the 37 wallets there was already enough to lift health by a tenth or more with a safety net, and the
-contracts would have taken it. One loan owes nearly all the debt, and that one can pay people to watch.
-[The numbers](docs/verification.md#what-people-owe).
+And on Blend, too late for an ordinary repayment:
 
-It is also for wallets and lending pages that want to give this to the users that they already have, with
-[one package](#build-on-it). The web app is in English and Spanish.
+1. A loan borrowed the most that Blend lends: [`ce9b1a76…`](https://stellar.expert/explorer/testnet/tx/ce9b1a762ad7489b46173585f1cda89bb40ca92ccbe9187a0d095e51d91efd15)
+2. In 216 seconds, interest alone brought its health to 0.999999, and somebody opened its liquidation:
+   [`559b09db…`](https://stellar.expert/explorer/testnet/tx/559b09db739cd88510b07145da2cd81e3bebafce360c78cd9dfc007571ec040c)
+3. A stranger sent the safety net, which called it off, and health was 1.1539:
+   [`14429924…`](https://stellar.expert/explorer/testnet/tx/14429924d63670a33ea7cf11a77450034140959bec6118d6bdab42606f932efc)
+
+Nobody can move a price on testnet. So these loans fell because collateral was taken out, or because of interest.
+
+Testnet is erased from time to time. So the six transactions of these rescues are also
+[in this repository](packages/verify/src/evidence.json), and `bun run evidence` checks them without a network: that
+they are the ones above, that the borrower signed the repayment, and that somebody else sent it. That Stellar took them, and when, is what its
+server said that day, and Stellar does not sign that.
 
 ## How to run
 
@@ -248,6 +297,14 @@ even if a server fails halfway and [another one](docs/rpc.md) has to finish.
   <img alt="Safer reads a loan at ledger 100. Halfway, the first server fails, and the second answers the same question. Its answer is also about ledger 100, so it counts. An answer about ledger 101 would make the read start over." src="docs/diagrams/ledger-light.svg">
 </picture>
 
+### The contracts
+
+They belong to XOXNO and Blend, not to us. On testnet, where Safer pays:
+[`CCXRWJ6S…`](https://stellar.expert/explorer/testnet/contract/CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3)
+of XOXNO, and
+[`CB3447A4…`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)
+of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
+
 ## Can you trust the numbers?
 
 A health factor that is almost right is wrong, because the last digits decide who is liquidated. So we
@@ -264,11 +321,78 @@ The 37 loans that we found on mainnet on 29 December 2026 all matched, and so di
 Repeat it for one loan with **Ask the contract** in the web app, in about a second, or for all of them with
 `bun run verify --network mainnet --sample all`. The report names the ledgers, so that you can look them up.
 
-**The contracts** belong to XOXNO and Blend, not to us. On testnet, where Safer pays:
-[`CCXRWJ6S…`](https://stellar.expert/explorer/testnet/contract/CCXRWJ6SIU2WPFEGLFGJVITPL57QAYIMIO6OAM2NBGNDQSSCK2FFV3F3)
-of XOXNO, and
-[`CB3447A4…`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q)
-of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
+### All that we checked, and how to repeat it
+
+| We say                                                     | What we found                                                                                               | Repeat it                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Our numbers are the ones of the contracts                  | All 37 loans with a debt that we found on mainnet matched, and 40 on testnet, on 29 December 2026           | `bun run verify --network mainnet --sample all` |
+| A net repays its loan, and a changed copy is worth nothing | 25 claims, each with a ledger or a transaction to look up                                                   | `bun run judge`                                 |
+| It would have helped in 2026                               | Of 333 made-up loans that start at a health of 1.30, 82 could be liquidated without a net and none with one | `bun run backtest`                              |
+| The tests notice mistakes                                  | 305 of the 314 that we make on purpose in the code that decides a payment                                   | `bun run mutants`                               |
+
+It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
+`bun run check` runs the format, the linter, the types and over 800 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
+
+## Build on it
+
+Everything above is in one package, `@akkuea/safer`, and our web app is made of the same code. A wallet, a
+lending page or a bot can do the same with a few lines, without our server, our design or a key of ours.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/packages-dark.svg">
+  <img alt="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change." src="docs/diagrams/packages-light.svg">
+</picture>
+
+```bash
+npm install @akkuea/safer
+```
+
+Say how close a loan is, on mainnet or on testnet:
+
+```ts
+import { createSafer, riskOf } from '@akkuea/safer';
+
+const { loans } = await createSafer({ network: 'testnet' }).loansOf(wallet.address);
+const loan = loans[0];
+if (loan?.status !== 'valued') throw new Error('there is no loan to read');
+
+const { health, moves } = riskOf(loan); // moves[0] is the shortest way to a liquidation
+```
+
+And let its owner sign a safety net, on testnet:
+
+```ts
+import { createNets, parseWad, shareOf } from '@akkuea/safer';
+
+const [debt] = loan.position.debt;
+if (!debt) throw new Error('nothing is owed');
+
+const nets = createNets();
+const net = await nets.sign(wallet, {
+  loan,
+  market: debt.market,
+  amount: shareOf(debt.amount, 25), // a quarter of the debt
+  limit: parseWad('1.20'),
+});
+for await (const look of nets.watch(net)) console.log(look.state);
+```
+
+`wallet` is an address and the `signAuthEntry` that wallets on Stellar share,
+[SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md). A safety net is a line of text
+with [a written format](docs/net-format.md), so whoever watches does not need our code either.
+
+### Check that it installs
+
+Do not take our word for it. This packs the package as npm gets it,
+installs that file with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
+to rescue one on each protocol on testnet:
+
+```bash
+bun run try
+```
+
+You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.md) and
+[two programs that use it](examples/README.md) have the rest.
 
 ## What is finished
 
@@ -288,66 +412,26 @@ of Blend. [All four](docs/verification.md#the-contracts-that-it-uses).
 | Signing on mainnet                                     | Not open, until a second person reviews the code                                 |
 | An outside audit, and users                            | None yet                                                                         |
 
-## Build on it
+## Documentation
 
-Everything above is in one package, `@akkuea/safer`, and our web app is made of the same code. A wallet, a
-lending page or a bot can do the same with a few lines, without our server, our design or a key of ours.
+Everything here has a longer explanation at **[akkuea.mintlify.site](https://akkuea.mintlify.site)**, with a search. The same pages are in
+[`docs`](docs/index.md).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/packages-dark.svg">
-  <img alt="One package between the protocols and whoever builds. On top, a wallet, a lending page or a bot of somebody else, and the web app and the command of Safer. All of them use the package called @akkuea/safer: it reads loans, says how far they are from liquidation, and signs and watches safety nets. Under it are the contracts of XOXNO and Blend, which nobody had to change." src="docs/diagrams/packages-light.svg">
-</picture>
+| You want to                | Read                                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Get started                | [Quickstart](https://akkuea.mintlify.site/quickstart) · [Concepts](https://akkuea.mintlify.site/concepts) · [Questions](https://akkuea.mintlify.site/faq)                               |
+| Use the app                | [The web app](https://akkuea.mintlify.site/web-app) · [The command line](https://akkuea.mintlify.site/command-line)                                                                     |
+| Build on it                | [Read loans](https://akkuea.mintlify.site/sdk) · [Safety nets](https://akkuea.mintlify.site/sdk-safety-nets) · [The text of a net](https://akkuea.mintlify.site/net-format)             |
+| Know how it works          | [Architecture](https://akkuea.mintlify.site/architecture) · [How health is computed](https://akkuea.mintlify.site/health-factor) · [Decisions](https://akkuea.mintlify.site/decisions)  |
+| Judge its safety           | [Security model](https://akkuea.mintlify.site/security) · [Risks](https://akkuea.mintlify.site/risks)                                                                                   |
+| Check the proof            | [Claims and proof](https://akkuea.mintlify.site/claims) · [Verification](https://akkuea.mintlify.site/verification) · [A year of prices](https://akkuea.mintlify.site/backtest)         |
+| Run or watch it for others | [The server](https://akkuea.mintlify.site/server) · [Who watches a safety net](https://akkuea.mintlify.site/watching) · [The Stellar servers it asks](https://akkuea.mintlify.site/rpc) |
 
-```bash
-npm install @akkuea/safer
-```
+## Contributing
 
-This reads the loans of somebody, and lets them sign a safety net with whatever wallet they have:
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the rules of the code, and [Development](https://akkuea.mintlify.site/development) to set it up. To report
+a vulnerability, follow the [security policy](SECURITY.md).
 
-```ts
-import { createNets, createSafer, parseWad, shareOf } from '@akkuea/safer';
+## License
 
-const { loans } = await createSafer({ network: 'testnet' }).loansOf(address); // how close each one is
-
-const nets = createNets();
-const net = await nets.sign(wallet, {
-  loan,
-  market: debt.market,
-  amount: shareOf(debt.amount, 25),
-  limit: parseWad('1.20'),
-});
-for await (const look of nets.watch(net)) console.log(look.state);
-```
-
-`wallet` is an address and the `signAuthEntry` that wallets on Stellar share,
-[SEP-43](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0043.md). A safety net is a line of text
-with [a written format](docs/net-format.md), so whoever watches does not need our code either.
-
-**Do not take our word that it installs.** This packs the package as npm gets it,
-installs that file with npm in a new folder outside this repository, and uses it from there to read a loan on mainnet and
-to rescue one on each protocol on testnet:
-
-```bash
-bun run try
-```
-
-You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.md) and
-[two programs that use it](examples/README.md) have the rest.
-
-It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
-`bun run check` runs the format, the linter, the types and over 800 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
-
-## More
-
-- **[The documentation](https://akkuea.mintlify.site)**: every page, with a search. The same pages are in [`docs`](docs/index.md)
-- [Claims and proof](docs/claims.md): each claim with its test or its transaction, and what that does not show
-- [Decisions](docs/decisions.md): what we chose, and what it costs
-- [Verification](docs/verification.md): how we compared, and what is not covered
-- [A year of prices](docs/backtest.md): what a safety net would have done, and what that does not prove
-- [Risks](docs/risks.md): what can go wrong for a user
-- [The text of a safety net](docs/net-format.md): for a wallet or a watcher in another language
-- [Watching](docs/watching.md): three ways to have somebody look after a safety net
-- [Servers](docs/rpc.md): which ones we ask, how much they take, and what happens when one fails
-- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
-
-Licensed under [Apache-2.0](LICENSE).
+[Apache 2.0](LICENSE). The contracts of XOXNO and Blend belong to them, and Safer is not affiliated with either.

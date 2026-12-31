@@ -19,6 +19,8 @@ Stellar's test network, in the contracts that XOXNO and Blend have there:
 
 Each step that is a transaction links to it. [All that the web app does](./web-app.md).
 
+![The page of a live rescue that just ended: the tower of the loan stands again, and beside it are the six steps with their figures. A real loan with 400 XLM as collateral and 25.55 USDC owed, a net that pays 3.41 USDC below a health of 1.20, three attempts to steal that Stellar refused, a fall to 1.09, and a health of 1.26 after the net paid](./images/rescue.jpg)
+
 ## 2. Look at a loan on mainnet
 
 Press **Open the app** and paste a Stellar address, or the number of an account on XOXNO, such as `8`. It takes some

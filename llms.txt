@@ -63,6 +63,6 @@ It has had no outside audit and has no users yet. Every claim is listed with its
 - [packages/verify/src/evidence.json](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/verify/src/evidence.json): The transactions of the rescues, as Stellar gave them
 
 ## Optional
-- [README](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/README.md): The same project in one long page, with the transactions of two rescues
+- [README](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/README.md): The whole project in one page, with the transactions of its rescues
 - [Contributing](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/CONTRIBUTING.md): The rules of the code, and what each package does
 - [Examples](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/examples/README.md): Two programs that use only the package
