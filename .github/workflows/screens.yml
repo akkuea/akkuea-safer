@@ -1,5 +1,6 @@
 # Opens every page of the web app in a real browser and takes pictures of it. Started by hand only:
-# Actions, screens, Run workflow. It reads no network: the loans are recorded or invented.
+# Actions, screens, Run workflow. It reads no network, because the loans are recorded or invented, unless
+# somebody asks for the pictures of the video.
 name: screens
 
 on:
@@ -8,6 +9,9 @@ on:
       print:
         description: Pictures to print in the log as base64, such as start-*
         type: string
+      film:
+        description: Take the pictures of the video instead, on the real testnet
+        type: boolean
 
 permissions:
   contents: read
@@ -25,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun run screens
+      - run: bun run ${{ inputs.film && 'film' || 'screens' }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

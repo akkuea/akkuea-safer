@@ -2,6 +2,8 @@ export interface Size {
   readonly width: number;
   readonly height: number;
   readonly phone: boolean;
+  /** Pixels of a picture for each one of the page. Two on a phone, unless it says something else. */
+  readonly scale?: number;
 }
 
 export interface Page {
@@ -18,13 +20,15 @@ export interface Page {
   faults(): Promise<string[]>;
   /** The whole page, not only what fits in the window. */
   picture(): Promise<Uint8Array>;
+  /** Only the window, as it is right now. */
+  frame(): Promise<Uint8Array>;
   close(): void;
 }
 
 /** The Chrome that Bun finds, driven by Bun itself. */
 export async function openPage(
   site: string,
-  { width, height, phone }: Size,
+  { width, height, phone, scale = phone ? 2 : 1 }: Size,
   { theme, language }: { theme: 'light' | 'dark'; language: 'en' | 'es' },
 ): Promise<Page> {
   const messages: string[] = [];
@@ -42,7 +46,7 @@ export async function openPage(
     view.cdp('Emulation.setDeviceMetricsOverride', {
       width,
       height: Math.max(tall, height),
-      deviceScaleFactor: phone ? 2 : 1,
+      deviceScaleFactor: scale,
       mobile: phone,
     });
   await setSize(height);
@@ -110,6 +114,13 @@ export async function openPage(
         clip: { x: 0, y: 0, width, height: all, scale: 1 },
       });
       await setSize(height);
+      return Uint8Array.fromBase64(data);
+    },
+    async frame() {
+      const { data } = await view.cdp<{ data: string }>('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: 90,
+      });
       return Uint8Array.fromBase64(data);
     },
     close: () => {
