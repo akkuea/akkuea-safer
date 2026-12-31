@@ -14,9 +14,12 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { follow } from './follow.ts';
+import { addressIn, keepAddress, placeFor } from './keep.ts';
 import { renderReport } from './report.ts';
 import { tellAt } from './alerts.ts';
 import type { End, LookOptions } from './look.ts';
+import { askSecret } from './secret.ts';
+import { connectTelegram } from './telegram.ts';
 import { watch } from './watch.ts';
 
 const usage = `Shows how close a lending position is to liquidation, and looks after a loan on testnet.
@@ -27,6 +30,7 @@ const usage = `Shows how close a lending position is to liquidation, and looks a
   safer follow blend <address>
                               reads it again and again, and tells you when health is low
   safer watch <safety net>... sends signed repayments, each when health falls below its limit
+  safer alerts                sends what it has to tell you to you alone, through a Telegram bot of yours
 
 Options
   --network <name>   testnet (default) or mainnet
@@ -39,11 +43,35 @@ Options
   --warn <health>    tell you when health is below this. By default 1.25, or a twentieth above the
                      limit of a net
 
-SAFER_ALERTS, a variable of the environment, is where to tell you: an address of ntfy, Telegram, Discord
-or Slack. It is a secret, so it is not an option. https://akkuea.mintlify.site/watching#alerts
+To be told somewhere else than Telegram, put an address of ntfy, Discord or Slack in SAFER_ALERTS, a variable
+of the environment. It is a secret, so it is not an option. https://akkuea.mintlify.site/watching#alerts
 `;
 
 class UsageError extends Error {}
+
+const say = (line: string) => {
+  process.stdout.write(`${line}\n`);
+};
+
+/** Finds the private chat of whoever runs this with a bot of theirs, and keeps it for the next time. */
+async function setUpAlerts(): Promise<string> {
+  let token = process.env['TELEGRAM_BOT_TOKEN'];
+  if (!token) {
+    if (!process.stdin.isTTY) {
+      throw new UsageError('run this in a terminal, or put the token in TELEGRAM_BOT_TOKEN');
+    }
+    say('Make a bot: write /newbot to https://t.me/BotFather, which then gives you a token.');
+    const show = (text: string) => process.stdout.write(text);
+    token = await askSecret('Paste the token here. It will not show: ', process.stdin, show);
+  }
+  const address = await connectTelegram(token, { say });
+  const place = placeFor(process.env);
+  await keepAddress(place, address);
+  return `It arrived, so alerts work. From now on "follow" and "watch" write to you there.
+Kept in ${place}, which only you can read. It holds the token of your bot, so share it with nobody.
+Delete that file to stop the alerts.
+`;
+}
 
 type Reader = (view: View, ledger: LedgerInfo) => Promise<LendingAccount>;
 
@@ -98,17 +126,18 @@ async function run(argv: string[]): Promise<string> {
   const network = values.network;
 
   const [command] = positionals;
+  if (command === 'alerts') return setUpAlerts();
   const every = Number(values.every ?? (command === 'follow' ? 60 : 15)) * 1000;
   if (!(every >= 1000)) throw new UsageError(`not a number of seconds: ${String(values.every)}`);
   const warn = values.warn === undefined ? undefined : parseWad(values.warn);
   /** Sees to it that cron, or GitHub, tells whoever owes when all is not well. */
   const watching = async (begin: (options: LookOptions) => Promise<End>): Promise<string> => {
-    const address = process.env['SAFER_ALERTS'];
+    const address = await addressIn(process.env);
     const { text, ok } = await begin({
       every,
       once: values.once,
       tell: address ? tellAt(address) : undefined,
-      say: (line) => process.stdout.write(`${line}\n`),
+      say,
     });
     if (!ok) process.exitCode = 1;
     return text;

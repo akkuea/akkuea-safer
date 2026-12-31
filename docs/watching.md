@@ -51,12 +51,12 @@ A loan without a safety net can be watched as well. This signs nothing and pays 
 and tells you when health is low, what would end the loan and what would fix it.
 
 ```bash
-export SAFER_ALERTS=https://ntfy.sh/a-long-name-that-nobody-can-guess
+bun safer alerts                                           # once, to say where to write to you
 bun safer follow xoxno 8 --network mainnet --warn 1.3
 bun safer follow blend G… --network mainnet
 ```
 
-You hear when health is below what you say with `--warn`, 1.25 without it, and again for each twentieth that it falls
+[Set up the alerts](#alerts) first. You hear when health is below what you say with `--warn`, 1.25 without it, and again for each twentieth that it falls
 further. Repaying is up to you, in the app of the protocol. In [a schedule](#a-schedule-on-github), add `--once`: the look fails when health
 is low, so GitHub writes to you even without an address for alerts.
 
@@ -73,25 +73,49 @@ that is:
 
 It repeats the same thing only after six hours. An alert never holds back a payment: the payment goes first.
 
-Say where in a variable of the environment called `SAFER_ALERTS`:
+### To you alone, with Telegram
 
-| Where    | What `SAFER_ALERTS` looks like                                                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| ntfy     | `https://ntfy.sh/` and a long name that nobody can guess. Subscribe to it in [their app](https://ntfy.sh), without an account                   |
-| Telegram | `https://api.telegram.org/bot…/sendMessage?chat_id=…`, with the token of [a bot of yours](https://core.telegram.org/bots#how-do-i-create-a-bot) |
-| Discord  | The address of [a webhook](https://docs.discord.com/developers/resources/webhook) of your channel                                               |
-| Slack    | The address of [a webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks) of your channel                           |
+The messages come from a bot of your own, in a private chat that nobody else is in. You set it up once:
+
+1. In Telegram, write `/newbot` to [@BotFather](https://t.me/BotFather). It asks for a name and gives you a token.
+2. Run `bun safer alerts`, and paste the token. It does not show while you paste it.
+3. Open the link that it prints, and press **Start**.
+
+```bash
+bun safer alerts
+bun safer follow xoxno 8 --network mainnet --warn 1.3      # from now on, it writes to you there
+```
+
+The link has a code that is new each time, so somebody else who finds your bot does not get your alerts. It takes no group and no
+channel, where others would read along. When a first message arrives in your chat, it works.
+
+What it found stays in a file on your computer, `~/.config/safer/alerts`, that only your user can read. **It holds the token
+of your bot**, and whoever has that can write as the bot, so share it with nobody. Delete the file to stop the alerts. Telegram
+itself can read what a bot writes.
+
+### Somewhere else
+
+An address in a variable of the environment called `SAFER_ALERTS` goes before that file. An empty one means no alerts.
+
+| Where   | What `SAFER_ALERTS` looks like                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| ntfy    | `https://ntfy.sh/` and a long name that nobody can guess. Subscribe to it in [their app](https://ntfy.sh), without an account |
+| Discord | The address of [a webhook](https://docs.discord.com/developers/resources/webhook). Everybody in that channel reads it         |
+| Slack   | The address of [a webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks). The same               |
 
 ```bash
 export SAFER_ALERTS=https://ntfy.sh/a-long-name-that-nobody-can-guess
 bun safer watch safer-net-1.1_10.AAAA… --warn 1.25
 ```
 
-We tried ntfy, [on testnet](./verification.md#the-alerts). The other three follow what each service documents, and nobody has tried them yet. Any other
-address that starts with `https://` gets the message as plain text. **That address is a secret:** whoever knows it
+Any other address that starts with `https://` gets the message as plain text. **That address is a secret:** whoever knows it
 can write to you, and with ntfy also read what you get. So it is no option of the command, because other
-programs can see those, and no message or error repeats it. A message says the health of the loan, and which account of
-XOXNO it is. The service that carries it can read that too.
+programs can see those, and no message or error repeats it.
+
+A message says the health of the loan, and which account of XOXNO it is. The service that carries it can read that too.
+
+We tried ntfy, [on testnet](./verification.md#the-alerts). Telegram, Discord and Slack follow what each one documents, and
+nobody has tried them with the real service yet.
 
 The version 0.1.2 on npm does not have alerts yet. A copy of this repository does.
 
@@ -123,7 +147,7 @@ jobs:
       - run: bun safer watch "$SAFETY_NET" --once
         env:
           SAFETY_NET: ${{ secrets.SAFETY_NET }}
-          SAFER_ALERTS: ${{ secrets.SAFER_ALERTS }} # only if you want alerts
+          SAFER_ALERTS: ${{ secrets.SAFER_ALERTS }} # only if you want alerts: what is in that file
 ```
 
 A look fails when the net would not work: it expired, the wallet does not hold the money, or the protocol

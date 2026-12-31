@@ -36,3 +36,16 @@ test('refuses an address for alerts that is not safe, and does not repeat it', (
     'safer: SAFER_ALERTS is not an address that starts with https://\n',
   );
 });
+
+test('asks for the token of a bot only where it can hide it', () => {
+  const run = (token?: string) =>
+    Bun.spawnSync(['bun', main, 'alerts'], {
+      env: { ...process.env, TELEGRAM_BOT_TOKEN: token ?? '' },
+    }).stderr.toString();
+  expect(run()).toStartWith(
+    'safer: run this in a terminal, or put the token in TELEGRAM_BOT_TOKEN\n',
+  );
+  expect(run('my secret')).toBe(
+    'safer: that is not the token of a bot. It looks like 123456:ABC-DEF…\n',
+  );
+});
