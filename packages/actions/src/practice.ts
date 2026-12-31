@@ -9,7 +9,13 @@ import {
   type Transport,
   type View,
 } from '@akkuea/safer-soroban';
-import { controllers, positionTokens, readXoxnoAccountsOf } from '@akkuea/safer-xoxno';
+import {
+  controllers,
+  positionTokens,
+  readSpokeOf,
+  readXoxnoAccountsOf,
+  readXoxnoMarkets,
+} from '@akkuea/safer-xoxno';
 import type { xdr } from '@stellar/stellar-sdk';
 import { readLoan } from './loan.ts';
 import { LUMENS } from './net.ts';
@@ -48,6 +54,7 @@ const ROOM = 100n * 10n ** 7n;
  * everybody shares them, and more than the least that XOXNO asks for.
  */
 const SUPPLY = 400n * 10n ** 7n;
+const RAY = 10n ** 27n;
 /** Healthy, and near enough for a fall to matter. */
 const HEALTH = parseWad('1.30');
 /** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
@@ -84,15 +91,16 @@ export async function nextPracticeStep(
   }
 
   const person = encode.address(owner);
+  const openIn = (spoke: number): PracticeStep => {
+    const args = [person, encode.u64(0n), encode.u32(spoke), xoxnoAmounts(collateral, SUPPLY)];
+    return { step: 'supply', call: { contract: controllers.testnet, method: 'supply', args } };
+  };
   let loan: LoanId;
   if (protocol === 'xoxno') {
     const { accounts } = await readXoxnoAccountsOf(view, positionTokens.testnet, owner);
     const newest = accounts.at(-1);
-    if (newest === undefined) {
-      const spoke = encode.u32(await spokeWithRoom(view, debt));
-      const args = [person, encode.u64(0n), spoke, xoxnoAmounts(collateral, SUPPLY)];
-      return { step: 'supply', call: { contract: controllers.testnet, method: 'supply', args } };
-    }
+    // When none has room, the first one says so better than we would.
+    if (newest === undefined) return openIn((await spokeWithRoom(view, debt, SPOKES)) ?? SPOKES[0]);
     loan = { protocol, account: newest.toString() };
   } else {
     loan = { protocol, pool: POOL };
@@ -105,6 +113,14 @@ export async function nextPracticeStep(
       { type: BLEND_REQUEST.add, asset: collateral, units: SUPPLY },
     ]);
     return { step: 'supply', call };
+  }
+  if (loan.protocol === 'xoxno') {
+    // Somebody can fill the group between two steps. An account stays in its group, so this opens another.
+    const account = BigInt(loan.account);
+    const mine = await readSpokeOf(view, { controller: controllers.testnet, account });
+    const order = [...new Set([...(mine === null ? [] : [mine]), ...SPOKES])];
+    const spoke = await spokeWithRoom(view, debt, order);
+    if (spoke !== null && spoke !== mine) return openIn(spoke);
   }
   const most = mulDiv(total(position.collateral, 'weighted'), WAD, HEALTH, 'down');
   const units = rescale((most * 1000n) / weight, 18, 7, 'down');
@@ -124,21 +140,28 @@ export async function nextPracticeStep(
   return { step: 'borrow', call };
 }
 
-/** The first group that can still lend. When none can, the first one says so better than we would. */
-async function spokeWithRoom(view: View, market: string): Promise<number> {
+/** The first group of `order` that can still lend. */
+async function spokeWithRoom(
+  view: View,
+  market: string,
+  order: readonly number[],
+): Promise<number | null> {
   const { hub, asset } = hubOf(market);
   const key = encode.struct({ hub_id: encode.u32(hub), asset: encode.address(asset) });
-  for (const spoke of SPOKES) {
+  const markets = await readXoxnoMarkets(view, controllers.testnet, [{ hub_id: hub, asset }]);
+  const { borrow_index = RAY } = markets.get(market) ?? {};
+  for (const spoke of order) {
     const ask = <T>(method: string, read: (value: xdr.ScVal) => T) =>
       view({ contract: controllers.testnet, method, args: [encode.u32(spoke), key] }, read);
     const [{ borrow_cap }, { borrowed_scaled_ray }] = await Promise.all([
       ask('get_spoke_asset', decode.struct({ borrow_cap: decode.i128 })),
       ask('get_spoke_usage', decode.struct({ borrowed_scaled_ray: decode.i128 })),
     ]);
-    // From 27 decimals to 7. Interest is not in it, so it is a little less than what is owed.
-    if (borrow_cap - borrowed_scaled_ray / 10n ** 20n > ROOM) return spoke;
+    // The cap counts the interest too, and it is not in the usage.
+    const owed = rescale(mulDiv(borrowed_scaled_ray, borrow_index, RAY, 'up'), 27, 7, 'up');
+    if (borrow_cap - owed > ROOM) return spoke;
   }
-  return SPOKES[0];
+  return null;
 }
 
 /** Takes collateral out of a practice loan, to its owner. */

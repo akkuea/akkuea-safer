@@ -45,6 +45,25 @@ describe('the way to a practice loan', () => {
     expect(await groupFor({ 1: 10_000n, 2: 10_000n, 3: 10_000n })).toBe(1);
   });
 
+  test('counts the interest that a group is owed, because its limit does', async () => {
+    // What testnet had on 30 December 2026: 9,891 dollars and 1% of interest, of 10,000.
+    const step = await next({ xlm: 1n, trusts: true, lent: { 1: 9_891n }, interest: 10n });
+    if (step.step !== 'supply') throw new Error(step.step);
+    expect(step.call.args?.[2]?.value).toBe(2);
+  });
+
+  test('opens another account when the group of the first one cannot lend any more', async () => {
+    const all = { xlm: 1n, trusts: true, supplied: true };
+    const step = await next({ ...all, lent: { 1: 10_000n } });
+    if (step.step !== 'supply') throw new Error(step.step);
+    expect(step.call.args?.[2]?.value).toBe(2);
+    expect((await next({ ...all, spoke: 2, lent: { 1: 10_000n } })).step).toBe('borrow');
+    // With nowhere to go, the contract says it.
+    const full = { 1: 10_000n, 2: 10_000n, 3: 10_000n };
+    expect((await next({ ...all, lent: full })).step).toBe('borrow');
+    expect((await next({ ...all, lent: full, owes: true })).step).toBe('done');
+  });
+
   test('borrows enough to be interesting, and no more', async () => {
     const step = await next({ xlm: 1n, trusts: true, supplied: true });
     if (step.step !== 'borrow') throw new Error(step.step);

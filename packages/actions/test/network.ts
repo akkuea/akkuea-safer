@@ -1,9 +1,10 @@
 import { ContractError, encode, type ContractCall, type Transport } from '@akkuea/safer-soroban';
 import { positionTokens } from '@akkuea/safer-xoxno';
-import { xdr } from '@stellar/stellar-sdk';
+import { scValToNative, xdr } from '@stellar/stellar-sdk';
 import recording from '../../xoxno/test/fixtures/xoxno-127.json';
 
 const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+const RAY = 10n ** 27n;
 const [positions = '', health = '', markets = ''] = Object.values(recording.calls);
 const parse = (text: string) => xdr.ScVal.fromXdr(text, 'base64');
 const items = (value: xdr.ScVal) => (value.type === 'scvVec' ? [...(value.vec ?? [])] : []);
@@ -14,10 +15,15 @@ export function network(progress: {
   trusts?: boolean;
   supplied?: boolean;
   owes?: boolean;
-  /** Dollars that each group of XOXNO has already lent, of the 10,000 that it may. */
+  /** Dollars that each group of XOXNO has already lent, of the 10,000 that it may, without interest. */
   lent?: Record<number, bigint>;
+  /** Interest on those dollars so far, in thousandths. */
+  interest?: bigint;
+  /** The group of the account. */
+  spoke?: number;
 }) {
   const { xlm = 0n, trusts = false, supplied = false, owes = false, lent = {} } = progress;
+  const { interest = 0n, spoke: group = 1 } = progress;
   const [collateral, debt] = items(parse(positions));
   const answer = (call: ContractCall): xdr.ScVal => {
     const { contract, method, args = [] } = call;
@@ -33,17 +39,35 @@ export function network(progress: {
       case 'get_spoke_usage': {
         const spoke = args[0]?.type === 'scvU32' ? args[0].u32 : 0;
         return encode.struct({
-          borrowed_scaled_ray: encode.i128((lent[spoke] ?? 0n) * 10n ** 27n),
+          borrowed_scaled_ray: encode.i128((lent[spoke] ?? 0n) * RAY),
         });
       }
+      case 'get_account_attributes':
+        return encode.struct({ spoke_id: encode.u32(group) });
       case 'get_account_positions':
         return encode.vec([
           collateral ?? encode.nothing,
           (owes ? debt : undefined) ?? xdr.ScVal.scvMap([]),
         ]);
       case 'get_market_indexes_detailed': {
-        // One state for each market asked for: XLM comes first in the recording.
+        // One state for each market asked for: XLM comes first in the recording. Dollars alone are asked
+        // for to see how much a group has lent.
         const asked = items(args[0] ?? encode.nothing).length;
+        if (
+          asked === 1 &&
+          !JSON.stringify(scValToNative(args[0] ?? encode.nothing)).includes(XLM)
+        ) {
+          return encode.vec([
+            encode.struct({
+              supply_index: encode.i128(RAY),
+              borrow_index: encode.i128(RAY + (RAY * interest) / 1000n),
+              price_wad: encode.i128(10n ** 18n),
+              price_timestamp: encode.u64(0n),
+              valid: xdr.ScVal.scvBool(true),
+              error_code: encode.nothing,
+            }),
+          ]);
+        }
         return encode.vec(items(parse(markets)).slice(0, asked));
       }
       default:
