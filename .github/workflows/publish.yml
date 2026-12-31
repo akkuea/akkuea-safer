@@ -1,4 +1,4 @@
-# Publishes @akkuea/safer when somebody pushes a tag such as v0.1.2. npm trusts this file in this repository,
+# Publishes @akkuea/safer when somebody pushes a tag such as v0.1.3. npm trusts this file in this repository,
 # so there is no token to keep or to renew, and the page on npm says which commit a version came from.
 name: publish
 

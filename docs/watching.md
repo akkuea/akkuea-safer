@@ -127,7 +127,8 @@ We tried it with whole rescues [on testnet](./verification.md#the-alerts): on bo
 Telegram. A message about a loan on mainnet also arrived in Telegram. Discord and Slack follow what each one documents, and
 nobody has tried them with the real service yet.
 
-The version 0.1.2 on npm does not have alerts yet. A copy of this repository does.
+Alerts are in the package from version 0.1.3 on, with `npx @akkuea/safer` in place of `bun safer`. `npm view @akkuea/safer version`
+says which one npm serves.
 
 ## A schedule on GitHub
 

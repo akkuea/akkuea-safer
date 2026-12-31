@@ -78,8 +78,11 @@ for await (const look of nets.watch(net)) {
 Whoever watches needs no code and no key either. The package brings a command:
 
 ```bash
+npx @akkuea/safer alerts                          # once, so that it writes to you alone, through Telegram
 npx @akkuea/safer watch safer-net-1.1_2000.AAAA…
 ```
+
+It can also follow a loan on mainnet, and [write to you when its health is low](https://akkuea.mintlify.site/watching#alerts).
 
 - **`nets.read(net)`** says what a net does, from what was signed and not from what somebody says about it. It
   refuses anything else than one repayment to a contract that it knows. Use it on a net that comes from somebody
