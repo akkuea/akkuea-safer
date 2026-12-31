@@ -1,0 +1,30 @@
+# Has Mintlify's own command look at the documentation: that it can build it, and that no link inside is broken.
+# Started by hand only: Actions, docs, Run workflow. It publishes nothing and needs no account.
+name: docs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global --no-audit --no-fund mint@4.3.206
+      - run: mint broken-links --check-anchors
+      - if: always()
+        run: mint validate
