@@ -124,6 +124,13 @@ All of this is on testnet.
 - **Repeat it:** `bun run mutants`.
 - **It does not show:** the web app, or what talks to the network, which are left out of that count.
 
+### It tells you when health is low
+
+- **Proof:** on testnet, the command wrote to a phone's address before the limit and when the net paid, on both protocols. [The run](./verification.md#the-alerts).
+- **Repeat it:** `bun run verify:alerts`.
+- **It does not show:** Telegram, Discord or Slack, which nobody has tried. Nor that a message comes in time: somebody has to
+  keep the command running.
+
 ### It goes on working
 
 - **Proof:** a [workflow on GitHub](https://github.com/akkuea/akkuea-safer/actions/workflows/watcher.yml) opens loans on testnet,

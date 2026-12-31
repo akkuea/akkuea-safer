@@ -113,6 +113,12 @@ Varial extension itself. We follow the messages in its source, and test them aga
 `bun run verify:alerts` opens a loan on testnet, and gives [the command](./watching.md#alerts) an address at ntfy that it makes up. Then
 it reads what arrived there, as the phone of that person would.
 
+[A run on GitHub](https://github.com/akkuea/akkuea-safer/actions/runs/53030240878), of 31 December 2026, did it on both protocols. Four messages arrived each time: what would fix the
+loan, that the watching began, that health was close to the limit, and what the net paid, after health fell to 1.0999 on XOXNO and to 1.0450 on
+Blend. The same command also read a loan on mainnet there, and sent nothing about it.
+
+Telegram, Discord and Slack are not tried. Their messages follow what each one documents, and unit tests compare them with that.
+
 ## What a liquidation costs
 
 Safer also says what a liquidation would take. That is harder to compare, because the contracts only
