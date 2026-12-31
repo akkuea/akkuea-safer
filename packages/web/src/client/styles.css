@@ -1392,6 +1392,10 @@ safer-drawing .unsure .starts {
 }
 
 /* ---------- a rescue with one press ---------- */
+/* The page grows when the rescue ends. Without this, the browser would keep its place and hide how it ended. */
+html:has(.of-demo) {
+  overflow-anchor: none;
+}
 .of-demo .handle {
   cursor: default;
 }
