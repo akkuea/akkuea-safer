@@ -1,4 +1,4 @@
-import { encode, networks } from '@akkuea/safer-soroban';
+import { encode, networks, type ContractCall } from '@akkuea/safer-soroban';
 import { vaults } from '@akkuea/safer-xoxno';
 import {
   Address,
@@ -169,6 +169,8 @@ export function fakeTestnet() {
     sent: [] as { source: string; method: string }[],
     /** What the next simulation of a call with a signature fails with. */
     refusal: null as string | null,
+    /** What the server says has to be signed, when it is not the call that it was asked about. */
+    proposes: null as ContractCall | null,
     /** Whether friendbot answers before the server knows the account. */
     friendbotIsEarly: false,
     friendbotIsDown: false,
@@ -178,6 +180,15 @@ export function fakeTestnet() {
     fails: null as 'at once' | 'in a ledger' | 'the first time' | null,
   };
   const results = new Map<string, { envelope: string }>();
+  const proposed = (asked: xdr.InvokeContractArgs) => {
+    if (!state.proposes) return asked;
+    const { contract, method, args = [] } = state.proposes;
+    return new xdr.InvokeContractArgs({
+      contractAddress: new Address(contract).toScAddress(),
+      functionName: method,
+      args: [...args],
+    });
+  };
 
   const answer: Record<string, (params: Record<string, string> & { keys?: string[] }) => unknown> =
     {
@@ -233,7 +244,7 @@ export function fakeTestnet() {
           results: [
             {
               xdr: xdr.ScVal.scvVoid().toXdr('base64'),
-              auth: given ? [] : [unsigned(owner, call).toXdr('base64')],
+              auth: given ? [] : [unsigned(owner, proposed(call)).toXdr('base64')],
             },
           ],
         };

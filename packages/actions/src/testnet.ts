@@ -311,6 +311,9 @@ export function createTestnet({
       if (!entry || others.length > 0) throw new NetError('it needs more than one signature');
       const terms = termsOf(entry.toXdr('base64'));
       if (terms.owner !== owner) throw new NetError('it would be signed by somebody else');
+      // The answer comes from a public server. Another amount, debt or loan is not what was asked for.
+      if (!isSameCall(terms.call, call))
+        throw new NetError('it is not the repayment that was asked for');
       const expires = simulated.latestLedger + ledgers;
       // The protocol was asked once. The others are the same call, written here with the same number:
       // another amount, or what Blend cannot be asked about before a liquidation begins.
@@ -483,6 +486,13 @@ export async function signNet(
     passphrase,
   );
   return signed.toXdr('base64');
+}
+
+/** Whether two calls are the same, down to the last argument. */
+function isSameCall(one: ContractCall, other: ContractCall): boolean {
+  const write = ({ contract, method, args = [] }: ContractCall) =>
+    [contract, method, ...args.map((value) => value.toXdr('base64'))].join();
+  return write(one) === write(other);
 }
 
 const firstLine = (error: string) => error.split('\n')[0] ?? error;

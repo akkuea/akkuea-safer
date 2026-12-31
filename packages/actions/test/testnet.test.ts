@@ -268,6 +268,22 @@ test('asks a server again when it does not answer, and then says what it said', 
   expect(await testnet.rehearse(entry).catch(String)).toBe('SendError: try later');
 });
 
+test('signs nothing but what was asked for, whatever the server proposes', async () => {
+  const call = await callFor(noView, repay);
+  const EURC = 'CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ';
+  for (const other of [
+    { ...repay, units: repay.units * 2n },
+    { ...repay, loan: { protocol: 'xoxno', account: '128' } },
+    { ...repay, market: `hub1:${EURC}` },
+    { ...repay, loan: { protocol: 'blend', pool: pools.testnet[0] }, market: USDC },
+  ] as const) {
+    fake.proposes = await callFor(noView, other);
+    expect(await testnet.prepareNet(owner, call, DAY).catch(String)).toContain('asked for');
+  }
+  fake.proposes = call;
+  expect(await testnet.prepareNet(owner, call, DAY)).toHaveLength(1);
+});
+
 test('says when the network refuses a transaction, and when it fails', async () => {
   await testnet.fund(owner);
   const { xdr, payload } = await testnet.prepare(owner, await callFor(noView, repay));

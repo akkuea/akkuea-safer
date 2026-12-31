@@ -1,4 +1,4 @@
-import { healthFactor, parseWad, WAD, withPrices, type Position } from '@akkuea/safer-core';
+import { healthFactor, mulDiv, parseWad, WAD, withPrices, type Position } from '@akkuea/safer-core';
 import type { UnpricedLoan, ValuedLoan } from '../../shared/loans.ts';
 import { amount, health, percent, plain, price } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
@@ -485,6 +485,7 @@ function netPanel(
                 `${amount(plan.amount, decimalsOf(leg))} ${nameOf(loan, leg.asset)}`,
               )}
             </p>
+            <p class="small soft">${lifts(m, loan.position, plan, wish.limit)}</p>
             ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${t.asks(signatures)}</p>`}
             ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
             <div class="buttons">
@@ -502,6 +503,14 @@ function netPanel(
     }
     ${keptNets(m, mine)}`,
   );
+}
+
+/** Where health would be after a repayment right at the limit, once prices had brought it there. */
+function lifts(m: Messages, position: Position, plan: Plan, limit: bigint): string {
+  const [now, then] = [healthFactor(position), healthFactor(applyPlan(position, plan))];
+  if (now === null || then === null) return m.net.liftsAll;
+  // Whatever the price does to health, a repayment changes it by the same share.
+  return m.net.lifts(health(mulDiv(limit, then, now, 'down')));
 }
 
 /** When a safety net can act, and for how many days. */

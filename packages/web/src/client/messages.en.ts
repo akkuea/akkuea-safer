@@ -528,6 +528,9 @@ const en = {
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
     summary: (limit: string, paid: string) =>
       `If health falls below ${limit}, repay ${paid} from your wallet. Change the amount in the plan.`,
+    lifts: (health: string) =>
+      `Sent right at your limit, it would lift health to ${health}. After a deeper fall it ends lower.`,
+    liftsAll: 'It repays the whole debt, so nothing would be left to liquidate.',
     atOnce: (health: string) =>
       `Health is ${health} now, below that limit, so it would be sent right after you sign.`,
     sign: 'Sign it for later',

@@ -515,6 +515,9 @@ export const es: Messages = {
     days: (count) => (count === 1 ? '1 día' : `${count} días`),
     summary: (limit, paid) =>
       `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Cambia la cantidad en el plan.`,
+    lifts: (health) =>
+      `Enviada justo en tu límite, subiría la salud a ${health}. Después de una caída mayor, queda más abajo.`,
+    liftsAll: 'Paga toda la deuda, así que no quedaría nada que liquidar.',
     atOnce: (health) =>
       `La salud es ${health} ahora, menor que ese límite, así que se enviaría apenas firmes.`,
     sign: 'Firmarla para después',

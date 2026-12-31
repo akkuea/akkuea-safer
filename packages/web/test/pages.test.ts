@@ -556,6 +556,7 @@ describe('on testnet', () => {
     expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14, half: false });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
+    expect(words(chosen)).toMatch(/right at your limit, it would lift health to [\d.]+\./);
     const lower = act(higher, 'net-limit', String(1_050000000000000000n));
     expect(words(lower)).toContain('This one is close');
     expect(words(higher)).not.toContain('This one is close');
