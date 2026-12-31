@@ -73,6 +73,32 @@ describe('the way to a practice loan', () => {
     expect(amounts[0]?.[1]).toBeLessThan(866_0000000n);
   });
 
+  test('starts over in the same account once the loan was paid back', async () => {
+    const all = { xlm: 1n, trusts: true, supplied: true, owes: true };
+    // Nothing is owed but the interest of some seconds, and the account has all of its collateral.
+    const again = await next({ ...all, still: 1n });
+    if (again.step !== 'borrow') throw new Error(again.step);
+    const [[, units] = []] = scValToNative(again.call.args?.[2] ?? encode.nothing) as [
+      unknown,
+      bigint,
+    ][];
+    // One dollar less than whoever owes nothing.
+    expect(units).toBeGreaterThan(864_0000000n);
+    expect(units).toBeLessThan(865_0000000n);
+
+    // Part of the collateral left in an earlier fall, so it goes back in first.
+    const less = await next({ ...all, holds: 10n, still: 0n });
+    if (less.step !== 'supply') throw new Error(less.step);
+    const [account, , [[, missing] = []]] = (less.call.args ?? []).slice(1).map(scValToNative) as [
+      bigint,
+      number,
+      [unknown, bigint][],
+    ];
+    expect(account).toBe(127n);
+    expect(Number(missing) / 1e7).toBeGreaterThan(250);
+    expect(Number(missing) / 1e7).toBeLessThan(290);
+  });
+
   /** The next step on Blend, for the recorded loan or for somebody without one. */
   const nextOnBlend = (hasLoan: boolean) => {
     const reads = network({ xlm: 1n, trusts: true });
@@ -114,12 +140,14 @@ describe('the way to a practice loan', () => {
   };
 
   test('is one contract on Blend, where a loan has no number', async () => {
-    expect(await nextOnBlend(true)).toMatchObject({ step: 'done', loan: { protocol: 'blend' } });
-    const first = await nextOnBlend(false);
-    if (first.step !== 'supply') throw new Error(first.step);
-    expect(scValToNative(first.call.args?.[3] ?? encode.nothing)).toEqual([
-      { address: XLM, amount: 400_0000000n, request_type: 2 },
-    ]);
+    // Whoever has nothing starts like whoever has other coins there and owes less than a cent.
+    for (const hasLoan of [false, true]) {
+      const first = await nextOnBlend(hasLoan);
+      if (first.step !== 'supply') throw new Error(first.step);
+      expect(scValToNative(first.call.args?.[3] ?? encode.nothing)).toEqual([
+        { address: XLM, amount: 400_0000000n, request_type: 2 },
+      ]);
+    }
   });
 });
 

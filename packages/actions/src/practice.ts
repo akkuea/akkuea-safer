@@ -57,6 +57,8 @@ const SUPPLY = 400n * 10n ** 7n;
 const RAY = 10n ** 27n;
 /** Healthy, and near enough for a fall to matter. */
 const HEALTH = parseWad('1.30');
+/** Above this only the interest of the last seconds is owed, so the loan was paid back and starts over. */
+const PAID_BACK = parseWad('100');
 /** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
 export const FALLEN = { xoxno: parseWad('1.10'), blend: parseWad('1.045') } as const;
 
@@ -107,13 +109,8 @@ export async function nextPracticeStep(
   }
 
   const { position } = (await readLoan(reads, loan, owner)).account;
-  if (healthFactor(position) !== null) return { step: 'done', loan };
-  if (position.collateral.length === 0) {
-    const call = blendCall(POOL, owner, [
-      { type: BLEND_REQUEST.add, asset: collateral, units: SUPPLY },
-    ]);
-    return { step: 'supply', call };
-  }
+  const health = healthFactor(position);
+  if (health !== null && health < PAID_BACK) return { step: 'done', loan };
   if (loan.protocol === 'xoxno') {
     // Somebody can fill the group between two steps. An account stays in its group, so this opens another.
     const account = BigInt(loan.account);
@@ -122,8 +119,16 @@ export async function nextPracticeStep(
     const spoke = await spokeWithRoom(view, debt, order);
     if (spoke !== null && spoke !== mine) return openIn(spoke);
   }
+  // Whoever made an earlier loan fall took some of this out.
+  const held = position.collateral.find(({ market }) => market === collateral)?.amount ?? 0n;
+  const missing = SUPPLY - rescale(held, 18, 7, 'up');
+  if (missing > SUPPLY / 20n) {
+    const add = { kind: 'add', loan, owner, market: collateral, units: missing } as const;
+    return { step: 'supply', call: await callFor(view, add) };
+  }
   const most = mulDiv(total(position.collateral, 'weighted'), WAD, HEALTH, 'down');
-  const units = rescale((most * 1000n) / weight, 18, 7, 'down');
+  const owed = total(position.debt, 'weighted');
+  const units = rescale(((most - owed) * 1000n) / weight, 18, 7, 'down');
   const call: ContractCall =
     protocol === 'blend'
       ? blendCall(POOL, owner, [{ type: BLEND_REQUEST.borrow, asset: debt, units }])

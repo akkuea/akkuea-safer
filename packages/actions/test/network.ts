@@ -9,6 +9,20 @@ const [positions = '', health = '', markets = ''] = Object.values(recording.call
 const parse = (text: string) => xdr.ScVal.fromXdr(text, 'base64');
 const items = (value: xdr.ScVal) => (value.type === 'scvVec' ? [...(value.vec ?? [])] : []);
 
+/** The same positions with this many thousandths of every amount. */
+function scaled(value: xdr.ScVal, thousandths: bigint): xdr.ScVal {
+  if (thousandths === 1000n) return value;
+  if (value.type === 'scvI128') {
+    return encode.i128(((scValToNative(value) as bigint) * thousandths) / 1000n);
+  }
+  if (value.type !== 'scvMap') return value;
+  return xdr.ScVal.scvMap(
+    (value.map ?? []).map(
+      ({ key, val }) => new xdr.ScMapEntry({ key, val: scaled(val, thousandths) }),
+    ),
+  );
+}
+
 /** XOXNO on testnet, as far as somebody has got with a practice loan. */
 export function network(progress: {
   xlm?: bigint;
@@ -21,9 +35,13 @@ export function network(progress: {
   interest?: bigint;
   /** The group of the account. */
   spoke?: number;
+  /** What the account holds and owes, in thousandths of the recording. */
+  holds?: bigint;
+  still?: bigint;
 }) {
   const { xlm = 0n, trusts = false, supplied = false, owes = false, lent = {} } = progress;
   const { interest = 0n, spoke: group = 1 } = progress;
+  const { holds = 1000n, still = 1000n } = progress;
   const [collateral, debt] = items(parse(positions));
   const answer = (call: ContractCall): xdr.ScVal => {
     const { contract, method, args = [] } = call;
@@ -46,8 +64,8 @@ export function network(progress: {
         return encode.struct({ spoke_id: encode.u32(group) });
       case 'get_account_positions':
         return encode.vec([
-          collateral ?? encode.nothing,
-          (owes ? debt : undefined) ?? xdr.ScVal.scvMap([]),
+          scaled(collateral ?? encode.nothing, holds),
+          scaled((owes ? debt : undefined) ?? xdr.ScVal.scvMap([]), still),
         ]);
       case 'get_market_indexes_detailed': {
         // One state for each market asked for: XLM comes first in the recording. Dollars alone are asked
