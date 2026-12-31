@@ -2,7 +2,16 @@ import { parseWad } from '@akkuea/safer-core';
 import type { ValuedLoan } from '../shared/loans.ts';
 import { parseQuery, queryText } from '../shared/query.ts';
 import { toShown } from './format.ts';
-import { decimalsOf, firstPlan, levelOf, mostFor, planFor, sideOf, type Plan } from './risk.ts';
+import {
+  decimalsOf,
+  firstPlan,
+  levelOf,
+  mostFor,
+  planFor,
+  planFrom,
+  sideOf,
+  type Plan,
+} from './risk.ts';
 import { hrefOf, type Route } from './route.ts';
 import { noTrial, shownOf, type State, type Trial } from './state.ts';
 import { fallOf } from './views/scenario.ts';
@@ -19,13 +28,17 @@ export function act(state: State, action: string, value: string): State {
     case 'plan-kind':
     case 'plan-market':
     case 'plan-goal':
-      return withTrial(state, (loan, plan) => ({ plan: replan(loan, plan, action, value) }));
+      return withTrial(byAmount(state), (loan, plan) => ({
+        plan: replan(loan, plan, action, value),
+      }));
     case 'fall-together': {
       const shown = shownOf(state);
       return shown ? { ...state, scenario: fallOf(shown, Number(value)) } : state;
     }
     case 'net-limit':
-      return { ...state, wish: { ...state.wish, limit: BigInt(value) } };
+      return towards({ ...state, wish: { ...state.wish, limit: BigInt(value) } });
+    case 'net-goal':
+      return towards({ ...state, wish: { ...state.wish, goal: BigInt(value) } });
     case 'net-days':
       return { ...state, wish: { ...state.wish, days: Number(value) } };
     case 'net-half':
@@ -47,12 +60,12 @@ export function input(state: State, field: string, value: string): State {
     case 'move':
       return withTrial(state, () => ({ move: Number(value) }));
     case 'amount':
-      return withTrial(state, (loan, plan) => {
+      return withTrial(byAmount(state), (loan, plan) => {
         const typed = parseAmount(value);
         return typed === null ? {} : { plan: atMost(loan, plan, typed) };
       });
     case 'amount-slider':
-      return withTrial(state, (loan, plan) => ({
+      return withTrial(byAmount(state), (loan, plan) => ({
         plan: atMost(loan, plan, (mostFor(loan.position, plan) * BigInt(value)) / 1000n),
       }));
     default:
@@ -110,6 +123,19 @@ function withTrial(state: State, change: (loan: ValuedLoan, plan: Plan) => Parti
   if (!loan || !plan) return state;
   // What the contract said was about the plan before.
   return { ...state, rehearsal: null, trial: { ...state.trial, ...change(loan, plan) } };
+}
+
+/** The amount is what they choose now, and no longer what a goal takes. */
+const byAmount = (state: State): State => ({ ...state, wish: { ...state.wish, goal: null } });
+
+/** Makes the plan what takes health from the limit to the goal, when they chose one that is above it. */
+function towards(state: State): State {
+  const { limit, goal } = state.wish;
+  if (goal === null) return state;
+  if (goal <= limit) return byAmount(state);
+  return withTrial(state, ({ position }, plan) => ({
+    plan: planFrom(position, plan, limit, goal),
+  }));
 }
 
 function replan({ position }: ValuedLoan, plan: Plan, action: string, value: string): Plan {

@@ -553,7 +553,12 @@ describe('on testnet', () => {
   test('a net says what it will do before anybody signs it', () => {
     const higher = act(practised(), 'net-limit', String(1_500000000000000000n));
     const chosen = act(act(higher, 'net-days', '14'), 'net-half', 'no');
-    expect(chosen.wish).toEqual({ limit: 1_500000000000000000n, days: 14, half: false });
+    expect(chosen.wish).toEqual({
+      limit: 1_500000000000000000n,
+      days: 14,
+      half: false,
+      goal: null,
+    });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
     expect(words(chosen)).toMatch(/right at your limit, it would lift health to [\d.]+\./);
@@ -564,6 +569,23 @@ describe('on testnet', () => {
     expect(words(varial)).toContain('ask you to sign 2 times');
     expect(words({ ...varial, language: 'es' })).toContain('te pedirá firmar 2 veces');
     expect(page(input(chosen, 'amount', '0')).text).toMatch(/data-action="sign-net"\s+disabled/);
+  });
+
+  test('a net can start from the health to go back to, instead of an amount', () => {
+    const goal = String(1_500000000000000000n);
+    const chosen = act(practised(), 'net-goal', goal);
+    // What it says that a repayment right at the limit does is what they asked for.
+    expect(words(chosen)).toContain('it would lift health to 1.50.');
+    // Another limit keeps the goal, and takes another amount.
+    const lower = act(chosen, 'net-limit', String(1_100000000000000000n));
+    expect(lower.trial.plan?.amount).toBeGreaterThan(chosen.trial.plan?.amount ?? 0n);
+    expect(words(lower)).toContain('it would lift health to 1.50.');
+    // A goal that is not above the limit is none, and an amount of their own replaces it.
+    expect(act(chosen, 'net-limit', goal).wish.goal).toBeNull();
+    expect(input(chosen, 'amount', '1').wish.goal).toBeNull();
+    expect(act(chosen, 'plan-goal', goal).wish.goal).toBeNull();
+    const adding = act(practised(), 'plan-kind', 'add');
+    expect(act(adding, 'net-goal', goal).trial.plan).toEqual(adding.trial.plan);
   });
 
   test('opens a net from its address, and leaves behind what was going on', () => {

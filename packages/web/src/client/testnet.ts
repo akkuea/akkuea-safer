@@ -65,6 +65,8 @@ export interface Wish {
   readonly days: number;
   /** Whether to sign half of the amount too, for a wallet that holds less by then. */
   readonly half: boolean;
+  /** The health to go back to from the limit, which then decides the amount of the plan. */
+  readonly goal: bigint | null;
 }
 
 export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;

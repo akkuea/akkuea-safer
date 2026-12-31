@@ -505,6 +505,7 @@ export const es: Messages = {
     notYours:
       'Solo quien abrió este préstamo puede firmar por él. Conecta esa billetera, o abre uno tuyo con dinero de prueba.',
     when: 'Pagar si la salud baja de',
+    goal: 'Y volver a una salud de',
     lasts: 'Dura',
     tooClose:
       'Este está cerca. Con los precios de 2026 llegó tarde para algunos préstamos, sobre todo si nadie miraba por horas.',
@@ -515,7 +516,7 @@ export const es: Messages = {
       `Tu billetera te pedirá firmar ${times} veces. Todas llevan un solo número, así que solo una se puede usar.`,
     days: (count) => (count === 1 ? '1 día' : `${count} días`),
     summary: (limit, paid) =>
-      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Cambia la cantidad en el plan.`,
+      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Para elegir tú la cantidad, cámbiala en el plan.`,
     lifts: (health) =>
       `Enviada justo en tu límite, subiría la salud a ${health}. Después de una caída mayor, queda más abajo.`,
     liftsAll: 'Paga toda la deuda, así que no quedaría nada que liquidar.',

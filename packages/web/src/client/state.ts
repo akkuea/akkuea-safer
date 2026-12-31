@@ -75,7 +75,7 @@ export type Rehearsal =
   | { readonly status: 'busy' | 'failed' }
   | { readonly status: 'done'; readonly rehearsed: Rehearsed };
 
-export const firstWish: Wish = { limit: parseWad('1.20'), days: 7, half: true };
+export const firstWish: Wish = { limit: parseWad('1.20'), days: 7, half: true, goal: null };
 
 /** How everything that asks for more than a lookup starts. */
 export const calm = {

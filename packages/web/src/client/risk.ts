@@ -4,6 +4,7 @@ import {
   liquidationPoint,
   mulDiv,
   parseWad,
+  repayFrom,
   repayToReach,
   WAD,
   withDeposit,
@@ -187,6 +188,15 @@ export function planFor(
   const most = mostFor(position, way);
   const shown = needed === null ? most : toShown(needed, decimalsOf(leg), 'up');
   return { ...way, amount: shown > most ? most : shown };
+}
+
+/** The repayment that takes health from a limit to a goal, or as near as that market allows. */
+export function planFrom(position: Position, plan: Plan, limit: bigint, goal: bigint): Plan {
+  const leg = legOf(position, plan);
+  if (!leg || plan.kind !== 'repay' || goal <= limit) return plan;
+  const needed = repayFrom(position, plan.market, limit, goal);
+  const shown = needed === null ? leg.amount : toShown(needed, decimalsOf(leg), 'up');
+  return { ...plan, amount: shown > leg.amount ? leg.amount : shown };
 }
 
 /** The first thing to suggest: repaying the debt that counts the most. */

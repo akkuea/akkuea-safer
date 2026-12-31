@@ -518,6 +518,7 @@ const en = {
     notYours:
       'Only the owner of this loan can sign for it. Connect the wallet that opened it, or open one of your own with test money.',
     when: 'Repay if health falls below',
+    goal: 'And go back to a health of',
     lasts: 'Lasts',
     tooClose:
       'This one is close. With the prices of 2026 it came too late for some loans, above all when nobody looked for hours.',
@@ -528,7 +529,7 @@ const en = {
       `Your wallet will ask you to sign ${times} times. All of them carry one number, so only one can ever be used.`,
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
     summary: (limit: string, paid: string) =>
-      `If health falls below ${limit}, repay ${paid} from your wallet. Change the amount in the plan.`,
+      `If health falls below ${limit}, repay ${paid} from your wallet. To choose the amount yourself, change it in the plan.`,
     lifts: (health: string) =>
       `Sent right at your limit, it would lift health to ${health}. After a deeper fall it ends lower.`,
     liftsAll: 'It repays the whole debt, so nothing would be left to liquidate.',

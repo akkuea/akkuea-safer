@@ -103,7 +103,7 @@ test('pays a plan now, and signs one for later', async () => {
   let told = 0;
   const tell = () => told++;
   expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
-  const wish = { limit: parseWad('1.25'), days: 14, half: true };
+  const wish = { limit: parseWad('1.25'), days: 14, half: true, goal: null };
   expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('waiting');
   expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
   expect(await change(signer, 'fall', loanOf(onBlend), tell, asker)).toBe(HASH);
@@ -149,7 +149,7 @@ test('signs twice when a liquidation may have begun by then', async () => {
   }) as unknown as Asker;
   const plan = firstPlan(onBlend.position);
   if (!plan) throw new Error('the example has a debt');
-  const wish = { limit: parseWad('1.2'), days: 7, half: false };
+  const wish = { limit: parseWad('1.2'), days: 7, half: false, goal: null };
   expect(await signAhead(signer, onBlend, plan, wish, () => undefined, asker)).toBe('both');
   expect(asked.at(-1)).toMatchObject({ do: 'seal', signatures: ['signed', 'signed'] });
 });

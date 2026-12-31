@@ -456,6 +456,18 @@ function netPanel(
               ${wish.limit < NOT_CLOSE && html`<p class="small soft">${t.tooClose}</p>`}
             </div>
             <div class="goal">
+              <span>${t.goal}</span>
+              ${options(
+                t.goal,
+                GOALS.filter((goal) => goal > wish.limit).map((goal) => ({
+                  text: health(goal),
+                  action: 'net-goal',
+                  value: goal.toString(),
+                  on: goal === wish.goal,
+                })),
+              )}
+            </div>
+            <div class="goal">
               <span>${t.lasts}</span>
               ${options(
                 t.lasts,
