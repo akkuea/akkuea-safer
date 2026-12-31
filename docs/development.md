@@ -31,6 +31,7 @@ about half a minute.
 | `bun run evidence`          | Checks the saved rescues                                                            | Nothing                     |
 | `bun run backtest`          | A year of prices                                                                    | Nothing                     |
 | `bun run try`               | Installs the package from its file, outside the repository, and uses it             | npm, Node.js 22.18, network |
+| `bun run try --published`   | The same, with the version that npm serves                                          | npm, Node.js 22.18, network |
 | `bun run screens`           | Opens every page of the web app in a browser, and takes pictures                    | Chrome                      |
 | `bun run diagrams`          | Draws the pictures of the documentation again                                       | Nothing                     |
 

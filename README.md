@@ -31,7 +31,7 @@
   </a>
 </p>
 
-<p align="center"><sub>The first page of the app, with an invented loan. Paste an address there and the tower is yours.</sub></p>
+<p align="center"><sub>The first page, with an invented loan. Open the app, paste an address, and the tower is yours.</sub></p>
 
 If you borrow against your XLM and its price falls too far, anyone can sell part of it to pay your debt, and
 keep a bonus out of your pocket. That is a liquidation, and it does not wait until you wake up.
@@ -391,7 +391,7 @@ to rescue one on each protocol on testnet:
 bun run try
 ```
 
-You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.md) and
+`bun run try --published` does the same with the version that npm serves. You need Node.js 22.18 or later for both. [The package](packages/sdk/README.md) and
 [two programs that use it](examples/README.md) have the rest.
 
 ## What is finished

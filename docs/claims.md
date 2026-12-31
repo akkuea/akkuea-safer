@@ -113,6 +113,8 @@ All of this is on testnet.
 
 - **Proof:** CI packs it, installs that file with npm in a new folder and checks the types of the examples, on
   every commit to `main`: the job `package` in [`ci.yml`](https://github.com/akkuea/akkuea-safer/blob/main/.github/workflows/ci.yml).
+  And [the last job of every release](https://github.com/akkuea/akkuea-safer/actions/workflows/publish.yml) installs the
+  version that npm serves, and rescues a loan on each protocol with it.
 - **Repeat it:** `bun run try` also reads a loan on mainnet and rescues one on each protocol, from outside.
 
 ### The tests notice mistakes
