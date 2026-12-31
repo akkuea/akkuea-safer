@@ -148,7 +148,7 @@ export const es: Messages = {
   demo: {
     watch: 'Ver un rescate real',
     title: 'Mira cómo se rescata un préstamo',
-    lead: 'Un clic abre un préstamo real, firma su red de seguridad, intenta robar con ella, hace caer el préstamo y deja que la red lo pague. Cada paso es una transacción real en la red de pruebas de Stellar.',
+    lead: 'Un clic abre un préstamo real, firma su red de seguridad, intenta robar con ella, hace caer el préstamo y deja que la red lo pague. El préstamo, su caída y el rescate son transacciones reales en la red de pruebas de Stellar.',
     on: (protocol) => `Rescatar uno en ${protocol}`,
     key: 'Usa una llave de práctica que este navegador crea y guarda. Sin billetera y sin dinero real.',
     slowly: 'Prefiero hacer cada paso yo',

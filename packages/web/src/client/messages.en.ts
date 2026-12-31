@@ -161,7 +161,7 @@ const en = {
   demo: {
     watch: 'Watch a real rescue',
     title: 'Watch a loan being rescued',
-    lead: 'One click opens a real loan, signs its safety net, tries to steal with it, brings the loan down, and lets the net repay it. Every step is a real transaction on the test network of Stellar.',
+    lead: 'One click opens a real loan, signs its safety net, tries to steal with it, brings the loan down, and lets the net repay it. The loan, its fall and the rescue are real transactions on the test network of Stellar.',
     on: (protocol: string) => `Rescue one on ${protocol}`,
     key: 'It uses a practice key that this browser makes and keeps. No wallet, no real money.',
     slowly: 'I would rather do each step myself',
