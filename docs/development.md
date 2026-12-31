@@ -36,6 +36,7 @@ about half a minute.
 | `bun run try --published`   | The same, with the version that npm serves                                                 | npm, Node.js 22.18, network       |
 | `bun run screens`           | Opens every page of the web app in a browser, and takes pictures                           | Chrome                            |
 | `bun run diagrams`          | Draws the pictures of the documentation again                                              | Nothing                           |
+| `bun run diagrams:png`      | Copies some of them as PNG, for sites that show no SVG                                     | Chrome, the font Inter            |
 
 All of them are in [`package.json`](https://github.com/akkuea/akkuea-safer/blob/main/package.json).
 
