@@ -55,6 +55,20 @@ const says = (text: string) => `document.body.textContent.includes(${JSON.string
 try {
   await page.go('#/');
   await still('landing', 5000);
+  // The tower of the invented loan, caught by its net, and then without one.
+  const tower = (what: string) =>
+    page.evaluate(`document.querySelector('[data-action="tower"][data-value="${what}"]').click()`);
+  await tower('net');
+  await still('tower-net', 1500);
+  await tower('crash');
+  await burst('tower-caught', 60);
+  await still('tower-paid', 3000);
+  await page.go('#/');
+  await Bun.sleep(5000);
+  await tower('crash');
+  await burst('tower-lost', 60);
+  await still('tower-gone', 2000);
+
   await page.go('#/app');
   await still('app');
 

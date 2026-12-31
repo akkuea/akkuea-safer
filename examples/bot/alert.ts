@@ -15,9 +15,14 @@ const loans = /^\d+$/.test(who)
 
 for (const loan of loans) {
   if (loan?.status !== 'valued') continue;
-  const { health, moves } = riskOf(loan);
+  const { health, liquidatable, moves } = riskOf(loan);
   if (health === null) continue;
   console.log(`${loan.id}: health ${formatWad(health, 4)}`);
+
+  if (liquidatable) {
+    console.log('  It can be liquidated right now');
+    continue;
+  }
 
   const [first] = moves;
   // No single price can end this one, unless it falls to nothing or more than triples.

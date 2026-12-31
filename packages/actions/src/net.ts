@@ -39,7 +39,7 @@ export interface NetTerms {
   readonly market: string;
   readonly asset: string;
   readonly units: bigint;
-  /** The first ledger in which it is no longer valid. */
+  /** The last ledger in which it is valid. */
   readonly expires: number;
   readonly signed: boolean;
   /** Whether it also calls off a liquidation that has begun, and works only then. */

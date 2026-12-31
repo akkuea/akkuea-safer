@@ -52,7 +52,7 @@ export interface NetTerms {
   readonly orElse: readonly bigint[];
   /** What its owner asked whoever watches to wait for. Nothing signs it. */
   readonly limit: bigint;
-  /** The first ledger in which it no longer works. */
+  /** The last ledger in which it works. */
   readonly expires: number;
   /** Whether it also works once a liquidation has begun, which it then calls off. */
   readonly stopsLiquidation: boolean;

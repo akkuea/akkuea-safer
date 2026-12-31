@@ -215,7 +215,7 @@ Then, in three steps:
 3. Press **Look up** and enter a number, such as `8`. Each one is a real account on XOXNO, read from mainnet
    as you look. Press **Ask the contract** at the end of the page to see its health factor next to ours.
    When XOXNO does not accept its own price for something in an account, there is no health factor, and Safer says so
-   instead of guessing. **Open an example** always has one.
+   instead of guessing. **Open the example** always has one.
 
 There is a command too. `bun safer xoxno 8 --network mainnet` says the same about a loan,
 `bun safer blend <address>` does it for Blend, and `bun safer watch <safety net>` watches one.
@@ -337,6 +337,8 @@ It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other li
 
 ## More
 
+- [The documentation](docs/index.md): every page, by what you came to do
+- [Claims and proof](docs/claims.md): each claim with its test or its transaction, and what that does not show
 - [Decisions](docs/decisions.md): what we chose, and what it costs
 - [Verification](docs/verification.md): how we compared, and what is not covered
 - [A year of prices](docs/backtest.md): what a safety net would have done, and what that does not prove
