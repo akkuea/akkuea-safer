@@ -18,9 +18,15 @@ export async function buildAssets(): Promise<Map<string, Asset>> {
     const isPage = name === 'index.html';
     assets.set(isPage ? '/' : `/${name}`, { body: output, hashed: !isPage });
   }
-  for (const font of ['geist.woff2', 'geist-mono.woff2', 'archivo.woff2']) {
-    assets.set(`/fonts/${font}`, {
-      body: new Blob([await Bun.file(at(`fonts/${font}`)).bytes()], { type: 'font/woff2' }),
+  // These keep their names: the style sheet asks for the fonts, and other sites for the picture.
+  for (const [path, type] of [
+    ['fonts/geist.woff2', 'font/woff2'],
+    ['fonts/geist-mono.woff2', 'font/woff2'],
+    ['fonts/archivo.woff2', 'font/woff2'],
+    ['share.png', 'image/png'],
+  ] as const) {
+    assets.set(`/${path}`, {
+      body: new Blob([await Bun.file(at(path)).bytes()], { type }),
       hashed: false,
     });
   }

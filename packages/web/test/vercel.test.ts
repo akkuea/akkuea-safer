@@ -39,7 +39,7 @@ afterAll(async () => {
 test('has every file that the page loads, with the same rules as our own server', async () => {
   const page = await fetch(site);
   expect(page.headers.get('content-security-policy')).toContain("default-src 'none'");
-  const links = [...(await page.text()).matchAll(/(?:src|href)="([^"]+)"/g)];
+  const links = [...(await page.text()).matchAll(/(?:src|href)="(\/[^"]+)"/g)];
   expect(links.length).toBeGreaterThanOrEqual(3);
   for (const [, link = ''] of links) {
     const { status, headers } = await fetch(new URL(link, site));
@@ -47,6 +47,7 @@ test('has every file that the page loads, with the same rules as our own server'
     expect(headers.get('cache-control')).toContain('immutable');
   }
   expect((await fetch(new URL('/fonts/geist.woff2', site))).status).toBe(200);
+  expect((await fetch(new URL('/share.png', site))).status).toBe(200);
   expect((await fetch(new URL('/admin', site))).status).toBe(404);
 });
 

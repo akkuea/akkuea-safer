@@ -6,7 +6,9 @@ import { readConfig } from '../src/server/config.ts';
 test('bundles a page whose every file is there', async () => {
   const assets = await buildAssets();
   const page = await assets.get('/')?.body.text();
-  const links = [...(page ?? '').matchAll(/(?:src|href)="([^"]+)"/g)].map(([, link = '']) => link);
+  const links = [...(page ?? '').matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(
+    ([, link = '']) => link,
+  );
   expect(links.length).toBeGreaterThanOrEqual(3);
   for (const link of links) expect([...assets.keys()]).toContain(link);
   const styles = [...assets].find(([path]) => path.endsWith('.css'));
@@ -16,7 +18,11 @@ test('bundles a page whose every file is there', async () => {
     '/fonts/geist-mono.woff2',
     '/fonts/archivo.woff2',
   ]);
-  expect(assets.has('/fonts/geist.woff2')).toBe(true);
+  for (const [, font = ''] of fonts) expect(assets.has(font)).toBe(true);
+
+  // The picture that other sites show next to a link.
+  expect(page).toContain('https://safer.acachete.xyz/share.png');
+  expect(assets.get('/share.png')?.body.type).toBe('image/png');
 });
 
 test('reads mainnet from public servers, and only on this computer, unless told otherwise', () => {
