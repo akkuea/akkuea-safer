@@ -1,3 +1,5 @@
+<img src="docs/favicon.svg" width="96" height="96" alt="The logo of Akkuea Safer: a tower of three steps on an orange line">
+
 # Akkuea Safer
 
 **See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
