@@ -270,7 +270,7 @@ Then, in three steps:
 
 There is a command too. `bun safer xoxno 8 --network mainnet` says the same about a loan,
 `bun safer blend <address>` does it for Blend, and `bun safer watch <safety net>` watches one.
-`bun safer follow xoxno 8 --network mainnet` looks again every minute, and [writes to your phone](docs/watching.md#follow-a-loan-on-mainnet-too) when health is low.
+`bun safer follow xoxno 8 --network mainnet` looks again every minute, and writes to you alone, [through Telegram](docs/watching.md#to-you-alone-with-telegram), when health is low.
 
 Nothing needs a setting. [The ones there are](packages/web/README.md#settings).
 

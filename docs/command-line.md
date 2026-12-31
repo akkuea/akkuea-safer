@@ -31,7 +31,7 @@ bun safer watch safer-net-1.1_10.AAAA… --once   # one look, for something else
 It needs no key. It sends the net when health is below its limit, and pays the fee from an account that it makes on
 testnet. [Other ways to watch, and how often](./watching.md).
 
-With an address in the variable `SAFER_ALERTS`, it also [writes to you](./watching.md#alerts) when the limit is close and when the net
+Once you ran `bun safer alerts`, it also [writes to you](./watching.md#alerts) when the limit is close and when the net
 pays.
 
 ## Follow a loan
@@ -43,6 +43,15 @@ bun safer follow blend G… --network mainnet --once         # one look, for som
 
 It reads a loan again and again, prints its health, and [writes to you](./watching.md#follow-a-loan-on-mainnet-too) when it is low. It signs nothing, so it works
 for real loans. It never prints whose loan it is.
+
+## Set up the alerts
+
+```bash
+bun safer alerts
+```
+
+It asks for the token of a Telegram bot of yours, finds your private chat with it, and sends a message there. [The three
+steps](./watching.md#to-you-alone-with-telegram), and how to use something else than Telegram.
 
 ## Options
 
