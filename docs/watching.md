@@ -93,6 +93,15 @@ What it found stays in a file on your computer, `~/.config/safer/alerts`, that o
 of your bot**, and whoever has that can write as the bot, so share it with nobody. Delete the file to stop the alerts. Telegram
 itself can read what a bot writes.
 
+### Try them with a whole rescue
+
+```bash
+bun run try:alerts            # or: bun run try:alerts blend
+```
+
+It opens a loan on testnet with free test money, watches it, makes it fall, and writes to you three times: when it begins, when
+health is close to the limit, and when the safety net pays. Then it gives the money back. It takes a minute or two.
+
 ### Somewhere else
 
 An address in a variable of the environment called `SAFER_ALERTS` goes before that file. An empty one means no alerts.
@@ -114,8 +123,9 @@ programs can see those, and no message or error repeats it.
 
 A message says the health of the loan, and which account of XOXNO it is. The service that carries it can read that too.
 
-We tried ntfy, [on testnet](./verification.md#the-alerts). Telegram, Discord and Slack follow what each one documents, and
-nobody has tried them with the real service yet.
+We tried ntfy with whole rescues, [on testnet](./verification.md#the-alerts). With the real Telegram we tried the three steps
+above and the first message about a loan on mainnet. Discord and Slack follow what each one documents, and nobody has tried
+them with the real service yet.
 
 The version 0.1.2 on npm does not have alerts yet. A copy of this repository does.
 

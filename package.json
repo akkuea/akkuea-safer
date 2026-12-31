@@ -32,6 +32,7 @@
     "try": "bun packages/sdk/try.ts",
     "typecheck": "tsc && tsc -p packages/web",
     "verify": "bun packages/verify/src/main.ts",
+    "try:alerts": "bun packages/verify/src/try-alerts.ts",
     "verify:alerts": "bun packages/verify/src/alerts.ts",
     "verify:rpc": "bun packages/verify/src/rpc.ts",
     "verify:steps": "bun packages/verify/src/steps.ts",
