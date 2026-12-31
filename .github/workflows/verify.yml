@@ -45,7 +45,10 @@ jobs:
         run: bun run mutants
       # The alerts of the command: does one arrive at a phone before the limit, and one when the net pays?
       - if: inputs.only == 'alerts'
-        run: bun run verify:alerts xoxno && bun run verify:alerts blend
+        run: |
+          bun run verify:alerts xoxno && bun run verify:alerts blend
+          export SAFER_ALERTS="https://ntfy.sh/safer-$(uuidgen)"
+          bun run try:alerts xoxno && bun run try:alerts blend
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
