@@ -15,9 +15,14 @@ export const splitSubject = (of: Subject): { testnet: boolean; query: string } =
     : { testnet: false, query: of };
 
 export type Route =
+  /** What Safer is, for whoever has never seen it. */
   | { readonly page: 'home' }
   | { readonly page: 'method' }
-  /** Where to open a loan with test money. */
+  /** Where the app starts: whose loan to look at. */
+  | { readonly page: 'app' }
+  /** A whole rescue on testnet, with one press. */
+  | { readonly page: 'demo' }
+  /** The same, one step at a time. */
   | { readonly page: 'practice' }
   /** One safety net, for whoever watches it. */
   | { readonly page: 'net'; readonly net: string }
@@ -27,6 +32,11 @@ export type Route =
   | { readonly page: 'scenario'; readonly of: Subject }
   | { readonly page: 'loan'; readonly of: Subject; readonly loan: string };
 
+/** Pages that are only a word. */
+const WORDS = ['method', 'app', 'demo', 'practice'] as const;
+const isWord = (page: string): page is (typeof WORDS)[number] =>
+  WORDS.some((word) => word === page);
+
 /**
  * Pages live behind the `#`, which browsers do not send to a server. So the address that somebody
  * looks up stays out of the logs of whoever hosts the page.
@@ -35,7 +45,7 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#?\/?/, '').split('/');
   const testnet = parts[0] === 'testnet';
   const [first = '', ...rest] = testnet ? parts.slice(1) : parts;
-  if (first === 'method' || first === 'practice') return { page: first };
+  if (isWord(first)) return { page: first };
   if (first === 'net' && rest[0]) return { page: 'net', net: rest[0] };
   const typed = first === 'at' ? parseQuery(rest.shift() ?? '') : null;
   const found = typed && (testnet ? onTestnet(queryText(typed)) : queryText(typed));
@@ -49,8 +59,8 @@ export function parseRoute(hash: string): Route {
 
 export function hrefOf(route: Route): string {
   if (route.page === 'home') return '#/';
-  if (route.page === 'method' || route.page === 'practice') return `#/${route.page}`;
   if (route.page === 'net') return `#/net/${route.net}`;
+  if (!('of' in route)) return `#/${route.page}`;
   const { testnet, query } = splitSubject(route.of);
   const base = route.of === EXAMPLE ? '#/example' : `#/${testnet ? TESTNET : ''}at/${query}`;
   if (route.page === 'overview') return base;

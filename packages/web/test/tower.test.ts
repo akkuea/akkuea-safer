@@ -228,6 +228,40 @@ describe.each([
   });
 });
 
+describe('a loan that falls for real', () => {
+  test('hangs in the net until the payment arrives, and lands on the loan as it is then', () => {
+    const { tower, heard, run, stands } = towerIn(DESKTOP);
+    run(240);
+    tower.toggleNet();
+    tower.hold();
+    // Much longer than a net that only pretends.
+    run(900);
+    expect([tower.isBusy, tower.rescuing?.paid]).toEqual([true, false]);
+    expect(heard).not.toContain('twang');
+    const after = { ...start, room: parseWad('0.21') };
+    tower.land(after);
+    run(500);
+    expect([tower.isBusy, tower.net]).toEqual([false, 'used']);
+    expect(tower.fall).toBe(after);
+    // Nobody worked out what it paid. The network says that.
+    expect(tower.paid).toBeNull();
+    expect(tower.full).toBeCloseTo(0.21);
+    expect(stands()).toBe(true);
+  });
+
+  test('is built again when nothing holds it, or nothing moves', () => {
+    const { tower } = towerIn(DESKTOP, true);
+    tower.hold();
+    expect(tower.height).toBeCloseTo(tower.heightOf(0.05), 3);
+    const after = { ...start, room: parseWad('0.21') };
+    tower.land(after);
+    expect([tower.fall, tower.net]).toEqual([after, 'off']);
+    const empty = towerIn(DESKTOP, false, null).tower;
+    empty.hold();
+    expect(empty.isBusy).toBe(false);
+  });
+});
+
 test('a net can go up late, and down again', () => {
   const { tower, run } = towerIn(DESKTOP);
   run(240);

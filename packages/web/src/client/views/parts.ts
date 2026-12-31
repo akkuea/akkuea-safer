@@ -5,6 +5,7 @@ import type { Level } from '../risk.ts';
 /** Drawn on a grid of 20. */
 const ICONS = {
   look: '<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/>',
+  play: '<path d="M5 3.8v12.4L16 10z"/>',
   layers: '<path d="M4 4h8v3.5H4zM4 7.5h9.5V12H4zM4 12h11.5v4.5H4z"/>',
   mix: '<path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/>',
   rule: '<path d="M3 13L13 3l4 4L7 17zM6 10l1.5 1.5M8.5 7.5L10 9M11 5l1.5 1.5"/>',

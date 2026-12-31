@@ -1,9 +1,10 @@
 import { html, trusted, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
-import { EXAMPLE, hrefOf } from '../route.ts';
+import { hrefOf } from '../route.ts';
 import { startLoan } from '../example.ts';
 import { fallOf } from '../fall.ts';
 import { messagesOf, type State } from '../state.ts';
+import { demoButton } from './practice.ts';
 import { stage } from './tower.ts';
 
 /** The page goes down like a price: from the tower on top to the bottom of the sea. */
@@ -14,21 +15,25 @@ export function home(state: State): Html {
   return html`${stage(state, {
       fall: fallOf(loan),
       words: html`<p class="lead">${m.tower.lead}</p>
-        <div>
-          ${lookUpForm(m, state.search)}
-          <p class="small soft">
-            ${t.noWallet} <a href="${hrefOf({ page: 'overview', of: EXAMPLE })}">${t.example}</a>
-          </p>
-        </div>`,
+        <div class="column close">
+          <div class="buttons">
+            ${demoButton(m.demo.watch)}
+            <a class="button" href="${hrefOf({ page: 'app' })}">${m.nav.open}</a>
+          </div>
+          <p class="small soft">${t.oneClick}</p>
+        </div>
+        <p class="small strong play">${t.play}</p>`,
       small: m.tower.invented,
       lost: m.tower.lost(state.stage.at),
+      more: demoButton(m.demo.watch),
     })}
     <section class="wrap floor">
       <div class="column">
         <h2 class="loud">${t.net}</h2>
         <p class="lead">${t.netText}</p>
         <div class="buttons">
-          <a class="button main" href="${hrefOf({ page: 'practice' })}">${t.netTry}</a>
+          ${demoButton(m.demo.watch)}
+          <a class="button" href="${hrefOf({ page: 'practice' })}">${t.ownPace}</a>
         </div>
       </div>
       <ul class="pile">
@@ -100,7 +105,7 @@ export function home(state: State): Html {
         <div class="column">
           <p class="lead">${t.closeText}</p>
           <div class="buttons">
-            <button type="button" class="button main" data-action="ask">${t.closeAsk}</button>
+            <a class="button main" href="${hrefOf({ page: 'app' })}">${t.closeAsk}</a>
           </div>
         </div>
       </section>
@@ -112,7 +117,7 @@ const WAVE = trusted(
 );
 
 /** A block like the ones of the tower, with words on its front. The first is the one on top. */
-const block = (tag: 'li' | 'div', index: number, content: Html): Html =>
+export const block = (tag: 'li' | 'div', index: number, content: Html): Html =>
   html`${trusted(`<${tag} class="block" style="--k:${index}">`)}${content}${trusted(`</${tag}>`)}`;
 
 /** One brick for every loan that matched. */

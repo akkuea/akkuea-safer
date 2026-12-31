@@ -10,7 +10,7 @@ const LIMIT = LAYER;
 /** Pixels between two points of the surface of the sea. */
 export const RIPPLE = 9;
 const GRAVITY = 0.583;
-/** Frames that the net holds the word before it throws it. */
+/** Frames that the net holds the word before it throws it, unless it waits for a real payment. */
 const HOLD = 62;
 
 /** Frames that a letter may take to find its place by itself. */
@@ -141,7 +141,10 @@ export class Tower {
   frame = 0;
   readonly posts = { up: 0, open: 0, sag: 0 };
   #crash: { speed: number } | null = null;
-  rescuing: { frames: number; paid: boolean } | null = null;
+  /** The frame of `hold` is the one in which the net throws the word. */
+  rescuing: { frames: number; paid: boolean; hold: number } | null = null;
+  /** The loan after a payment that somebody really made. */
+  #next: Fall | null = null;
   /** Frames until new letters fall. */
   #refill = 0;
   /** The letter that somebody holds, and where. */
@@ -238,7 +241,7 @@ export class Tower {
       this.#crash = null;
       if (this.#isStill) this.#pay();
       else {
-        this.rescuing = { frames: 0, paid: false };
+        this.rescuing = { frames: 0, paid: false, hold: HOLD };
         this.#noises.zip();
       }
     } else if (this.gone >= this.full) this.#liquidate();
@@ -262,6 +265,29 @@ export class Tower {
     if (this.net === 'on' && this.room <= LIMIT) this.move(this.gone);
     if (this.#isStill) this.settle();
     this.#tell();
+  }
+
+  /** For a loan that falls for real: the net catches the word and holds it until {@link land}. */
+  hold(): void {
+    if (!this.fall || this.isOver || this.rescuing) return;
+    this.net = 'on';
+    this.gone = Math.max(0, this.full - LIMIT);
+    if (this.#isStill) this.settle();
+    else {
+      this.rescuing = { frames: 0, paid: false, hold: Infinity };
+      this.#noises.zip();
+    }
+    this.#tell();
+  }
+
+  /** The payment arrived, and this is the loan now. */
+  land(fall: Fall): void {
+    if (!this.rescuing || this.rescuing.paid) {
+      this.show(fall);
+      return;
+    }
+    this.#next = fall;
+    this.rescuing.hold = Math.max(HOLD, this.rescuing.frames + 1);
   }
 
   /** Builds the same tower again. */
@@ -378,7 +404,9 @@ export class Tower {
       if (this.isOver) this.#crash = null;
     }
     if (this.rescuing) this.#stepRescue(this.rescuing);
-    const isUp = this.net === 'on' || (this.rescuing !== null && this.rescuing.frames < 90);
+    const isUp =
+      this.net === 'on' ||
+      (this.rescuing !== null && this.rescuing.frames < this.rescuing.hold + 28);
     this.posts.up += ((isUp ? 1 : 0) - this.posts.up) * 0.14;
     if (this.#refill > 0 && --this.#refill === 0 && !this.isOver) this.#makeLetters(true);
 
@@ -419,7 +447,7 @@ export class Tower {
       // After a net throws the word up, the new layers chase it and never touch it.
       const isChasing =
         rescuing?.paid === true &&
-        rescuing.frames < 125 &&
+        rescuing.frames < rescuing.hold + 63 &&
         this.letters.some(({ body }) => body.vy < 1);
       const lowest = Math.max(...this.letters.map(({ body }) => body.y + body.height / 2));
       const space = isChasing ? ground - lowest - 14 - before : Infinity;
@@ -588,6 +616,7 @@ export class Tower {
   #calmDown(): void {
     this.#crash = null;
     this.rescuing = null;
+    this.#next = null;
     this.held = null;
     this.posts.open = 0;
     for (const { body } of this.rubble) this.#world.boxes.delete(body);
@@ -606,10 +635,12 @@ export class Tower {
 
   #pay(): void {
     if (!this.fall) return;
-    const done = rescue(this.fall, wad(this.gone));
-    if (!done) return;
-    this.paid = done;
-    this.fall = done.fall;
+    const paid = this.#next ? null : rescue(this.fall, wad(this.gone));
+    const next = this.#next ?? paid?.fall;
+    if (!next) return;
+    this.#next = null;
+    this.paid = paid;
+    this.fall = next;
     this.gone = 0;
     this.net = 'used';
     this.wordTop = this.ground - this.cap - this.heightOf(this.full);
@@ -618,11 +649,12 @@ export class Tower {
   }
 
   /** The net holds the word, throws it back up, and pays. */
-  #stepRescue(rescuing: { frames: number; paid: boolean }): void {
+  #stepRescue(rescuing: { frames: number; paid: boolean; hold: number }): void {
     const { posts, left, wide, cap } = this;
+    const { hold } = rescuing;
     const at = ++rescuing.frames;
     const sag = Math.min(this.layer, this.heightOf(LIMIT)) * 0.62;
-    if (at < HOLD) {
+    if (at < hold) {
       posts.open = Math.min(1, at / 9);
       const held = Math.max(0, at - 9);
       posts.sag =
@@ -634,11 +666,11 @@ export class Tower {
         this.#splash(left + between(0, wide), 3);
       }
     } else {
-      const since = at - HOLD;
+      const since = at - hold;
       posts.open = 1 - clamp((since - 7) / 12, 0, 1);
       posts.sag = sag * Math.exp(-since / 3.2) * Math.cos(since * 0.95);
     }
-    if (at === HOLD) {
+    if (at === hold) {
       this.#pay();
       this.height = 0;
       this.#sinking = 0;
@@ -658,7 +690,7 @@ export class Tower {
       for (let i = 0; i < 6; i++) this.poke(left + (wide * i) / 5, -9, 6);
       this.#noises.twang();
     }
-    if (at > HOLD + 75 && this.height > this.heightOf(this.room) - 1) {
+    if (at > hold + 75 && this.height > this.heightOf(this.room) - 1) {
       this.rescuing = null;
       posts.open = 0;
       this.#tell();

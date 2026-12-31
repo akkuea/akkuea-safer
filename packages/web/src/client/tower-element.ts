@@ -26,9 +26,12 @@ const KEYS: Readonly<Record<string, number>> = {
  * `<safer-tower fall="..." language="es">` draws a loan as a tower that somebody can bring down. It
  * tells the page what the page has to say with a `stage` event, and the page presses its buttons with
  * {@link TowerElement.press}. With reduced motion it only shows where things end.
+ *
+ * With a `live` attribute it follows a loan on the network and nobody can move its price: `net` puts the
+ * net up, `caught` drops the word into it, and the next `fall` is the loan that the net paid.
  */
 export class TowerElement extends HTMLElement {
-  static readonly observedAttributes = ['fall', 'language', 'theme'];
+  static readonly observedAttributes = ['fall', 'live', 'language', 'theme'];
 
   readonly #isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly #tower = new Tower(sound, this.#isStill, () => {
@@ -98,10 +101,17 @@ export class TowerElement extends HTMLElement {
     if (old === text) return;
     if (name === 'fall') {
       // Written by the page, in the same bundle.
-      this.#first = text ? (parse(text) as Fall) : null;
+      const fall = text ? (parse(text) as Fall) : null;
+      const isPaid = this.#first && fall && this.getAttribute('live') === 'caught';
+      this.#first = fall;
       this.#paints = undefined;
       this.#fit();
-      this.#tower.show(this.#first);
+      if (isPaid) this.#tower.land(fall);
+      else this.#tower.show(fall);
+    }
+    if (name === 'live') {
+      if (text === 'net' && this.#tower.net === 'off') this.#tower.toggleNet();
+      if (text === 'caught') this.#tower.hold();
     }
     if (name === 'language') {
       this.#m = text === 'es' ? es : en;
@@ -133,6 +143,10 @@ export class TowerElement extends HTMLElement {
     const found = this.querySelector<HTMLElement>(selector);
     if (!found) throw new Error(`the tower has no ${selector}`);
     return found;
+  }
+
+  get #isLive(): boolean {
+    return this.hasAttribute('live');
   }
 
   get #word(): string {
@@ -253,8 +267,9 @@ export class TowerElement extends HTMLElement {
     const { fall, paid, rail, ground, space } = tower;
     const t = this.#m.tower;
     const handle = this.#find('.handle');
+    const isHeld = this.#isLive && tower.rescuing?.paid === false;
     // Not on this element, whose attributes belong to the page.
-    this.#find('.marks').classList.toggle('away', !fall || tower.isOver);
+    this.#find('.marks').classList.toggle('away', !fall || tower.isOver || isHeld);
     const top = `${tower.wordTop - tower.deep[1] - (space.narrow ? 8 : 12)}px`;
     if (top !== this.#top) {
       // For the title of the page, which stands on the word. All of the page is styled again.
@@ -271,10 +286,16 @@ export class TowerElement extends HTMLElement {
     this.#write('.handle span', t.left(left));
     handle.style.transform = `translate(${rail + 4}px, ${ground - Math.max(0, height)}px)`;
     const name = fall.names[fall.way.asset] ?? fall.way.asset;
-    handle.setAttribute('aria-label', t.priceOf(name));
-    handle.setAttribute('aria-valuemax', (tower.full * 100).toFixed(1));
-    handle.setAttribute('aria-valuenow', (tower.room * 100).toFixed(1));
-    handle.setAttribute('aria-valuetext', t.value(now, left));
+    if (this.#isLive) {
+      handle.setAttribute('role', 'img');
+      handle.removeAttribute('tabindex');
+      handle.setAttribute('aria-label', `${t.priceOf(name)}: ${t.value(now, left)}`);
+    } else {
+      handle.setAttribute('aria-label', t.priceOf(name));
+      handle.setAttribute('aria-valuemax', (tower.full * 100).toFixed(1));
+      handle.setAttribute('aria-valuenow', (tower.room * 100).toFixed(1));
+      handle.setAttribute('aria-valuetext', t.value(now, left));
+    }
 
     const today = this.#find('.today');
     this.#write('.today', `${paid ? t.now : t.today} ${price(fall.usd, falls ? 'up' : 'down')}`);
@@ -300,7 +321,7 @@ export class TowerElement extends HTMLElement {
     const tower = this.#tower;
     const handle = this.#find('.handle');
     handle.addEventListener('pointerdown', (event) => {
-      if (tower.isBusy || !tower.fall) return;
+      if (tower.isBusy || !tower.fall || this.#isLive) return;
       this.#grip = event.clientY - (tower.ground - tower.heightOf(tower.room));
       handle.setPointerCapture(event.pointerId);
     });
@@ -311,7 +332,7 @@ export class TowerElement extends HTMLElement {
     });
     handle.addEventListener('keydown', (event) => {
       const by = KEYS[event.key];
-      if (by === undefined) return;
+      if (by === undefined || this.#isLive) return;
       event.preventDefault();
       tower.drag(tower.room + by);
       this.#show();

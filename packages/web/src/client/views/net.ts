@@ -8,7 +8,7 @@ import type { Messages } from '../messages.en.ts';
 import { isOver, type Work } from '../testnet.ts';
 import { reasons } from './home.ts';
 import { figures, icon, outLink, panel } from './parts.ts';
-import { problemNotice, transaction } from './practice.ts';
+import { guide, problemNotice, transaction, type Stop } from './practice.ts';
 
 /** The page of one safety net. It watches while it is open. */
 export function netPage(state: State): Html {
@@ -20,7 +20,7 @@ export function netPage(state: State): Html {
   const look = watched?.look ?? null;
   const problem = watched?.problem ?? null;
   if (!watched || !look) {
-    return html`<div class="wrap page-title">
+    return html`<div class="page-title">
       <h1 tabindex="-1">${problem ? t.cannot : t.looking}</h1>
       ${problem && problemNotice(m, problem)}
     </div>`;
@@ -32,6 +32,17 @@ export function netPage(state: State): Html {
   const isOwner = wallet?.address === look.owner;
   const inAsset = (paying: bigint) => `${amount(paying, 2)} ${look.asset}`;
   const paid = inAsset(look.amount);
+  // Somebody else's net, or one that ended in another way, is no practice.
+  const stop: Stop | null =
+    look.state === 'waiting' && look.canFall
+      ? watched.misuse?.status === 'done'
+        ? 'fall'
+        : 'steal'
+      : look.state === 'sent'
+        ? kept?.settled === undefined
+          ? 'return'
+          : 'end'
+        : null;
   const [less] = look.orElse;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
@@ -52,13 +63,13 @@ export function netPage(state: State): Html {
     refused: [t.refused, t.refusedText],
   }[look.state];
 
-  return html`<div class="wrap page-title">
+  return html`<div class="page-title">
     <div class="head">
       <p class="level ${look.state === 'sent' ? 'level-room' : 'level-none'}">${t.onTestnet}</p>
       <h1 tabindex="-1">${title}</h1>
       <p class="lead">${text}</p>
     </div>
-    ${scale(look, t.liquidation, t.limit)}
+    ${isOwner && stop && guide(m, stop)} ${scale(look, t.liquidation, t.limit)}
     ${figures([
       look.state === 'sent'
         ? [t.healthNow, say(look.after ?? null), t.before(say(look.health))]
@@ -125,7 +136,14 @@ export function netPage(state: State): Html {
     </p>
     ${problem && problemNotice(m, problem)}
     ${cancelling?.problem && problemNotice(m, cancelling.problem)}
-    ${look.state === 'waiting' && isOwner && look.canFall && tryPanel(m, 'fall', changing('fall'))}
+    ${
+      look.state === 'waiting' &&
+      html`<div class="protocols">
+        ${misusePanel(m, watched.misuse)}
+        ${isOwner && look.canFall && tryPanel(m, 'fall', changing('fall'))}
+      </div>`
+    }
+    ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
     ${
       // Of one that was cancelled, or that expired, nobody can do anything.
       (look.state === 'sent' || !isOver(look)) &&
@@ -149,8 +167,6 @@ export function netPage(state: State): Html {
         }
       </div>`
     }
-    ${look.state === 'waiting' && misusePanel(m, watched.misuse)}
-    ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
     ${kept?.settled !== undefined && html`<p class="small soft">${t.settled} ${outLink(transaction(kept.settled), t.seeTransaction, 'quiet')}</p>`}
   </div>`;
 }

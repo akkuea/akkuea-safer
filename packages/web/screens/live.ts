@@ -35,6 +35,15 @@ const picture = async (name: string) => {
 const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 
 try {
+  // A whole rescue with one press, and then the same by hand.
+  for (const protocol of ['xoxno', 'blend']) {
+    await page.go('#/demo');
+    await page.click(`[data-action="demo"][data-value="${protocol}"]`);
+    await page.until("document.querySelectorAll('.story .done').length === 6", 240_000);
+    await Bun.sleep(3000);
+    await picture(`${protocol}-demo`);
+    console.log(await page.evaluate("document.querySelector('.below').innerText"), await links());
+  }
   for (const protocol of ['xoxno', 'blend']) {
     const begin = performance.now();
     await page.go('#/practice');

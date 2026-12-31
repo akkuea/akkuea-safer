@@ -42,6 +42,8 @@ describe('addresses', () => {
     { page: 'tower', of: `testnet/${NOBODY}`, loan: 'xoxno-127' },
     { page: 'loan', of: '127', loan: 'xoxno-127' },
     { page: 'loan', of: `testnet/${NOBODY}`, loan: 'xoxno-127' },
+    { page: 'app' },
+    { page: 'demo' },
     { page: 'practice' },
     { page: 'net', net: 'safer-net-1.1_10.AAAA==' },
   ];

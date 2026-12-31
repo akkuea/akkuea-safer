@@ -5,6 +5,11 @@ export const es: Messages = {
 
   nav: {
     lookUp: 'Consultar',
+    open: 'Abrir la app',
+    openShort: 'Abrir',
+    demo: 'Rescate',
+    about: 'Qué es Safer',
+    more: 'Más sobre Safer',
     overview: 'Resumen',
     scenario: 'Escenario',
     method: 'Método',
@@ -81,8 +86,8 @@ export const es: Messages = {
   },
 
   home: {
-    noWallet: 'No necesitas una billetera para mirar.',
-    example: 'Abrir un ejemplo',
+    oneClick: 'Un clic, en la red de pruebas de Stellar. Sin billetera y sin dinero real.',
+    play: 'O juega con este préstamo inventado:',
     close: '¿A qué altura estás tú?',
     closeText:
       'Pega tu dirección y se levanta tu propia torre. Tarda unos segundos, y no pide billetera.',
@@ -104,7 +109,7 @@ export const es: Messages = {
       ['Las llaves también', 'Quien vigila tiene una firma, para un solo pago, que vence.'],
       ['Paga una sola vez', 'Stellar acepta cada firma una vez, y rechaza cualquier cambio.'],
     ],
-    netTry: 'Pruébalo con dinero de prueba',
+    ownPace: 'Hacerlo paso a paso',
     contracts: 'Lee los contratos, no una copia',
     contractsText:
       'Cada protocolo decide con sus propios precios y reglas, así que leemos esos, y mostramos qué tan viejo es cada precio.',
@@ -117,6 +122,63 @@ export const es: Messages = {
       'Coincidir un día es evidencia, no una garantía. Los protocolos cambian sus reglas.',
     seeMethod: 'Ver el método',
     limits: 'Lo que Safer no hace',
+  },
+
+  start: {
+    title: '¿Qué préstamo quieres ver?',
+    lead: 'Pega una dirección de Stellar y se levanta su torre, con lo que dicen sus contratos ahora mismo. Solo lee, así que no necesitas una billetera.',
+    without: '¿No tienes uno a mano? Prueba con esto',
+    demo: [
+      'Mira cómo se rescata un préstamo',
+      'Con un clic se abre un préstamo real en la red de pruebas, se hace caer y su red lo salva.',
+    ],
+    practice: [
+      'Hazlo tú',
+      'Abre un préstamo con dinero de prueba, firma su red, intenta robar con ella y hazlo caer.',
+    ],
+    example: [
+      'Primero da una vuelta',
+      'Tres préstamos inventados, para ver todo lo que Safer dice de uno.',
+    ],
+    openExample: 'Abrir el ejemplo',
+    nets: 'Tus redes de seguridad',
+    netsText: 'Las que firmaste en este navegador, en la red de pruebas.',
+  },
+
+  demo: {
+    watch: 'Ver un rescate real',
+    title: 'Mira cómo se rescata un préstamo',
+    lead: 'Un clic abre un préstamo real, firma su red de seguridad, intenta robar con ella, hace caer el préstamo y deja que la red lo pague. Cada paso es una transacción real en la red de pruebas de Stellar.',
+    on: (protocol) => `Rescatar uno en ${protocol}`,
+    key: 'Usa una llave de práctica que este navegador crea y guarda. Sin billetera y sin dinero real.',
+    slowly: 'Prefiero hacer cada paso yo',
+    again: 'Intentar de nuevo',
+    saved: 'La red lo salvó',
+    savedText: (seconds) =>
+      `${seconds} segundos desde tu clic. Con el préstamo abajo, nadie tuvo que firmar nada. Sin la red, seguiría ahí.`,
+    stopped: 'Se detuvo a medio camino',
+    moved: (protocol) =>
+      `Al otro mercado de prueba no le quedaba nada que prestar, así que este es en ${protocol}.`,
+    mine: 'Consultar mi préstamo',
+    seeNet: 'Abrir esta red',
+    see: 'Verla',
+    steps: {
+      open: { name: 'Abrir un préstamo real', now: 'Abriendo un préstamo real' },
+      sign: { name: 'Firmar un pago para después', now: 'Firmando su red de seguridad' },
+      steal: { name: 'Intentar robar con esa firma', now: 'Intentando robar con ella' },
+      fall: { name: 'Hacer caer el préstamo', now: 'Haciendo caer el préstamo' },
+      rescue: { name: 'Dejar que la red lo pague', now: 'La red lo tiene' },
+      return: { name: 'Devolver el dinero de prueba', now: 'Devolviendo el dinero' },
+    },
+    opened: (collateral, debt, health) =>
+      `${collateral} de garantía, ${debt} de deuda. Salud ${health}.`,
+    signed: (paid, limit) => `Pagar ${paid} si la salud baja de ${limit}.`,
+    refused: (times) =>
+      times === 1 ? 'Stellar rechazó el único intento.' : `Stellar rechazó los ${times} intentos.`,
+    falling: 'Se sacó garantía. Falta que la red responda.',
+    fell: (health) => `Se sacó garantía, y la salud bajó a ${health}.`,
+    paid: (paid, health) => `Pagó ${paid}, y la salud es ${health} otra vez.`,
+    returned: 'Para que quien venga después también pueda pedirlo.',
   },
 
   limits: [
@@ -425,6 +487,15 @@ export const es: Messages = {
       borrow: 'Pedir dólares, hasta una salud de 1.30',
     },
     see: 'Verlo en Stellar',
+    inOne: 'O mira todo con un solo clic.',
+    guide: 'El camino a un rescate',
+    stops: {
+      open: 'Abre uno',
+      sign: 'Firma su red',
+      steal: 'Intenta robar',
+      fall: 'Hazlo caer',
+      return: 'Devuélvelo',
+    },
   },
 
   net: {

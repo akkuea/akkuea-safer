@@ -1,8 +1,9 @@
 import { stringify, parse } from '../shared/json.ts';
 import type { Lookup, ValuedLoan } from '../shared/loans.ts';
-import { loanIdFrom } from '../shared/testnet.ts';
+import { loanIdFrom, type Protocol } from '../shared/testnet.ts';
 import { act, input, openLoan, search, visit } from './actions.ts';
 import { ask, checkLoan, fetchLoans, LookupError, rehearse } from './api.ts';
+import { demoOf, isGoing, runDemo, withNet } from './demo.ts';
 import { DrawingElement } from './drawing-element.ts';
 import { exampleLookup } from './example.ts';
 import type { Language } from './messages.en.ts';
@@ -171,6 +172,25 @@ async function practise(kind: Signer['kind'], protocol: 'xoxno' | 'blend'): Prom
     const done = state.work?.what === 'practice' ? state.work.done : [];
     update({ ...state, work: { ...base, done, problem: problemOf(error) } });
   }
+}
+
+/** Does a whole rescue, and shows it on its page. Another press while it goes on only leads there. */
+async function demonstrate(protocol: Protocol): Promise<void> {
+  location.hash = hrefOf({ page: 'demo' });
+  if (isGoing(state.demo)) return;
+  const starting = demoOf(protocol);
+  update({ ...state, demo: starting });
+  try {
+    const by = await connect('practice');
+    await runDemo(by, protocol, (demo) => {
+      update({ ...state, demo });
+      if (demo.net && demo.net !== state.nets[0]) keep(withNet(state.nets, demo.net));
+    });
+  } catch (error) {
+    update({ ...state, demo: { ...starting, problem: problemOf(error) } });
+  }
+  // The loan is not what it was.
+  update({ ...state, reading: null });
 }
 
 /** Pays the plan of the loan on screen now, or signs it for later. */
@@ -355,6 +375,7 @@ async function copyNet(what: string): Promise<void> {
 
 /** What needs more than a new state. */
 const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
+  demo: (value) => demonstrate(value === 'blend' ? 'blend' : 'xoxno'),
   practice: (value) => {
     const [kind, protocol] = value.split(' ');
     return practise(
@@ -405,12 +426,6 @@ root.addEventListener('click', (event) => {
     const tower = document.querySelector('safer-tower');
     if (tower instanceof TowerElement) tower.press(value);
     if (value !== 'sound') tower?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    return;
-  }
-  if (action === 'ask') {
-    const field = document.querySelector<HTMLInputElement>('#query');
-    field?.scrollIntoView({ block: 'center' });
-    field?.focus({ preventScroll: true });
     return;
   }
   const deed = deeds[action];

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { act, input, search, visit } from '../src/client/actions.ts';
+import { demoOf, type Demo } from '../src/client/demo.ts';
 import { exampleLookup } from '../src/client/example.ts';
 import { en } from '../src/client/messages.en.ts';
 import { es } from '../src/client/messages.es.ts';
@@ -127,6 +128,35 @@ const xoxnoCheck: Check = {
 };
 const checked = (check: Check) => hard('open', { check: { status: 'done', check, took: 1234 } });
 
+const [, onTestnetNow] = exampleLookup(NOW).loans;
+if (onTestnetNow?.status !== 'valued') throw new Error('the example has a second loan');
+const opened: Demo = { ...demoOf('xoxno'), before: onTestnetNow, opened: done, at: 'sign' };
+const signed: Demo = { ...opened, net: { ...kept, limit: 1_200000000000000000n }, at: 'steal' };
+const fallen: Demo = {
+  ...signed,
+  answers: [
+    { what: 'as signed', said: null },
+    { what: 'steal', said: 'no' },
+    { what: 'pay more', said: 'no' },
+  ],
+  fell: 'fff',
+  at: 'rescue',
+};
+const saved: Demo = { ...fallen, look: nets.sent, after: onTestnetNow, seconds: 47, at: 'return' };
+const demos: [string, Demo | null][] = [
+  ['before', null],
+  ['just begun', demoOf('blend')],
+  ['opening', { ...demoOf('blend'), moved: true, opened: done }],
+  ['opened', opened],
+  ['signed', signed],
+  ['not stolen', { ...fallen, fell: undefined as never, at: 'fall' }],
+  ['fallen', fallen],
+  ['saved', saved],
+  ['over', { ...saved, settled: 'eee', at: null }],
+  ['stopped', { ...opened, problem: no }],
+  ['saved, and stopped', { ...saved, problem: no }],
+];
+
 const everyPage: [string, State][] = [
   ['rehearsing', hard('open', { rehearsal: { status: 'busy' } })],
   ['rehearsing without an answer', hard('open', { rehearsal: { status: 'failed' } })],
@@ -225,7 +255,13 @@ const everyPage: [string, State][] = [
   ['net, damaged', watching({ problem: { why: 'refused', said: 'its text is damaged' } })],
 
   ['start', stateAt({ page: 'home' })],
-  ['start after a mistake', stateAt({ page: 'home' }, { search: { text: '"x', invalid: true } })],
+  ['app', stateAt({ page: 'app' })],
+  ['app, with nets', stateAt({ page: 'app' }, { nets: [kept] })],
+  ...demos.map(([name, demo]): [string, State] => [
+    `demo, ${name}`,
+    stateAt({ page: 'demo' }, { demo }),
+  ]),
+  ['app after a mistake', stateAt({ page: 'app' }, { search: { text: '"x', invalid: true } })],
   ['method', stateAt({ page: 'method' })],
   ['overview', stateAt({ page: 'overview', of: EXAMPLE })],
   ['scenario', stateAt({ page: 'scenario', of: EXAMPLE }, { scenario: { XLM: -30 } })],
@@ -452,7 +488,7 @@ test('the language and the theme', () => {
 });
 
 test('a search leads to a page, or says what is wrong', () => {
-  const typed = (text: string) => search(input(stateAt({ page: 'home' }), 'query', text));
+  const typed = (text: string) => search(input(stateAt({ page: 'app' }), 'query', text));
   expect(typed('#127').to).toBe('#/at/127/tower');
   const wrong = typed('hello');
   expect(wrong.to).toBeUndefined();
@@ -547,6 +583,88 @@ describe('on testnet', () => {
     const later = { ...watching({ look: nets.used }), nets: [{ ...kept, hash: 'abc' }] };
     expect(page(later).text).toContain('/testnet/tx/abc');
   });
+});
+
+describe('the landing and the app', () => {
+  test('are two places, with one way from one to the other', () => {
+    const landing = page(stateAt({ page: 'home' })).text;
+    expect(landing).toContain('data-key="site"');
+    expect(landing).toContain('href="#/app"');
+    // Looking up belongs to the app.
+    expect(landing).not.toContain('id="query"');
+    for (const route of ['#/app', '#/demo', '#/practice', '#/net/x', '#/example/tower']) {
+      const { text } = page(stateAt(parseRoute(route)));
+      expect(text).toContain('data-key="workspace"');
+      expect(text).toContain('class="tabs"');
+    }
+    expect(page(stateAt({ page: 'app' })).text).toContain('id="query"');
+  });
+
+  test('both start a rescue with one press', () => {
+    for (const route of ['#/', '#/app', '#/demo'].map(parseRoute)) {
+      expect(page(stateAt(route)).text).toContain('data-action="demo"');
+    }
+  });
+
+  test('say on which network they are', () => {
+    expect(words(stateAt({ page: 'app' }))).toContain('Stellar mainnet. Read only.');
+    expect(words(stateAt({ page: 'demo' }))).toContain('Stellar testnet. Test money.');
+  });
+});
+
+describe('a rescue with one press', () => {
+  const at = (demo: Demo) => stateAt({ page: 'demo' }, { demo });
+
+  test('moves the tower when the loan moves', () => {
+    const live = (demo: Demo | null) =>
+      / live="(\w+)"/.exec(page(stateAt({ page: 'demo' }, { demo })).text)?.[1];
+    expect([null, opened, signed, fallen, saved].map(live)).toEqual([
+      'none',
+      'none',
+      'net',
+      'caught',
+      'paid',
+    ]);
+  });
+
+  test('says what happened, with a transaction for whoever doubts it', () => {
+    const text = words(at({ ...saved, settled: 'eee', at: null }));
+    expect(text).toContain('The net saved it 47 seconds from your click');
+    expect(text).toContain('Stellar refused all 2 tries.');
+    expect(text).toContain('health fell to 1.10');
+    expect(text).toContain('It paid 312.45 USDC, and health is 1.26 again.');
+    const { text: markup } = page(at({ ...saved, settled: 'eee', at: null }));
+    for (const hash of ['fff', 'a'.repeat(64), 'eee']) expect(markup).toContain(`/tx/${hash}`);
+    expect(markup).toContain('data-value="blend"');
+  });
+
+  test('has nothing to press while it goes on, and can start again when it stops', () => {
+    expect(page(at(fallen)).text).not.toContain('data-action="demo"');
+    expect(words(at({ ...opened, problem: no }))).toContain('It stopped halfway');
+    expect(page(at({ ...opened, problem: no })).text).toContain('data-action="demo"');
+    // What was saved stays saved, even if the money could not be given back.
+    expect(words(at({ ...saved, problem: no }))).toContain('The net saved it');
+  });
+
+  test('goes on while somebody looks at other pages', () => {
+    expect(visit(at(fallen), { page: 'home' }).demo).toBe(fallen);
+  });
+});
+
+test('whoever practises sees how far they are', () => {
+  const here = (state: State) =>
+    /aria-current="step"\s*>\s*([^<]+?)\s*</.exec(page(state).text)?.[1];
+  expect(here(stateAt({ page: 'practice' }))).toBe('Open a loan');
+  expect(here(practised())).toBe('Sign its net');
+  const waiting = { ...watching({ look: nets.waiting }), wallet };
+  expect(here(waiting)).toBe('Try to steal');
+  const tried = watching({ look: nets.waiting, misuse: { status: 'done', answers: [] } });
+  expect(here({ ...tried, wallet })).toBe('Make it fall');
+  const sent = { ...watching({ look: nets.sent }), wallet };
+  expect(here(sent)).toBe('Give it back');
+  expect(here({ ...sent, nets: [{ ...kept, settled: 'eee' }] })).toBeUndefined();
+  // For whoever only watches, it is no practice.
+  expect(here(watching({ look: nets.waiting }))).toBeUndefined();
 });
 
 test('a comparison shows every digit, and says so when it fails', () => {

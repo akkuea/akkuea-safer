@@ -1,8 +1,9 @@
 import type { Protocol } from '../../shared/testnet.ts';
 import { html, trusted, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
+import { hrefOf } from '../route.ts';
 import { messagesOf, type State } from '../state.ts';
-import type { Problem, Work } from '../testnet.ts';
+import type { Problem, StepDone, Work } from '../testnet.ts';
 import { icon, notice, outLink, panel } from './parts.ts';
 
 const STEPS = ['fund', 'trust', 'supply', 'borrow'] as const;
@@ -43,9 +44,10 @@ export function practice(state: State): Html {
       </div>
     </section>`;
 
-  return html`<div class="wrap page-title">
+  return html`<div class="page-title">
     <h1 tabindex="-1">${t.title}</h1>
-    <p class="lead">${t.lead}</p>
+    <p class="lead">${t.lead} <a href="${hrefOf({ page: 'demo' })}">${t.inOne}</a></p>
+    ${guide(m, 'open')}
     <div class="protocols">
       ${choice('xoxno', 'XOXNO', t.xoxno)} ${choice('blend', 'Blend v2.1', t.blend)}
     </div>
@@ -54,10 +56,43 @@ export function practice(state: State): Html {
   </div>`;
 }
 
+/** Where somebody is on the way from a loan to a rescue. */
+export type Stop = 'open' | 'sign' | 'steal' | 'fall' | 'return' | 'end';
+const STOPS = ['open', 'sign', 'steal', 'fall', 'return'] as const;
+
+export function guide({ practice: t }: Messages, at: Stop): Html {
+  const here = at === 'end' ? STOPS.length : STOPS.indexOf(at);
+  return html`<ol class="guide" aria-label="${t.guide}">
+    ${STOPS.map(
+      (stop, index) =>
+        html`<li
+          class="${index < here ? 'done' : ''}"
+          ${index === here && trusted('aria-current="step"')}
+        >
+          ${t.stops[stop]}
+        </li>`,
+    )}
+  </ol>`;
+}
+
+/** A button that does a whole rescue. */
+export const demoButton = (
+  text: string,
+  { protocol = 'xoxno', look = 'button main' }: { protocol?: Protocol; look?: string } = {},
+): Html =>
+  html`<button type="button" class="${look}" data-action="demo" data-value="${protocol}">
+    ${icon('play')} ${text}
+  </button>`;
+
+/** What comes next. Whoever comes back halfway goes on from there, so the first steps can be missing. */
+export function nextStep(done: readonly StepDone[]): (typeof STEPS)[number] {
+  const last = done.at(-1);
+  return (last && STEPS[STEPS.indexOf(last.step) + 1]) ?? (last ? 'borrow' : 'fund');
+}
+
 function progress(m: Messages, { done, signing, problem }: Extract<Work, { what: 'practice' }>) {
   const t = m.practice;
-  // Whoever comes back halfway goes on from there, so the first steps can be missing.
-  const next = STEPS.indexOf(done.at(-1)?.step ?? 'fund') + (done.length > 0 ? 1 : 0);
+  const next = STEPS.indexOf(nextStep(done));
   return html`<section class="panel" aria-live="polite">
     <h2>${problem ? t.stopped : signing ? t.signing : t.working}</h2>
     <ol class="steps">
@@ -100,6 +135,7 @@ export const invitation = (m: Messages): Html =>
     m.net.teaser,
     m.net.teaserText,
     html`<div class="buttons">
+      ${demoButton(m.demo.watch)}
       <a class="button" href="#/practice">${m.practice.open}</a>
     </div>`,
   );

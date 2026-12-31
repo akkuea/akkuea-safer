@@ -139,7 +139,9 @@ export function towerPage(state: State, shown: Shown, loan: ValuedLoan): Html {
           })}
         </nav>`
       }
-      <div class="buttons">${!isOpen && link}<a class="quiet" href="#/">${t.another}</a></div>`,
+      <div class="buttons">
+        ${!isOpen && link}<a class="quiet" href="${hrefOf({ page: 'app' })}">${t.another}</a>
+      </div>`,
     small: isOpen ? null : `${t.layers} ${t.pretend}`,
     lost: isOpen ? title : t.couldLose(state.stage.at),
     ...(isOpen && { lostText: text }),

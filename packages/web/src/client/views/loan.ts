@@ -22,7 +22,6 @@ import {
   type Plan,
   type Trigger,
 } from '../risk.ts';
-import { hrefOf } from '../route.ts';
 import {
   canSign,
   nameOf,
@@ -49,8 +48,8 @@ import {
   panel,
   slider,
 } from './parts.ts';
-
-import { invitation, problemNotice, transaction, wayIn } from './practice.ts';
+import { keptNets } from './kept.ts';
+import { guide, invitation, problemNotice, transaction, wayIn } from './practice.ts';
 
 /** The furthest that the price slider goes, in thousandths. */
 export const FURTHEST = 500;
@@ -65,12 +64,16 @@ export function loanPage(shown: Shown, loan: ValuedLoan, state: State): Html {
 
   const chosen = list.find(({ asset }) => asset === trial.asset) ?? list[0];
   const plan = trial.plan ?? firstPlan(position);
-  return html`${head(shown, loan, list[0])} ${facts(shown, loan, list[0])} ${warnings(shown, loan)}
+  // Whoever practises came here to sign, so that comes first.
+  const isMine = canSign(shown, state.wallet);
+  const net = plan && netPanel(shown, loan, plan, state);
+  return html`${head(shown, loan, list[0])} ${isMine && guide(m, 'sign')}
+    ${facts(shown, loan, list[0])} ${warnings(shown, loan)} ${isMine && net}
     <div class="two">
       ${roomPanel(shown, loan, list, chosen, trial.move, plan)}
       ${plan && planPanel(shown, loan, chosen, plan, state)}
     </div>
-    ${plan && netPanel(shown, loan, plan, state)}
+    ${!isMine && net}
     ${costPanel(shown, loan, chosen, {
       share: (WAD * BigInt(trial.move)) / 1000n,
       price: chosen ? priceAfter(loan, chosen, trial.move) : 0n,
@@ -497,21 +500,7 @@ function netPanel(
             ${work?.what === 'net' && outcomeOf(m, work)}`
         : html`<p>${t.onlyRepay}</p>`
     }
-    ${
-      mine.length > 0 &&
-      html`<ul class="kept">
-        ${mine.map(
-          (kept) =>
-            html`<li>
-              <a class="loan-link" href="${hrefOf({ page: 'net', net: kept.net })}"
-                >${t.keptLine(health(kept.limit), `${amount(kept.amount, 2)} ${kept.asset}`)}</a
-              ><span class="small soft"
-                >${kept.cancelled !== undefined ? t.cancelled : kept.hash === undefined ? t.kept : t.keptUsed}</span
-              >
-            </li>`,
-        )}
-      </ul>`
-    }`,
+    ${keptNets(m, mine)}`,
   );
 }
 

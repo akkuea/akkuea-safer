@@ -1,4 +1,5 @@
 import type { ActFailure } from '../shared/testnet.ts';
+import type { DemoStep } from './demo.ts';
 import type { Level } from './risk.ts';
 import type { WalletProblem } from './wallet.ts';
 
@@ -18,6 +19,11 @@ const en = {
 
   nav: {
     lookUp: 'Look up',
+    open: 'Open the app',
+    openShort: 'Open',
+    demo: 'Live rescue',
+    about: 'What is Safer?',
+    more: 'More about Safer',
     overview: 'Overview',
     scenario: 'Scenario',
     method: 'Method',
@@ -95,8 +101,8 @@ const en = {
   },
 
   home: {
-    noWallet: 'You need no wallet to look.',
-    example: 'Open an example',
+    oneClick: 'One click, on the test network of Stellar. No wallet and no real money.',
+    play: 'Or play with this invented loan:',
     close: 'How high do you stand?',
     closeText:
       'Paste your address and your own tower goes up. It takes some seconds, and no wallet.',
@@ -118,7 +124,7 @@ const en = {
       ['You keep the keys', 'Whoever watches holds a signature for one payment, that expires.'],
       ['It pays once', 'Stellar takes each signature a single time, and refuses any change to it.'],
     ],
-    netTry: 'Try it with test money',
+    ownPace: 'Do it step by step',
     contracts: 'It reads the contracts, not a copy',
     contractsText:
       'Each protocol decides with its own prices and rules, so we read those, and show how old each price is.',
@@ -130,6 +136,62 @@ const en = {
     comparedText: 'A match on one day is evidence, not a guarantee. Protocols change their rules.',
     seeMethod: 'See the method',
     limits: 'What Safer will not do',
+  },
+
+  /** Where the app starts. */
+  start: {
+    title: 'Whose loan do you want to see?',
+    lead: 'Paste a Stellar address and its tower goes up, with what its contracts say right now. It only reads, so you need no wallet.',
+    without: 'No loan at hand? Try one of these',
+    demo: [
+      'See a loan being rescued',
+      'One click opens a real loan on the test network, brings it down and lets its net save it.',
+    ],
+    practice: [
+      'Do it yourself',
+      'Open a loan with test money, sign its net, try to steal with it, and make it fall.',
+    ],
+    example: ['Look around first', 'Three invented loans, to see all that Safer says about one.'],
+    openExample: 'Open the example',
+    nets: 'Your safety nets',
+    netsText: 'The ones that you signed in this browser, on the test network.',
+  },
+
+  /** A whole rescue on testnet with one press. */
+  demo: {
+    watch: 'Watch a real rescue',
+    title: 'Watch a loan being rescued',
+    lead: 'One click opens a real loan, signs its safety net, tries to steal with it, brings the loan down, and lets the net repay it. Every step is a real transaction on the test network of Stellar.',
+    on: (protocol: string) => `Rescue one on ${protocol}`,
+    key: 'It uses a practice key that this browser makes and keeps. No wallet, no real money.',
+    slowly: 'I would rather do each step myself',
+    again: 'Try again',
+    saved: 'The net saved it',
+    savedText: (seconds: number) =>
+      `${seconds} seconds from your click. Once the loan was down, nobody had to sign anything. Without the net it would still be there.`,
+    stopped: 'It stopped halfway',
+    moved: (protocol: string) =>
+      `The other test market had nothing left to lend, so this one is on ${protocol}.`,
+    mine: 'Look up my own loan',
+    seeNet: 'Open this safety net',
+    see: 'See it',
+    steps: {
+      open: { name: 'Open a real loan', now: 'Opening a real loan' },
+      sign: { name: 'Sign a repayment for later', now: 'Signing its safety net' },
+      steal: { name: 'Try to steal with that signature', now: 'Trying to steal with it' },
+      fall: { name: 'Bring the loan down', now: 'Bringing the loan down' },
+      rescue: { name: 'Let the net repay it', now: 'The net has it' },
+      return: { name: 'Give the test money back', now: 'Giving the money back' },
+    } satisfies Record<DemoStep, { readonly name: string; readonly now: string }>,
+    opened: (collateral: string, debt: string, health: string) =>
+      `${collateral} as collateral, ${debt} owed. Health ${health}.`,
+    signed: (paid: string, limit: string) => `Pay ${paid} if health falls below ${limit}.`,
+    refused: (times: number) =>
+      times === 1 ? 'Stellar refused the only try.' : `Stellar refused all ${times} tries.`,
+    falling: 'Collateral was taken out. Waiting for the net.',
+    fell: (health: string) => `Collateral was taken out, and health fell to ${health}.`,
+    paid: (paid: string, health: string) => `It paid ${paid}, and health is ${health} again.`,
+    returned: 'So that whoever comes next can borrow it too.',
   },
 
   limits: [
@@ -438,6 +500,15 @@ const en = {
       borrow: 'Borrow dollars, to a health of 1.30',
     },
     see: 'See it on Stellar',
+    inOne: 'Or see all of it in one click.',
+    guide: 'The way to a rescue',
+    stops: {
+      open: 'Open a loan',
+      sign: 'Sign its net',
+      steal: 'Try to steal',
+      fall: 'Make it fall',
+      return: 'Give it back',
+    },
   },
 
   net: {

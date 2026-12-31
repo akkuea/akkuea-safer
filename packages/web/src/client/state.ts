@@ -2,6 +2,7 @@ import { parseWad } from '@akkuea/safer-core';
 import type { Check, Rehearsed } from '../shared/check.ts';
 import type { Failure, Loan, Lookup } from '../shared/loans.ts';
 import type { MisuseAnswer, NetLook } from '../shared/testnet.ts';
+import type { Demo } from './demo.ts';
 import { en, type Language, type Messages } from './messages.en.ts';
 import { es } from './messages.es.ts';
 import type { Plan } from './risk.ts';
@@ -50,6 +51,8 @@ export interface State {
   readonly nets: readonly KeptNet[];
   /** The safety net on screen. */
   readonly watched: Watched | null;
+  /** The rescue that one press started. It goes on while somebody looks at other pages. */
+  readonly demo: Demo | null;
 }
 
 /** How it goes with the tower, which moves by itself. */
@@ -84,6 +87,7 @@ export const calm = {
   wish: firstWish,
   nets: [],
   watched: null,
+  demo: null,
 } satisfies Partial<State>;
 
 export interface Watched {

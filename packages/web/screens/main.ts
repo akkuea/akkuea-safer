@@ -44,8 +44,10 @@ const server = Bun.serve({
 
 const blend = 'blend-CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO';
 const screens: readonly (readonly [name: string, hash: string])[] = [
-  ['start', '#/'],
+  ['landing', '#/'],
   ['method', '#/method'],
+  ['app', '#/app'],
+  ['demo', '#/demo'],
   ['example-tower', '#/example/tower'],
   ['example-overview', '#/example'],
   ['example-loan', '#/example/one'],
@@ -122,6 +124,19 @@ async function walk(page: Page) {
   const says = (text: string) => `document.body.textContent.includes(${JSON.stringify(text)})`;
 
   await page.go('#/');
+  await page.click('.words [data-action="demo"]');
+  await check('one press on the landing opens the app', "document.querySelector('.story .now')");
+  await check('a loan is rescued', says('The net saved it'));
+  await check('and the money goes back', "document.querySelectorAll('.story .done').length === 6");
+  // The net throws the word up, and it needs a moment to land.
+  await Bun.sleep(4000);
+  report('walk', await page.faults());
+  await Bun.write(`${OUT}/walk-demo.jpg`, await page.picture());
+  await page.click('.story ~ .buttons a[href^="#/net/"]');
+  await check('its net has a page', "document.querySelector('.scale')");
+  await page.go('#/app');
+  await check('the app remembers it', says('Your safety nets'));
+  await Bun.write(`${OUT}/walk-app.jpg`, await page.picture());
   await page.click('#query');
   await page.type('hello');
   await page.press('Enter');
