@@ -10,6 +10,7 @@ export const es: Messages = {
     demo: 'Rescate',
     about: 'Qué es Safer',
     more: 'Más sobre Safer',
+    docs: 'Documentación (en inglés)',
     overview: 'Resumen',
     scenario: 'Escenario',
     method: 'Método',

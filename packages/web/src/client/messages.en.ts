@@ -24,6 +24,7 @@ const en = {
     demo: 'Live rescue',
     about: 'What is Safer?',
     more: 'More about Safer',
+    docs: 'Documentation',
     overview: 'Overview',
     scenario: 'Scenario',
     method: 'Method',

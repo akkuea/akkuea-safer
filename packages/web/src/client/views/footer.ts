@@ -3,6 +3,7 @@ import type { Messages } from '../messages.en.ts';
 import { hrefOf } from '../route.ts';
 import { outLink } from './parts.ts';
 
+const DOCS = 'https://akkuea.mintlify.site';
 const REPO = 'https://github.com/akkuea/akkuea-safer';
 const PACKAGE = 'https://www.npmjs.com/package/@akkuea/safer';
 
@@ -12,5 +13,6 @@ export const footer = (m: Messages): Html =>
     <nav class="more" aria-label="${m.nav.more}">
       <a class="quiet" href="${hrefOf({ page: 'home' })}">${m.nav.about}</a>
       <a class="quiet" href="${hrefOf({ page: 'method' })}">${m.nav.method}</a>
-      ${outLink(REPO, 'GitHub', 'quiet')} ${outLink(PACKAGE, 'npm', 'quiet')}
+      ${outLink(DOCS, m.nav.docs, 'quiet')} ${outLink(REPO, 'GitHub', 'quiet')}
+      ${outLink(PACKAGE, 'npm', 'quiet')}
     </nav>`;
