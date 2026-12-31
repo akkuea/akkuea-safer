@@ -51,7 +51,7 @@ const liveOf = (demo: Demo | null): string =>
 
 function before(m: Messages): Html {
   const t = m.demo;
-  return html`<div class="column">
+  return html`<div class="column intro">
     <h2 class="loud">${t.title}</h2>
     <p class="lead">${t.lead}</p>
     <div class="buttons">

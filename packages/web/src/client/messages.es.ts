@@ -494,7 +494,7 @@ export const es: Messages = {
       sign: 'Firma su red',
       steal: 'Intenta robar',
       fall: 'Hazlo caer',
-      return: 'Devuélvelo',
+      return: 'Devuelve',
     },
   },
 

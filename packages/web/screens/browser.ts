@@ -85,7 +85,7 @@ export async function openPage(
     press: (key) => view.press(key),
     async faults() {
       // Colors and drawings take a moment to change.
-      await Bun.sleep(300);
+      await Bun.sleep(700);
       const found = await view.evaluate<string[]>(`(${inspect.toString()})()`);
       return [...messages.splice(0), ...found];
     },

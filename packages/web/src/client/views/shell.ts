@@ -223,9 +223,11 @@ function loanList(shown: Shown, route: Route): Html {
     ${lookup.loans.map((loan) => {
       const level = loan.status === 'valued' ? levelOf(loan) : 'unsure';
       const [nearest] = loan.status === 'valued' ? triggers(loan) : [];
-      const here = route.page === 'loan' && route.loan === loan.id;
+      const here = 'loan' in route && route.loan === loan.id;
+      // From one tower to another, and from one page of numbers to the next.
+      const page = route.page === 'tower' ? 'tower' : 'loan';
       return html`<a
-        href="${hrefOf({ page: 'loan', of, loan: loan.id })}"
+        href="${hrefOf({ page, of, loan: loan.id })}"
         ${here && trusted('aria-current="page"')}
         >${levelMark(level)}<span>${titleOf(shown, loan)}</span
         ><span class="hidden">${m.level[level]}</span

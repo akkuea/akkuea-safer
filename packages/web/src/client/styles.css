@@ -2215,14 +2215,23 @@ safer-tower canvas {
   }
 }
 @media (max-width: 899px) {
-  /* The buttons that it is about come first there. */
+  /* What to press is on the first screen, and the words come after it. */
+  .words .close {
+    order: -2;
+  }
   .play {
     display: none;
+  }
+  .intro :is(.lead, .small) {
+    order: 1;
   }
 }
 @media (max-width: 379px) {
   .today {
     display: none;
+  }
+  .guide {
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2285,5 +2294,9 @@ safer-tower canvas {
 @media (min-width: 1160px) {
   .workspace .stage {
     height: calc(100svh - 61px);
+  }
+  /* The rail has them. */
+  .workspace .picks {
+    display: none;
   }
 }
