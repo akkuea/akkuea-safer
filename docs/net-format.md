@@ -1,4 +1,8 @@
-# The text of a safety net
+---
+title: 'The text of a safety net'
+sidebarTitle: 'Text format'
+description: 'The written format of a safety net, version 1: its parts, what each authorization has to say, and how to check, send and cancel one in any language without our code.'
+---
 
 A safety net is one line of text. This is what it holds, so that anybody can write a wallet that makes one or a
 watcher that sends one, in any language and without our code. It is version 1, for testnet.
@@ -37,7 +41,7 @@ The one for a liquidation, on Blend, has a second request in the same call: type
 
 All of them have the same owner, loan, asset, last ledger and **nonce**. Refuse a net where one differs. Stellar takes each nonce once, so at most one of them can ever pay.
 
-[`net.ts`](../packages/actions/src/net.ts) does these checks, and [its tests](../packages/actions/test/net.test.ts)
+[`net.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/net.ts) does these checks, and [its tests](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/test/net.test.ts)
 try to get past them.
 
 ## How to send one
@@ -48,7 +52,7 @@ try to get past them.
 3. If Blend refuses it with error 1212, a liquidation has begun. Use the one for that, with the same amount.
 4. If the token refuses it with error 10 or 13, the wallet holds less than that. Start again at 2 with the next smaller amount. For any other refusal, do not.
 5. Ask for more resources than the simulation says, because other people move the same market.
-   [Why](decisions.md#15-more-resources-than-the-network-says-that-a-call-needs).
+   [Why](./decisions.md#15-more-resources-than-the-network-says-that-a-call-needs).
 6. Send it. If it fails in a ledger, the signature is still good, and it can go again.
 
 `Error(Auth, ExistingValue)` means that somebody sent it already, or that its owner cancelled it. Both are the end.

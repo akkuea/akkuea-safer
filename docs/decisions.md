@@ -1,4 +1,7 @@
-# Decisions
+---
+title: 'Decisions'
+description: 'Seventeen choices that would be expensive to reverse, such as having no contract, reading from a server and signing in advance, each with its reason and what it costs.'
+---
 
 Each entry is a choice that would be expensive to reverse. Newest last. To change one, add a new
 entry that replaces it.
@@ -20,7 +23,7 @@ repay a Blend loan on a user's behalf.
 | 3. Protect | Repays debt from a capped reserve that the user funds               | A key that Safer operates |
 
 A layer starts only when the one before it is accurate on real positions. Layer 3 covers XOXNO only,
-because of decision 1, and requires the user to accept the [risks](risks.md) first.
+because of decision 1, and requires the user to accept the [risks](./risks.md) first.
 
 ## 3. The contract is right, and we are not
 
@@ -28,7 +31,7 @@ Where a protocol publishes a health factor, that value wins, and ours is a cross
 is a bug or stale data, and the user is told. Where a protocol publishes none, our arithmetic must
 follow the contract's own, including the direction of every rounding.
 
-We [compare both on real positions](verification.md) before trusting either adapter.
+We [compare both on real positions](./verification.md) before trusting either adapter.
 
 ## 4. Every figure carries its ledger
 
@@ -107,7 +110,7 @@ it needs another look once there are more.
 
 Safer asks one public RPC server, and the next one when that is out of reach, busy, slow or behind. The
 one that failed rests for ten seconds, and twice as long each time that it fails again. None of them needs
-an account. [What each one takes](rpc.md) decided the order.
+an account. [What each one takes](./rpc.md) decided the order.
 
 A loan can start on one server and finish on another. No numbers from different moments mix, because every
 answer says which ledger it is about, and `snapshot` starts over unless all of them agree.
@@ -148,7 +151,7 @@ Two more things had to be true, and we tried them on both protocols too:
 So the borrower keeps the loan, the money and the keys, and nobody has to trust a contract of ours.
 
 It costs what a contract could do. The health limit is not enforced on the network, the amount is fixed
-when it is signed, and the money has to wait in the wallet. [Risks](risks.md) says so to the user.
+when it is signed, and the money has to wait in the wallet. [Risks](./risks.md) says so to the user.
 
 ## 13. Payments run on testnet only
 
@@ -160,7 +163,7 @@ loan, as if its owner had signed, and it throws the result away. So people can s
 for them, without signing anything.
 
 A wrong number on a page costs trust. A wrong payment costs money, and nobody but its author has read this
-code yet. Before it reaches mainnet, a second person reviews it, as the [rules](../CONTRIBUTING.md) ask.
+code yet. Before it reaches mainnet, a second person reviews it, as the [rules](https://github.com/akkuea/akkuea-safer/blob/main/CONTRIBUTING.md) ask.
 
 It costs the people who need it today. They can read their loan here, and act in the interface of the
 protocol.
@@ -209,7 +212,7 @@ looked at four shapes for it:
 
 - **Any wallet signs.** It takes the interface of SEP-43 and no wallet by name.
 - **Only text and numbers go in and out.** No object of Stellar's library does, so theirs can be another version.
-- **The safety net has [a written format](net-format.md).** Whoever watches can use another language.
+- **The safety net has [a written format](./net-format.md).** Whoever watches can use another language.
 - **Our web app reads loans with the same package**, so what others get is what we use.
 - **It is tried from outside.** `bun run try` installs the packed file with npm in a new folder and uses it there.
 
@@ -234,6 +237,6 @@ they had already agreed to. The web app offers half. The package takes up to thr
 - **The largest goes first.** Paying more of a debt never makes a loan worse, and a net is worth nothing after it was
   used. So a smaller one goes only when the wallet cannot pay the larger one, and for no other reason.
 - **Whoever has them can choose.** Somebody who wants to do harm can send the smallest one early, and then the loan has
-  no safety net. They could already send the only one early. [All the risks](risks.md).
+  no safety net. They could already send the only one early. [All the risks](./risks.md).
 
 `bun run judge` tries it on both protocols: the borrower signs two amounts, spends the money, and the smaller one goes.

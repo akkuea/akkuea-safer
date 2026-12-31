@@ -1,4 +1,8 @@
-# Who watches a safety net
+---
+title: 'Who watches a safety net'
+sidebarTitle: 'Watching'
+description: 'Three ways to have somebody look after a safety net: a page, a command or a schedule on GitHub, with how often to look and which limit leaves enough room.'
+---
 
 A safety net does nothing until somebody sends it. Safer runs no service that watches, because that would
 need a list of who owes what. So there are three ways, and you can use all of them at once: the first one
@@ -11,12 +15,12 @@ to send it wins, and it pays once.
 | A schedule of your own | Every 5 to 30 minutes      | Nights and weekends, with nothing of yours running |
 
 Whoever watches needs no key and gets no power. All that they hold is one repayment of your own debt, and
-you can [cancel it](risks.md#the-safety-net-layer-3-testnet-only) at any time.
+you can [cancel it](./risks.md#the-safety-net-layer-3-testnet-only) at any time.
 
 ## How often, and below which limit
 
 The less often somebody looks, the more room the limit has to leave. We tried it with [a year of real
-prices](backtest.md) and 333 made-up loans, each with a health of 1.30 and a safety net that repays a quarter of the
+prices](./backtest.md) and 333 made-up loans, each with a health of 1.30 and a safety net that repays a quarter of the
 debt. Without one, 82 of them could have been liquidated. With one, these still could:
 
 | Somebody looks | Limit of 1.10 | Limit of 1.05 |
@@ -38,7 +42,7 @@ bun safer watch safer-net-1.1_10.AAAA…              # until it is sent or expi
 bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to repeat
 ```
 
-Somebody who installed [the package](../packages/sdk/README.md) has the same command, with Node.js and without this
+Somebody who installed [the package](https://github.com/akkuea/akkuea-safer/blob/main/packages/sdk/README.md) has the same command, with Node.js and without this
 repository: `npx @akkuea/safer watch`.
 
 ## A schedule on GitHub

@@ -1,0 +1,67 @@
+# Akkuea Safer
+
+> How far a loan on Stellar is from liquidation, and a repayment that its owner signs today and anybody can send later. For loans on XOXNO Lending and Blend v2.1.
+
+Safer is a web app, a command and an npm package, `@akkuea/safer`, in TypeScript. It has no smart contract of its own.
+It reads loans on Stellar mainnet and testnet. What signs and sends works on testnet only.
+It has had no outside audit and has no users yet. Every claim is listed with its test, its transaction and what it does not show in [Claims and proof](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/claims.md).
+
+- Source: https://github.com/akkuea/akkuea-safer
+- Web app: https://safer.acachete.xyz
+- Package: https://www.npmjs.com/package/@akkuea/safer
+- Check it: `git clone`, `bun install`, `bun run check` without a network, and `bun run judge` against Stellar
+
+## Start
+- [Akkuea Safer](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/index.md): What Safer does, for whom, what works today and what does not. Safer says how far a loan on Stellar is from liquidation, and lets its owner sign a repayment in advance.
+- [Quickstart](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/quickstart.md): Four ways to try Safer, from one click in the browser to checking 25 claims against Stellar. None needs an account, a key, a wallet or real money.
+- [Concepts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/concepts.md): Every word that Safer uses with a meaning of its own, from health factor and liquidation to safety net, limit, spoke and wad, with where each one is defined in the code.
+- [Questions](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/faq.md): Short answers about safety, cost, wallets, protocols, privacy and mainnet, each with a link to the page that has the whole answer.
+
+## Use it
+- [The web app](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/web-app.md): Every page of safer.acachete.xyz with its address, what each one answers, and how to sign, watch, test and cancel a safety net there.
+- [The safety net](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/safety-net.md): How a repayment signed in advance protects a loan on Stellar with no contract and no key handed over. What is signed, what Stellar checks, when it is sent, and what each state means.
+- [Who watches a safety net](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/watching.md): Three ways to have somebody look after a safety net: a page, a command or a schedule on GitHub, with how often to look and which limit leaves enough room.
+- [Risks](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/risks.md): Everything that can go wrong for a borrower who trusts a number of Safer or a safety net, from late prices to an empty wallet, and why signing stays on testnet.
+- [The command line](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/command-line.md): The safer command reads a loan on XOXNO or Blend and watches a safety net on testnet. Every option, what it prints and what its exit code means.
+
+## Build on it
+- [Read loans in your app](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk.md): Install @akkuea/safer, find the loans of an address on XOXNO and Blend, say how far each is from liquidation and what would fix it, and look again for alerts.
+- [Sign and watch safety nets](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk-safety-nets.md): How a wallet or a lending page adds a safety net with @akkuea/safer, connects any SEP-43 wallet, watches the net, shows what it does and cancels it. Testnet only.
+- [Package reference](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk-reference.md): Every function, type and error that @akkuea/safer, @akkuea/safer/practice and @akkuea/safer/math export, with their options, defaults and what they throw.
+- [The text of a safety net](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/net-format.md): The written format of a safety net, version 1: its parts, what each authorization has to say, and how to check, send and cancel one in any language without our code.
+
+## How it works
+- [Architecture](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/architecture.md): The nine packages of the repository, which one depends on which, and the path of a lookup and of a safety net through the code, file by file.
+- [How health is computed](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/health-factor.md): The formulas and the rounding behind every number of Safer, step by step, for XOXNO and Blend v2.1, with a worked example, the distance to liquidation and what would fix a loan.
+- [What a liquidation costs](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/liquidation-cost.md): How Safer works out what a borrower would lose in a liquidation, by XOXNO's bonus curve and by Blend's 400-ledger auction, with an example of each and what is left out.
+- [Security model](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/security.md): Who has to be trusted with what, every attack on a safety net that was considered, what stops it and which test tries it, and what nothing stops.
+- [The server](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/server.md): How to run the server behind the web app, its settings, the five questions it answers over HTTP, its limits, and what it keeps about the people who ask.
+- [The Stellar servers that Safer asks](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/rpc.md): The four public RPC servers that Safer reads Stellar through, in order, how many requests each one took when we measured, and what happens when one fails.
+- [Decisions](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/decisions.md): Seventeen choices that would be expensive to reverse, such as having no contract, reading from a server and signing in advance, each with its reason and what it costs.
+
+## Proof
+- [Claims and proof](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/claims.md): What Safer says about itself, one claim at a time, each with the test, transaction or command that proves it and with what it does not prove. Ends with what is not true yet.
+- [Verification](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/verification.md): The results of comparing Safer with the contracts on every loan that we found, the transactions of the safety net on testnet, the addresses it calls, and what is not covered.
+- [A year of real prices](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/backtest.md): What a safety net would have done for 333 made-up loans at the real prices of XLM in 2026, how often somebody has to look, and what those numbers do not prove.
+
+## Contribute
+- [Development](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/development.md): How to set up the repository, the command for each kind of check with what it needs and how long it takes, where the tests get their data, and how to add a protocol or a page of this documentation.
+
+## Code
+- [packages/core/src/position.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/core/src/position.ts): What a position is, and its health factor
+- [packages/core/src/scenario.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/core/src/scenario.ts): How far a price can move before liquidation
+- [packages/core/src/remedy.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/core/src/remedy.ts): What to repay or add to reach a health
+- [packages/soroban/src/snapshot.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/soroban/src/snapshot.ts): Reads every value of a loan at one ledger
+- [packages/xoxno/src/account.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/xoxno/src/account.ts): Reads an account of XOXNO, with the rounding of its contract
+- [packages/blend/src/account.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/blend/src/account.ts): Values a position on Blend, with the rounding of its contract
+- [packages/actions/src/net.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/actions/src/net.ts): What makes a safety net valid, and everything it refuses
+- [packages/actions/src/watch.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/actions/src/watch.ts): When a safety net is sent
+- [packages/actions/src/testnet.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/actions/src/testnet.ts): The only file that sends transactions, on testnet
+- [packages/sdk/src/index.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/sdk/src/index.ts): Everything that the package exports
+- [packages/verify/src/judge.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/verify/src/judge.ts): The claims that `bun run judge` checks on Stellar
+- [packages/verify/src/evidence.json](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/verify/src/evidence.json): The transactions of the rescues, as Stellar gave them
+
+## Optional
+- [README](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/README.md): The same project in one long page, with the transactions of two rescues
+- [Contributing](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/CONTRIBUTING.md): The rules of the code, and what each package does
+- [Examples](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/examples/README.md): Two programs that use only the package

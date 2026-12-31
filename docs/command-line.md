@@ -1,0 +1,54 @@
+---
+title: 'The command line'
+description: 'The safer command reads a loan on XOXNO or Blend and watches a safety net on testnet. Every option, what it prints and what its exit code means.'
+---
+
+There are two ways to have the command. They run the same code.
+
+```bash
+bun safer --help               # in a copy of the repository, with Bun
+npx @akkuea/safer --help       # anywhere, with Node.js 22.12 or later
+```
+
+## Read a loan
+
+```bash
+bun safer xoxno 8 --network mainnet            # an account on XOXNO, by its number
+bun safer blend G… --network mainnet           # an address on Blend
+bun safer blend G… --target 2                  # suggest what brings health to 2
+```
+
+It prints the health factor and the ledger that it is from, what the loan holds and owes with the age of each price, the
+price of each asset at which liquidation starts, and what to repay or to add. **Without `--network` it reads testnet.**
+
+## Watch a safety net
+
+```bash
+bun safer watch safer-net-1.1_10.AAAA…          # until it is sent, expires or was cancelled
+bun safer watch safer-net-1.1_10.AAAA… --once   # one look, for something else to repeat
+```
+
+It needs no key. It sends the net when health is below its limit, and pays the fee from an account that it makes on
+testnet. [Other ways to watch, and how often](./watching.md).
+
+## Options
+
+| Option              | What it does                                          | Without it                                                                   |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `--network <name>`  | `testnet` or `mainnet`. Watching is always on testnet | `testnet`                                                                    |
+| `--rpc <url>`       | The Stellar RPC server to read a loan from            | [Public ones](./rpc.md)                                                      |
+| `--pool <address>`  | A Blend pool, when it is not the default one          | [Fixed v2.1](./verification.md#the-contracts-that-it-uses), or the test pool |
+| `--target <health>` | The health to suggest a way back to                   | 1.5                                                                          |
+| `--every <seconds>` | How often to look while watching                      | 15                                                                           |
+| `--once`            | Looks a single time                                   |                                                                              |
+
+## Exit codes
+
+| Code | When                                                                                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | It answered. When watching: the net was sent, now or before, or with `--once` it would work                                                   |
+| 1    | Something is wrong with what was asked, or the network did not answer. When watching: the net expired, or with `--once` it would not work now |
+
+So a schedule that runs it with `--once` fails when a loan is not protected any more.
+
+The code is in [`packages/cli`](https://github.com/akkuea/akkuea-safer/blob/main/packages/cli/README.md).

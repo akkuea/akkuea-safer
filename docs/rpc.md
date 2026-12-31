@@ -1,7 +1,11 @@
-# The Stellar servers that Safer asks
+---
+title: 'The Stellar servers that Safer asks'
+sidebarTitle: 'Stellar servers'
+description: 'The four public RPC servers that Safer reads Stellar through, in order, how many requests each one took when we measured, and what happens when one fails.'
+---
 
 Safer reads Stellar through public RPC servers that need no account. It asks the first one, and the next
-one when that fails. [Why](decisions.md#11-several-public-servers-in-order).
+one when that fails. [Why](./decisions.md#11-several-public-servers-in-order).
 
 | Order | Server     | Run by                | We send it, at most |
 | ----- | ---------- | --------------------- | ------------------- |

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Akkuea Safer",
+  "description": "How far a loan on Stellar is from liquidation, and a repayment that its owner signs today and anybody can send later. For loans on XOXNO Lending and Blend v2.1.",
+  "colors": {
+    "primary": "#D13200",
+    "light": "#FF6A3A",
+    "dark": "#D13200"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Start",
+        "pages": ["index", "quickstart", "concepts", "faq"]
+      },
+      {
+        "group": "Use it",
+        "pages": ["web-app", "safety-net", "watching", "risks", "command-line"]
+      },
+      {
+        "group": "Build on it",
+        "pages": ["sdk", "sdk-safety-nets", "sdk-reference", "net-format"]
+      },
+      {
+        "group": "How it works",
+        "pages": [
+          "architecture",
+          "health-factor",
+          "liquidation-cost",
+          "security",
+          "server",
+          "rpc",
+          "decisions"
+        ]
+      },
+      {
+        "group": "Proof",
+        "pages": ["claims", "verification", "backtest"]
+      },
+      {
+        "group": "Contribute",
+        "pages": ["development"]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      { "label": "GitHub", "href": "https://github.com/akkuea/akkuea-safer" },
+      { "label": "npm", "href": "https://www.npmjs.com/package/@akkuea/safer" }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Open Safer",
+      "href": "https://safer.acachete.xyz"
+    }
+  },
+  "contextual": {
+    "options": ["copy", "view"]
+  },
+  "footer": {
+    "socials": { "github": "https://github.com/akkuea/akkuea-safer" }
+  }
+}

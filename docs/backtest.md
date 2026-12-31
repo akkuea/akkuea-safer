@@ -1,4 +1,8 @@
-# Would it have helped?
+---
+title: 'A year of real prices'
+sidebarTitle: 'Backtest'
+description: 'What a safety net would have done for 333 made-up loans at the real prices of XLM in 2026, how often somebody has to look, and what those numbers do not prove.'
+---
 
 Nobody has used a safety net on a real loan yet. So we asked what it would have done, with loans that we made up and
 prices that were real: what XLM was worth on Stellar every 15 minutes, from 4 January to 30 December 2026. It was a
@@ -47,10 +51,10 @@ depends on the hour at which they begin, so there is a fewest and a most.
 
 - **These loans are not people.** Two that begin a day apart live through nearly the same prices, so they are not 333
   separate proofs.
-- **Whoever watches never failed, and the money was always there.** In real life, those are the two things that [can fail](risks.md).
+- **Whoever watches never failed, and the money was always there.** In real life, those are the two things that [can fail](./risks.md).
 - **It pays late on purpose.** It sees a price and pays at the next one, 15 minutes after, and a loan below 1 in
   between counts as lost. A price that fell and came back within 15 minutes does not show.
-- **These are prices of trades on Stellar.** The protocols use [oracles](verification.md#how-old-the-prices-are), which
+- **These are prices of trades on Stellar.** The protocols use [oracles](./verification.md#how-old-the-prices-are), which
   follow the whole market and lag it by some minutes.
 - **It leaves out interest**, which is small in 28 days.
 - **It is one year of one asset.** Next year can be different.
@@ -61,6 +65,6 @@ depends on the hour at which they begin, so there is a fewest and a most.
 bun run backtest
 ```
 
-It needs no network, and takes some seconds. [The prices](../packages/verify/data/xlm.json) are in the repository.
-[`prices.ts`](../packages/verify/src/prices.ts) asked a public Horizon server for them: the average of the trades of
-XLM for USDC in every quarter of an hour. [`backtest.ts`](../packages/verify/src/backtest.ts) follows the loans.
+It needs no network, and takes some seconds. [The prices](https://github.com/akkuea/akkuea-safer/blob/main/packages/verify/data/xlm.json) are in the repository.
+[`prices.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/verify/src/prices.ts) asked a public Horizon server for them: the average of the trades of
+XLM for USDC in every quarter of an hour. [`backtest.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/verify/src/backtest.ts) follows the loans.

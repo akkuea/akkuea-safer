@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "judge": "bun packages/verify/src/judge.ts",
     "lint": "eslint .",
+    "llms": "bun docs/source/llms.ts",
     "mutants": "bun packages/verify/src/mutants.ts",
     "pack": "bun packages/sdk/pack.ts",
     "preview:vercel": "node packages/web/vercel/preview.ts",
