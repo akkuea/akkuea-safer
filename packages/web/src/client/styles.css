@@ -1884,7 +1884,7 @@ safer-tower canvas {
 .stage:is(.rising, .high) h1 {
   opacity: 0;
 }
-.stage:is(.rising, .high) .acts {
+.stage:is(.rising, .high) :is(.play, .acts) {
   visibility: hidden;
 }
 .lost:not(:empty),
