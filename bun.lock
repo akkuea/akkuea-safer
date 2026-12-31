@@ -55,7 +55,7 @@
     },
     "packages/sdk": {
       "name": "@akkuea/safer",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@akkuea/safer-actions": "workspace:*",
         "@akkuea/safer-blend": "workspace:*",

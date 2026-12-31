@@ -38,8 +38,8 @@ Safer adds no contract, so it adds nobody who can move funds.
 
 - **What is prepared has to be read before it is signed.** A wallet shows the call and the amount. The practice key of the
   web app signs what our server prepares, which is one more reason why it exists only on testnet. The package prepares it on
-  the borrower's side, and refuses anything else than the repayment that was asked for. Version 0.1.1, the one on npm, accepts any repayment by them,
-  so there read it with `nets.read` first.
+  the borrower's side, and refuses anything else than the repayment that was asked for. Version 0.1.1 accepted any
+  repayment by them, so update it if you have that one.
 - **The limit is not signed.** Stellar does not check health. Whoever holds a net can send it at any time.
 - **The smallest amount can go first.** Then the loan has no net any more, and the borrower paid less than they planned.
 - **Nobody has to watch.** A watcher that stops looking tells nobody, unless its owner runs it with `--once` on

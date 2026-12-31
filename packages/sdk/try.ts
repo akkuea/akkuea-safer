@@ -6,12 +6,14 @@
  *   bun run try              the types, an alert on mainnet and a rescue on testnet
  *   bun run try --offline    only the installation and the types
  *   bun run try --page       the page too, in Chrome
+ *   bun run try --published  all of it with the version that npm serves, instead of a file made here
  */
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { $ } from 'bun';
+import { name, version } from './package.json';
 import { pack } from './pack.ts';
 import { snippetsOf } from './snippets.ts';
 import { tryPage } from './try-page.ts';
@@ -19,12 +21,23 @@ import { tryPage } from './try-page.ts';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const asked = new Set(process.argv.slice(2));
 
-const file = await pack();
+const isPublished = asked.has('--published');
+const source = isPublished ? `${name}@${version}` : await pack();
 const place = await mkdtemp(join(tmpdir(), 'safer-'));
 try {
   await cp(`${root}/examples`, place, { recursive: true });
   const bot = join(place, 'bot');
-  await $`npm install --no-audit --no-fund --loglevel error ${file}`.cwd(bot); // The code in the guides too, because that is what people copy.
+  // A version that was just published takes a moment to be everywhere.
+  for (let tries = 1; ; tries++) {
+    const { exitCode } =
+      await $`npm install --no-audit --no-fund --prefer-online --loglevel error ${source}`
+        .cwd(bot)
+        .nothrow();
+    if (exitCode === 0) break;
+    if (!isPublished || tries === 10) throw new Error(`npm did not install ${source}`);
+    await Bun.sleep(20_000);
+  }
+  // The code in the guides too, because that is what people copy.
   for (const guide of [
     'README.md',
     'packages/sdk/README.md',
@@ -38,7 +51,9 @@ try {
   }
   await $`npx tsc`.cwd(bot);
   await $`npx safer --help`.cwd(bot).quiet();
-  console.log('PASS  It installs from its file, and the types hold in the examples and the guides');
+  console.log(
+    `PASS  It installs from ${isPublished ? `npm, as ${source}` : 'its file'}, and the types hold in the examples and the guides`,
+  );
 
   if (!asked.has('--offline')) {
     // Accounts on XOXNO, until one owes something. What it says of somebody's loan stays out of the log.
