@@ -25,7 +25,12 @@ try {
   await cp(`${root}/examples`, place, { recursive: true });
   const bot = join(place, 'bot');
   await $`npm install --no-audit --no-fund --loglevel error ${file}`.cwd(bot); // The code in the guides too, because that is what people copy.
-  for (const guide of ['README.md', 'packages/sdk/README.md']) {
+  for (const guide of [
+    'README.md',
+    'packages/sdk/README.md',
+    'docs/sdk.md',
+    'docs/sdk-safety-nets.md',
+  ]) {
     const snippets = snippetsOf(await Bun.file(`${root}/${guide}`).text());
     for (const [index, code] of snippets.entries()) {
       await Bun.write(join(bot, `${guide.replaceAll(/\W/g, '-')}-${index}.ts`), code);
