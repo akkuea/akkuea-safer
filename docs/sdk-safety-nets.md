@@ -46,8 +46,8 @@ const net = await nets.sign(wallet, {
   begun. Tell people before. All of the signatures carry one nonce, so only one can ever pay.
 - **`net` is one line of text.** Store it, send it to whoever will watch, or both. It is no secret key, but whoever has
   it can send it.
-- **Leave room.** With a limit of 1.05, a year of real prices was too fast for some loans, and with 1.10 it was not when somebody looked every
-  6 hours. [The numbers](./backtest.md).
+- **Leave room.** For loans that began at a health of 1.30, a limit of 1.05 came too late for some in a year of real
+  prices. One of 1.10 did not, even with somebody looking only every 6 hours. [The numbers](./backtest.md).
 
 ## Watch it
 

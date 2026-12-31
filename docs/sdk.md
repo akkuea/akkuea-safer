@@ -51,7 +51,8 @@ console.log(`${leftOut} accounts were not read`);
   `formatWad(health, 4)` writes it, cut and not rounded.
 - **A loan is `valued` or `unpriced`.** An unpriced one has amounts and no health factor, because its protocol does not
   accept a price now. Show that, and not a zero.
-- **Every value of a loan is from `loan.ledger`.** Two loans of the same address can be from different ledgers.
+- **Every amount and price of a loan is from `loan.ledger`.** Only `liquidation`, the settings that say what a
+  liquidation costs, can be up to five minutes older. Two loans of the same address can be from different ledgers.
 - **Prices have an age.** `moves` says it in seconds, as `age`. An old price hides danger.
 - **XOXNO publishes a health factor.** It is in `loan.reportedHealth`. If it differs from ours, trust neither.
 - **`moves` is in order of distance, and no more.** Our web app also puts assets that follow a currency later, because they barely
@@ -67,8 +68,10 @@ for await (const seen of createSafer().follow(address, { every: 60_000, signal: 
   if (!seen.ok) continue; // nobody answered this time, and the next look may work
   for (const loan of seen.lookup.loans) {
     if (loan.status !== 'valued') continue;
-    const [first] = riskOf(loan).moves;
-    if (first && first.distance < parseWad('0.05')) console.log(`${loan.id} is close`);
+    const { liquidatable, moves } = riskOf(loan);
+    const [first] = moves; // none when it can be liquidated already
+    if (liquidatable) console.log(`${loan.id} can be liquidated now`);
+    else if (first && first.distance < parseWad('0.05')) console.log(`${loan.id} is close`);
   }
 }
 ```

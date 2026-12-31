@@ -33,7 +33,8 @@ of testnet, and has no option for another. So no caller above it can reach real 
    [`app.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/src/server/app.ts) checks it.
 2. [`reader.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/sdk/src/reader.ts) asks both protocols whether the address has something there. For XOXNO it
    lists the account tokens of the address, and for Blend its position in the pool.
-3. For each loan, `snapshot` reads balances, interest, prices and settings at one ledger.
+3. For each loan, `snapshot` reads balances, interest, prices and risk factors at one ledger. Settings that rarely
+   change, such as the oracle of a pool, are remembered for five minutes.
    [`fallback.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/src/fallback.ts) goes to the next server when one fails.
 4. [`decode.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/src/decode.ts) checks the shape of every answer. If a contract changes, the read
    fails and says which field, instead of giving a wrong number.

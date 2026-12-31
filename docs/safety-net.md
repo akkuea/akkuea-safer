@@ -32,7 +32,8 @@ a transaction of their own and pays the fee. The money goes from the borrower's 
 3. **Hold.** The signed parts and the limit become [one line of text](./net-format.md). Anybody can keep it.
 4. **Watch.** Whoever has the text reads the health of the loan, again and again. [Three ways](./watching.md).
 5. **Send.** When health is below the limit, they send it. It works once.
-6. **Or end.** It expires after 28 days at most, a week unless told otherwise. Its owner can cancel it before.
+6. **Or end.** It expires after a week, unless the borrower chose otherwise. The web app and the package allow 28 days at
+   most, and Stellar takes about 29. Its owner can cancel it before.
 
 The code of steps 1, 2 and 5 is [`testnet.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/testnet.ts), of step 3
 [`net.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/net.ts), and of step 4 [`watch.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/watch.ts).
@@ -82,16 +83,16 @@ Two watchers can do this at the same moment. The network takes the first one, an
 
 ## What each state means
 
-| State     | It means                                                               | Is it over? |
-| --------- | ---------------------------------------------------------------------- | ----------- |
-| `waiting` | It would work, and health is at or above the limit, or nothing is owed | No          |
-| `sent`    | This look sent it, and the repayment is in a ledger                    | Yes         |
-| `used`    | Somebody sent it before, or its owner cancelled it                     | Yes         |
-| `expired` | Its last ledger has passed                                             | Yes         |
-| `short`   | The wallet does not hold even the smallest amount                      | No          |
-| `auction` | A liquidation has begun on Blend, and this net has no second half      | No          |
-| `forged`  | The signature is not for this call                                     | No          |
-| `refused` | The protocol refuses it for another reason                             | No          |
+| State     | It means                                                          | Is it over? |
+| --------- | ----------------------------------------------------------------- | ----------- |
+| `waiting` | It would work, and health is at or above the limit                | No          |
+| `sent`    | This look sent it, and the repayment is in a ledger               | Yes         |
+| `used`    | Somebody sent it before, or its owner cancelled it                | Yes         |
+| `expired` | Its last ledger has passed                                        | Yes         |
+| `short`   | The wallet does not hold even the smallest amount                 | No          |
+| `auction` | A liquidation has begun on Blend, and this net has no second half | No          |
+| `forged`  | The signature is not for this call                                | No          |
+| `refused` | The protocol refuses it for another reason                        | No          |
 
 A net that is `short` works again when money comes back to the wallet, which is why it is not over. One that is `forged`
 never will, though the code goes on looking.

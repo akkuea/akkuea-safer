@@ -23,13 +23,13 @@ bun run build:vercel      # the files and the function that Vercel serves
 
 All of them are optional, and are variables of the environment.
 
-| Variable               | What it does                                                           | Without it                          |
-| ---------------------- | ---------------------------------------------------------------------- | ----------------------------------- |
-| `SAFER_NETWORK`        | `mainnet` or `testnet`                                                 | `mainnet`                           |
-| `SAFER_RPC_URL`        | A Stellar RPC server to ask first                                      | [Public ones](./rpc.md)             |
-| `SAFER_RPC_PER_SECOND` | The most requests to send the first server every second                | 10 for yours, 20 for the public one |
-| `SAFER_RPC_BACKUPS`    | `public` asks the public servers when yours fails, and `none` does not | `public`                            |
-| `PORT`, `HOST`         | Where to listen                                                        | 3000, only this computer            |
+| Variable               | What it does                                                           | Without it                                     |
+| ---------------------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
+| `SAFER_NETWORK`        | `mainnet` or `testnet`                                                 | `mainnet`                                      |
+| `SAFER_RPC_URL`        | A Stellar RPC server to ask first                                      | [Public ones](./rpc.md)                        |
+| `SAFER_RPC_PER_SECOND` | The most requests to send the first server every second                | 10 for yours, 20 for the public one of mainnet |
+| `SAFER_RPC_BACKUPS`    | `public` asks the public servers when yours fails, and `none` does not | `public`                                       |
+| `PORT`, `HOST`         | Where to listen                                                        | 3000, only this computer                       |
 
 They are read in [`config.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/src/server/config.ts).
 
@@ -57,16 +57,17 @@ are types in [`packages/web/src/shared`](https://github.com/akkuea/akkuea-safer/
 | 400    | `invalid`     | It is not a question that the page would ask                |
 | 422    | `refused`     | The network or the protocol said no. `reason` has its words |
 | 502    | `unreachable` | The network did not answer, or not in 45 seconds            |
-| 503    | `busy`        | More than 20 questions are waiting                          |
+| 503    | `busy`        | 20 questions are being answered already                     |
 
 ## Its limits
 
-- It reads a loan for every ten requests a second that its first server takes, so two at a time with the public ones. People who
+- It reads a loan for every ten requests a second that its first server takes, so two at a time on mainnet with the public ones, and one on testnet. People who
   ask the same within five seconds share one answer.
 - It reads the first ten accounts of an address on XOXNO, and says how many it left out.
 - Public servers set the pace. [What they take](./rpc.md).
 
 ## What it keeps
 
-Nothing about who asked, or about what. There is no database, and the log has only the time and the kind of an error.
+Nothing about who asked, or about what. There is no database, and the log has only the time, the kind of an error and which
+Stellar server failed.
 [The security model](./security.md#the-web-app).

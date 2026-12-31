@@ -91,7 +91,7 @@ add   = missing × amount held / weighted collateral of that leg      rounded up
 Both assume today's prices. When all of a debt is not enough, there is no answer for that leg. The code is `repayToReach`
 and `depositToReach` in [`remedy.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/core/src/remedy.ts).
 
-## Every value is from one ledger
+## Every amount and price is from one ledger
 
 Interest and prices change with each ledger. A read that mixes two of them describes a loan that never existed.
 [`snapshot`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/src/snapshot.ts) refuses any answer from another ledger, and starts over when a new one

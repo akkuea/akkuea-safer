@@ -8,7 +8,8 @@ signs, signs on testnet.
 
 ## The pages
 
-Everything after the `#` stays in the browser and is never sent to a server.
+Browsers do not send what follows the `#` when they load a page. The app then sends the address, or the safety net, to our
+server in the body of a request. [What it keeps](./server.md#what-it-keeps).
 
 | Address               | What it is                                                                                      |
 | --------------------- | ----------------------------------------------------------------------------------------------- |
@@ -31,7 +32,8 @@ The page of a loan says:
 
 - **How far it is.** "XLM can fall 3.2% before liquidation starts". It picks the price that matters most. An asset that
   follows the dollar or the euro counts as four times farther away, because it barely moves.
-- **How sure that is.** With a price more than an hour old, it says that it cannot tell how much room there is.
+- **How sure that is.** With a price more than an hour old, it says that it cannot tell how much room there is. For what
+  follows a currency, that is a day. A loan under 5% away is very close, however old the price.
 - **What would start a liquidation**, for each price that could.
 - **What a liquidation would cost.** [How that is worked out](./liquidation-cost.md).
 - **What a repayment or a deposit would change**, before making it.

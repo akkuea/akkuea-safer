@@ -41,7 +41,7 @@ bun run llms                  # after changing a title or a description in docs
 
 - An amount, a price or a ratio is a `bigint` with 18 decimals. Never a `number`.
 - Every rounding says its direction. Against the user's safety, unless the contract does otherwise.
-- All values of a loan come from one ledger. Read them inside `snapshot`.
+- The amounts, interest, prices and risk factors of a loan come from one ledger. Read them inside `snapshot`.
 - Nothing signs or sends on mainnet. Do not add an option that does.
 - `termsOf` in `packages/actions/src/net.ts` decides what a safety net may be. A change there needs a test that tries to
   get past it.

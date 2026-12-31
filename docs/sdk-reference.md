@@ -1,7 +1,7 @@
 ---
 title: 'Package reference'
 sidebarTitle: 'Reference'
-description: 'Every function, type and error that @akkuea/safer, @akkuea/safer/practice and @akkuea/safer/math export, with their options, defaults and what they throw.'
+description: 'Every function and error, and the main types, that @akkuea/safer, @akkuea/safer/practice and @akkuea/safer/math export, with their options, defaults and what they throw.'
 ---
 
 Every amount, price, ratio and health factor is a wad: a `bigint` with 18 decimals. Amounts are in whole tokens.
@@ -57,11 +57,11 @@ A `Leg` has `market`, `asset`, `amount`, `value` and `weighted`. [What they mean
 
 Takes a `ValuedLoan` and asks the network for nothing.
 
-| Field of `Risk` | What it is                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| `health`        | The health factor, or `null` when nothing is owed                                                               |
-| `liquidatable`  | Whether anybody can liquidate it now                                                                            |
-| `moves`         | Each price that would start a liquidation if it moved alone, the shortest first. Rises past triple are left out |
+| Field of `Risk` | What it is                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `health`        | The health factor, or `null` when nothing is owed                                                                                                             |
+| `liquidatable`  | Whether anybody can liquidate it now                                                                                                                          |
+| `moves`         | Each price that would start a liquidation if it moved alone, the shortest first. Rises past triple are left out, and there are none once it can be liquidated |
 
 A `Move` has `asset`, `name`, `direction` (`'falls'` or `'rises'`), `distance` as a share, `price` in dollars, and `age` in
 seconds.
@@ -92,11 +92,10 @@ Safety nets, on testnet only.
 | `limit`         | Send it when health is below this. The text keeps four decimals of it |         |
 | `days`          | A whole number from 1 to 28. Anything else throws a `RangeError`      | 7       |
 
-`NetTerms` has `loan`, `owner`, `market`, `asset`, `amount`, `orElse`, `limit`, `expires` (the first ledger in which it does not
-work) and `stopsLiquidation`.
+`NetTerms` has `loan`, `owner`, `market`, `asset`, `amount`, `orElse`, `limit`, `expires` (the last ledger in which Stellar takes it) and `stopsLiquidation`.
 
 Every `NetLook` has `state` and `over`. With `waiting` it also has `health` and the `amount` that the wallet could pay now. With
-`sent`, also `health`, `after`, `amount`, `hash` and `calledOff`. With `unreachable`, the `error`.
+`sent`, also `health`, `after`, `amount`, `hash` and `calledOff`. With `unreachable`, the `error`. The others have `health`.
 [All the states](./safety-net.md#what-each-state-means).
 
 ### shareOf(amount, percent)
@@ -112,11 +111,11 @@ A share of an amount, rounded down: `shareOf(debt.amount, 25)` is a quarter.
 
 ### Errors
 
-| Error         | When                                                             |
-| ------------- | ---------------------------------------------------------------- |
-| `NetError`    | A text or an authorization is not a safety net                   |
-| `SendError`   | The network did not take a transaction, or it failed in a ledger |
-| `WalletError` | A wallet answered something else than a signature                |
+| Error         | When                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `NetError`    | A text or an authorization is not a safety net                                            |
+| `SendError`   | The network or a protocol refused, before sending or in a ledger. `sign` can throw it too |
+| `WalletError` | A wallet answered something else than a signature                                         |
 
 ### The rest
 
@@ -153,6 +152,9 @@ No network and no other package. The code is [`packages/core`](https://github.co
 | `withRepayment`, `withDeposit`                 | The position after that                                                        |
 | `atTheLine(position)`, `costOf(liquidation)`   | The position when all its collateral falls alike to the line, and what is lost |
 | `PriceUnavailableError`                        | No health factor exists, because the protocol refuses a price                  |
+
+It also exports the types `Holding`, `Holdings`, `LendingAccount`, `Leg`, `Liquidation`, `LiquidationPoint`, `Position`,
+`Price` and `Rounding`.
 
 ## Versions
 

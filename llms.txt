@@ -27,7 +27,7 @@ It has had no outside audit and has no users yet. Every claim is listed with its
 ## Build on it
 - [Read loans in your app](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk.md): Install @akkuea/safer, find the loans of an address on XOXNO and Blend, say how far each is from liquidation and what would fix it, and look again for alerts.
 - [Sign and watch safety nets](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk-safety-nets.md): How a wallet or a lending page adds a safety net with @akkuea/safer, connects any SEP-43 wallet, watches the net, shows what it does and cancels it. Testnet only.
-- [Package reference](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk-reference.md): Every function, type and error that @akkuea/safer, @akkuea/safer/practice and @akkuea/safer/math export, with their options, defaults and what they throw.
+- [Package reference](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/sdk-reference.md): Every function and error, and the main types, that @akkuea/safer, @akkuea/safer/practice and @akkuea/safer/math export, with their options, defaults and what they throw.
 - [The text of a safety net](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/net-format.md): The written format of a safety net, version 1: its parts, what each authorization has to say, and how to check, send and cancel one in any language without our code.
 
 ## How it works

@@ -46,9 +46,10 @@ testnet. [Other ways to watch, and how often](./watching.md).
 
 | Code | When                                                                                                                                          |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | It answered. When watching: the net was sent, now or before, or with `--once` it would work                                                   |
+| 0    | It answered. When watching: the net was sent, now or before, or cancelled, or with `--once` it would work                                     |
 | 1    | Something is wrong with what was asked, or the network did not answer. When watching: the net expired, or with `--once` it would not work now |
 
-So a schedule that runs it with `--once` fails when a loan is not protected any more.
+So a schedule that runs it with `--once` fails when the net expired or would not work now. One that was already sent or
+cancelled gives 0, though it protects nothing any more. The text says which.
 
 The code is in [`packages/cli`](https://github.com/akkuea/akkuea-safer/blob/main/packages/cli/README.md).

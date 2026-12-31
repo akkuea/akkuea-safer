@@ -27,12 +27,14 @@ the ones that `bun run judge` prints. Names in `code` are tests, in the file tha
 - **It does not show:** borrowers who had not used the pool for a week.
   [Who was left out](./verification.md#what-people-owe).
 
-### Every figure of a loan is from one ledger
+### Every amount and price of a loan is from one ledger
 
 - **Proof:** [`starts over when a ledger closes midway`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/test/snapshot.test.ts) and
   [`ignores a refusal that belongs to a later ledger`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/test/snapshot.test.ts). The code is
   [`snapshot.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/soroban/src/snapshot.ts).
 - **Repeat it:** `bun test packages/soroban`.
+- **It does not cover:** settings that rarely change, such as the oracle of a pool or the rules of a liquidation on XOXNO,
+  which the web app and the package remember for five minutes.
 
 ### A loan is still read when a server dies halfway
 
@@ -91,7 +93,7 @@ All of this is on testnet.
 
 ### There is no contract of ours
 
-- **Proof:** the repository has no contract code. The four contracts that it calls belong to XOXNO and Blend, and
+- **Proof:** the repository has no contract code. The lending contracts that it calls belong to XOXNO and Blend, and
   [are listed](./verification.md#the-contracts-that-it-uses).
 - **Repeat it:** `git ls-files '*.rs' '*.wasm'` prints nothing.
 
@@ -104,7 +106,7 @@ All of this is on testnet.
 ### The addresses that people look up are not kept
 
 - **Proof:** [`takes questions only in a body, which no log keeps`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/test/app.test.ts), and the log in
-  [`service.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/src/server/service.ts), which has only the time and the kind of an error.
+  [`service.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/src/server/service.ts), which has only the time, the kind of an error and which Stellar server failed.
 - **It does not show:** what the public Stellar servers keep. They see the address that our server asks about.
 
 ### The package works for somebody who only has the package

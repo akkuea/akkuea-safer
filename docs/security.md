@@ -9,13 +9,13 @@ read the [risks](./risks.md).
 
 ## Who has what
 
-| Who                        | What they have                                                                                        | The worst that they can do                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| The borrower               | The loan, the money and the key                                                                       |                                                                                                                                           |
-| Whoever holds a safety net | A signature for one repayment, or a few with one nonce                                                | Pay the borrower's debt too soon, or with the smallest amount that was signed                                                             |
-| Our server                 | The addresses that people look up, while it answers. On testnet, it also prepares what the page signs | Show a false number, not answer, or ask for a signature on something else. It holds no key of a borrower                                  |
-| The public Stellar servers | The addresses that our server asks about                                                              | Not answer, or lie about a read. When a net is prepared, propose another amount of the same repayment. They cannot change what was signed |
-| XOXNO and Blend            | The loan and its rules, as before                                                                     | The same as without Safer                                                                                                                 |
+| Who                        | What they have                                                                                                                             | The worst that they can do                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The borrower               | The loan, the money and the key                                                                                                            |                                                                                                                                                                          |
+| Whoever holds a safety net | A signature for one repayment, or a few with one nonce                                                                                     | Pay the borrower's debt too soon, or with the smallest amount that was signed                                                                                            |
+| Our server                 | The addresses that people look up and the safety nets that it looks at, while it answers. On testnet, it also prepares what the page signs | Show a false number, not answer, send a net early, or ask for a signature on something else. It holds no key of a borrower                                               |
+| The public Stellar servers | The addresses that our server asks about                                                                                                   | Not answer, or lie about a read. When a net is prepared, propose a repayment of the same borrower with another amount, asset or loan. They cannot change what was signed |
+| XOXNO and Blend            | The loan and its rules, as before                                                                                                          | The same as without Safer                                                                                                                                                |
 
 Safer adds no contract, so it adds nobody who can move funds.
 
@@ -37,7 +37,8 @@ Safer adds no contract, so it adds nobody who can move funds.
 
 - **What is prepared has to be read before it is signed.** A wallet shows the call and the amount. The practice key of the
   web app signs what our server prepares, which is one more reason why it exists only on testnet. The package prepares it on
-  the borrower's side, and refuses anything else than one repayment by them. `nets.read` says the amount.
+  the borrower's side and refuses anything else than one repayment by them, but it does not compare the amount, the asset and the
+  loan with what was asked. `nets.read` says them.
 - **The limit is not signed.** Stellar does not check health. Whoever holds a net can send it at any time.
 - **The smallest amount can go first.** Then the loan has no net any more, and the borrower paid less than they planned.
 - **Nobody has to watch.** A watcher that stops looking tells nobody, unless its owner runs it with `--once` on
@@ -58,7 +59,7 @@ Safer adds no contract, so it adds nobody who can move funds.
 
 - An address travels in the body of a request, and stays behind the `#` of the page. So it is in no server's log.
   [`takes questions only in a body, which no log keeps`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/test/app.test.ts).
-- The log of our server has the kind of an error and the time, and never its message, which could hold an address
+- The log of our server has the time, the kind of an error and which Stellar server failed, and never the message, which could hold an address
   ([`service.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/src/server/service.ts)). There is no database.
 - The page loads nothing from anywhere else and fits in no frame.
   [`loads nothing from elsewhere and fits in no frame`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/test/app.test.ts).
