@@ -198,6 +198,13 @@ function inspect(): string[] {
     if (contrast < 4.5) found.push(`contrast ${contrast.toFixed(1)}: ${nameOf(element)}`);
   }
 
+  // Words that a short window pushes out of the top of their stage, under the header.
+  for (const words of document.querySelectorAll('.stage .words')) {
+    const top = words.closest('.stage')?.getBoundingClientRect().top ?? 0;
+    const over = Math.round(top - words.getBoundingClientRect().top);
+    if (over > 0) found.push(`above its stage by ${over}: ${nameOf(words)}`);
+  }
+
   // A drawing that never drew.
   for (const element of document.querySelectorAll('safer-drawing, safer-tower')) {
     if (!element.querySelector('svg, canvas')) found.push('an empty drawing');

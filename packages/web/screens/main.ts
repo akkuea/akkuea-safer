@@ -19,6 +19,14 @@ const OUT = 'screens';
 const PHONE: Size = { width: 390, height: 844, phone: true };
 const DESKTOP: Size = { width: 1280, height: 860, phone: false };
 const SMALLEST: Size = { width: 320, height: 640, phone: true };
+/** A laptop of 13 inches, once the browser has taken its part. */
+const LAPTOP: Size = { width: 1280, height: 680, phone: false };
+const KINDS = new Map([
+  [PHONE, 'phone'],
+  [DESKTOP, 'desktop'],
+  [SMALLEST, 'smallest'],
+  [LAPTOP, 'laptop'],
+]);
 
 const recorded = createReader(recordedNetwork(), 'mainnet');
 let isDown = false;
@@ -88,7 +96,7 @@ const report = (where: string, found: readonly string[]) => {
 await mkdir(OUT, { recursive: true });
 
 async function visitAll(size: Size, theme: 'light' | 'dark', language: 'en' | 'es') {
-  const kind = size === PHONE ? 'phone' : size === DESKTOP ? 'desktop' : 'smallest';
+  const kind = KINDS.get(size) ?? 'other';
   const page = await openPage(server.url.href, size, { theme, language });
   for (const [name, hash] of screens) {
     const where = `${name}-${kind}-${theme}-${language}`;
@@ -99,7 +107,8 @@ async function visitAll(size: Size, theme: 'light' | 'dark', language: 'en' | 'e
         : "!document.querySelector('.skeleton')",
     );
     report(where, await page.faults());
-    if (kind !== 'smallest') await Bun.write(`${OUT}/${where}.jpg`, await page.picture());
+    if (size === PHONE || size === DESKTOP)
+      await Bun.write(`${OUT}/${where}.jpg`, await page.picture());
   }
   page.close();
 }
@@ -110,6 +119,7 @@ await Promise.all([
   visitAll(DESKTOP, 'dark', 'en'),
   visitAll(DESKTOP, 'light', 'es'),
   visitAll(SMALLEST, 'dark', 'es'),
+  visitAll(LAPTOP, 'light', 'en'),
 ]);
 
 /** What a person does, from the search to the plan. */
@@ -253,7 +263,7 @@ async function walk(page: Page) {
   report('walk', await page.faults());
   page.close();
 }
-await walk(await openPage(server.url.href, DESKTOP, { theme: 'dark', language: 'en' }));
+await walk(await openPage(server.url.href, LAPTOP, { theme: 'dark', language: 'en' }));
 
 await server.stop(true);
 if (problems.length > 0) {

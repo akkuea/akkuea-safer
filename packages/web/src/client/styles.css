@@ -1392,10 +1392,6 @@ safer-drawing .unsure .starts {
 }
 
 /* ---------- a rescue with one press ---------- */
-/* The page grows when the rescue ends. Without this, the browser would keep its place and hide how it ended. */
-html:has(.of-demo) {
-  overflow-anchor: none;
-}
 .of-demo .handle {
   cursor: default;
 }
@@ -2278,26 +2274,42 @@ safer-tower canvas {
     height: calc(100svh - 61px - 66px);
     min-height: 560px;
   }
-  .workspace .stage .scene,
-  .workspace .of-demo .scene {
+  .workspace .stage .scene {
     height: 100%;
     min-height: 0;
-  }
-  .workspace .of-demo {
-    min-height: 740px;
   }
   .workspace .below {
     left: 32px;
     width: calc(40% - 72px);
     max-width: 440px;
   }
-  .of-demo .below {
-    bottom: calc(var(--band) + 20px);
+  /* The story grows as it goes, and the tower behind it is as tall as the story needs. */
+  .workspace .of-demo {
+    display: grid;
+    align-items: end;
+    height: auto;
+    min-height: max(560px, calc(100svh - 61px - 66px));
+    max-height: none;
+  }
+  .workspace .of-demo .scene {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+  }
+  .workspace .of-demo .below {
+    position: relative;
+    bottom: 0;
+    padding: 32px 0 calc(var(--band) + 20px);
   }
 }
 @media (min-width: 1160px) {
   .workspace .stage {
     height: calc(100svh - 61px);
+  }
+  .workspace .of-demo {
+    height: auto;
+    min-height: max(560px, calc(100svh - 61px));
   }
   /* The rail has them. */
   .workspace .picks {

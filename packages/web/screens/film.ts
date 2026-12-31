@@ -72,6 +72,8 @@ try {
   await page.go('#/demo');
   await still('demo-before', 2500);
   await page.click('[data-action="demo"][data-value="xoxno"]');
+  // Pressing it scrolled there. Whoever comes from the landing starts at the top.
+  await page.evaluate('scrollTo(0, 0)');
   await still('demo-opening', 2500);
   const step = (name: string) => `document.querySelectorAll('.story .done').length >= ${name}`;
   await page.until(step('1'), 150_000);
