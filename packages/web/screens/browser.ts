@@ -155,8 +155,12 @@ function inspect(): string[] {
   }
 
   // Contrast of every text with the first solid color behind it.
-  const rgb = (color: string) =>
-    (/rgba?\(([^)]+)\)/.exec(color)?.[1] ?? '0,0,0,0').split(/[ ,/]+/).map(Number);
+  const rgb = (color: string) => {
+    // A mix of two colors comes in shares of one.
+    const mixed = /color\(srgb ([^)]+)\)/.exec(color)?.[1]?.split(/[ /]+/).map(Number);
+    if (mixed) return mixed.map((part, index) => (index < 3 ? part * 255 : part));
+    return (/rgba?\(([^)]+)\)/.exec(color)?.[1] ?? '0,0,0,0').split(/[ ,/]+/).map(Number);
+  };
   const light = (color: number[]) => {
     const [red = 0, green = 0, blue = 0] = color.slice(0, 3).map((part) => {
       const share = part / 255;

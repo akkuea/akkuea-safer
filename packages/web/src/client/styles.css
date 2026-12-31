@@ -1313,7 +1313,7 @@ safer-drawing .unsure .starts {
   gap: 14px;
 }
 .doors .block {
-  align-content: space-between;
+  grid-template-rows: auto 1fr auto;
   gap: 8px;
   transition: translate 0.18s;
 }
@@ -2035,6 +2035,9 @@ safer-tower canvas {
 .with-tower:has(.under) .foot {
   max-width: none;
   background: var(--signal);
+  color: var(--on-signal);
+}
+.with-tower:has(.under) .foot .quiet {
   color: var(--on-signal);
 }
 .sunk {
