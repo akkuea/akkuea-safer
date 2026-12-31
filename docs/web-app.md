@@ -74,7 +74,7 @@ It says so instead of guessing:
 
 ## What it does not do
 
-It does not watch a mainnet loan while its page is closed, and it sends no alerts. To build one, see
+It does not watch a mainnet loan while its page is closed, and it sends no alerts. [The command does](./watching.md#alerts), for a safety net. To build one, see
 [`safer.follow`](./sdk.md#look-again-and-again).
 
 The code is in [`packages/web`](https://github.com/akkuea/akkuea-safer/blob/main/packages/web/README.md).

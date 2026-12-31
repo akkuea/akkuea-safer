@@ -14,6 +14,7 @@ import {
 } from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
 import { renderReport } from './report.ts';
+import { tellAt } from './alerts.ts';
 import { watch } from './watch.ts';
 
 const usage = `Shows how close a lending position is to liquidation, and looks after a loan on testnet.
@@ -29,6 +30,10 @@ Options
   --target <health>  health to suggest a way back to, 1.5 by default
   --every <seconds>  how often to look at a loan, 15 by default
   --once             look a single time, for something else to repeat. Fails if the net would not work
+  --warn <health>    tell you when health is below this. By default, a twentieth above the limit
+
+SAFER_ALERTS, a variable of the environment, is where to tell you: an address of ntfy, Telegram, Discord
+or Slack. It is a secret, so it is not an option. https://akkuea.mintlify.site/watching#alerts
 `;
 
 class UsageError extends Error {}
@@ -75,6 +80,7 @@ async function run(argv: string[]): Promise<string> {
       target: { type: 'string', default: '1.5' },
       every: { type: 'string', default: '15' },
       once: { type: 'boolean', default: false },
+      warn: { type: 'string' },
     },
   });
   if (values.help) return usage;
@@ -87,12 +93,15 @@ async function run(argv: string[]): Promise<string> {
   if (positionals[0] === 'watch') {
     const every = Number(values.every);
     if (!(every >= 1)) throw new UsageError(`not a number of seconds: ${values.every}`);
+    const address = process.env['SAFER_ALERTS'];
     const { text, ok } = await watch(createTestnet(), positionals[1] ?? '', {
       every: every * 1000,
       once: values.once,
+      warn: values.warn === undefined ? undefined : parseWad(values.warn),
+      tell: address ? tellAt(address) : undefined,
       say: (line) => process.stdout.write(`${line}\n`),
     });
-    // So that cron, or GitHub, tells whoever owes that nothing protects them now.
+    // So that cron, or GitHub, tells whoever owes that nothing protects them now, or that an alert did not arrive.
     if (!ok) process.exitCode = 1;
     return text;
   }

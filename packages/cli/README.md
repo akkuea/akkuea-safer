@@ -10,6 +10,9 @@ bun run safer xoxno 7 --network mainnet
 bun run safer watch safer-net-1.1_10.AAAA…    # sends it when health falls below its limit
 ```
 
+It writes to you when health gets close to the limit and when it pays, if you say where in `SAFER_ALERTS`.
+[How](../../docs/watching.md#alerts).
+
 Watching needs no key: whoever has a safety net can only repay that loan. [Other ways to
 watch](../../docs/watching.md).
 

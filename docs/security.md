@@ -43,7 +43,7 @@ Safer adds no contract, so it adds nobody who can move funds.
 - **The limit is not signed.** Stellar does not check health. Whoever holds a net can send it at any time.
 - **The smallest amount can go first.** Then the loan has no net any more, and the borrower paid less than they planned.
 - **Nobody has to watch.** A watcher that stops looking tells nobody, unless its owner runs it with `--once` on
-  [a schedule](./watching.md), where a failure is noticed.
+  [a schedule](./watching.md), where a failure is noticed. Alerts say when a look fails, and not when the computer is off.
 - **The wallet can be empty** by the day it matters.
 
 ## Keys

@@ -111,3 +111,93 @@ test('looks a single time when something else repeats it', async () => {
   expect((await look(() => Promise.resolve('used'))).ok).toBe(true);
   expect(await look(() => Promise.reject(new Error('down'))).catch(String)).toContain('down');
 });
+
+/** Watches with somebody to tell. Each look takes the next state, and the last one is that it expired. */
+async function telling(
+  { limit = '1.1', once = false, warn }: { limit?: string; once?: boolean; warn?: string },
+  states: (Rehearsal | Error)[],
+  arrives: (text: string) => boolean = () => true,
+) {
+  const heard: string[] = [];
+  const said: string[] = [];
+  const testnet: Pick<Testnet, 'reads' | 'rehearse' | 'sendNet'> = {
+    reads: network({ owes: true }),
+    rehearse: () => {
+      const state = states.shift() ?? 'expired';
+      return state instanceof Error ? Promise.reject(state) : Promise.resolve(state);
+    },
+    sendNet: () => Promise.resolve({ hash: 'abc', ledger: 2, value: null, terms: {} as never }),
+  };
+  const end = await watch(testnet, netToText({ limit: parseWad(limit), entry }), {
+    every: 1,
+    once,
+    warn: warn === undefined ? undefined : parseWad(warn),
+    say: (line) => said.push(line),
+    tell: (text) => {
+      if (!arrives(text)) return Promise.reject(new Error('nobody answered'));
+      heard.push(text);
+      return Promise.resolve();
+    },
+  });
+  return { heard, said, end };
+}
+
+test('tells whoever is away that the limit is close, once, and that it is over', async () => {
+  const { heard, said } = await telling({}, ['works', 'works', 'works']);
+  expect(heard).toEqual([
+    'Watching XOXNO account 127 on testnet. It repays 100.00 when health is below 1.10, until ledger 0.',
+    'Your XOXNO account 127: health is 1.1203. Its safety net pays below 1.10.',
+    'Your XOXNO account 127: This safety net has expired. The borrower can sign another.',
+  ]);
+  expect(said[1]).toBe('Alerts work. The next one is when health is below 1.155, or it pays.');
+});
+
+test('warns where they asked, and not before', async () => {
+  const far = await telling({ warn: '1.12' }, ['works']);
+  expect(far.heard.join()).not.toContain('health is 1.1203');
+  const near = await telling({ warn: '1.13' }, ['works']);
+  expect(near.heard.join()).toContain('health is 1.1203');
+  expect(await telling({ warn: '1.1' }, []).catch(String)).toContain('already pays below 1.10');
+});
+
+test('tells what it paid, and that nothing protects the loan now', async () => {
+  const { heard, end } = await telling({ limit: '1.13' }, ['works']);
+  expect(heard).toHaveLength(2);
+  expect(heard[1]).toStartWith('Your XOXNO account 127: Repaid 100.00. Health went from 1.1203');
+  expect(heard[1]).toEndWith('/tx/abc\nIt has no safety net now.');
+  expect(end.ok).toBe(true);
+});
+
+test('tells when the net would not pay, and when nobody can look', async () => {
+  const down = Array.from({ length: 12 }, () => new SendError('it is down'));
+  const { heard } = await telling({}, ['short', 'short', ...down]);
+  expect(heard.slice(1, -1)).toEqual([
+    "Your XOXNO account 127: its safety net would not pay now, because the borrower's wallet does not hold enough to pay it. Health 1.1203.",
+    'Your XOXNO account 127: the last 10 looks failed, so nobody may be watching it from here.',
+  ]);
+  const less = await telling({}, down.slice(0, 9));
+  expect(less.heard).toHaveLength(2);
+});
+
+test('pays though no alert arrives, and then says that nobody heard', async () => {
+  const { said, end } = await telling({ limit: '1.13' }, ['works'], () => false);
+  expect(end.text).toStartWith('Repaid 100.00.');
+  expect(end.ok).toBe(false);
+  expect(said.slice(1)).toEqual(
+    Array.from({ length: 4 }, () => 'Could not send an alert: nobody answered'),
+  );
+});
+
+test('with one look it tells what matters, and fails when that did not arrive', async () => {
+  const near = await telling({ once: true }, ['works']);
+  expect(near.heard).toEqual([
+    'Your XOXNO account 127: health is 1.1203. Its safety net pays below 1.10.',
+  ]);
+  expect(near.end.ok).toBe(true);
+  expect((await telling({ once: true }, ['works'], () => false)).end.ok).toBe(false);
+  // Whoever repeats it would hear the same at every look, for ever.
+  expect((await telling({ once: true }, ['used'])).heard).toEqual([]);
+  const broken = await telling({ once: true }, ['refused']);
+  expect(broken.heard[0]).toContain('the protocol would refuse it now');
+  expect(broken.end.ok).toBe(false);
+});

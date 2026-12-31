@@ -1,0 +1,61 @@
+#!/usr/bin/env bun
+/**
+ * Does an alert reach a phone? Opens a loan on testnet, has the command watch its safety net, makes the
+ * loan fall, and reads what arrived at ntfy.sh, under a name that nobody else can guess.
+ *
+ *   bun run verify:alerts [xoxno|blend]
+ */
+import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { createTestnet, DAY, netToText, readLoan } from '@akkuea/safer-actions';
+import { parseWad } from '@akkuea/safer-core';
+import { createBorrower } from './borrower.ts';
+
+const protocol = process.argv[2] === 'blend' ? 'blend' : 'xoxno';
+const address = `https://ntfy.sh/safer-${randomUUID()}`;
+
+/** What the phone of that person would show by now. */
+async function received(): Promise<string[]> {
+  const lines = (await (await fetch(`${address}/json?poll=1`)).text()).split('\n');
+  return lines
+    .filter((line) => line !== '')
+    .map((line) => JSON.parse(line) as { event: string; message?: string })
+    .flatMap(({ event, message }) => (event === 'message' && message ? [message] : []));
+}
+
+async function waitFor(words: string): Promise<string> {
+  for (let tries = 0; tries < 60; tries++) {
+    const message = (await received()).find((text) => text.includes(words));
+    if (message !== undefined) return message;
+    await sleep(3_000);
+  }
+  throw new Error(`no alert said: ${words}`);
+}
+
+const testnet = createTestnet();
+const borrower = createBorrower(testnet);
+const { loan } = await borrower.open(protocol);
+const { account } = await readLoan(testnet.reads, loan, borrower.owner);
+const [debt] = account.position.debt;
+if (!debt) throw new Error('nothing is owed');
+// The token has seven decimals, and amounts here have eighteen.
+const quarter = debt.amount / 4n / 10n ** 11n;
+const net = await borrower.signAhead(loan, quarter, { limit: parseWad('1.2'), ledgers: DAY });
+
+const command = fileURLToPath(new URL('../../cli/src/main.ts', import.meta.url));
+// The loan opens with a health of 1.30, so it is already close to a warning at 1.35.
+const watcher = Bun.spawn(
+  ['bun', command, 'watch', netToText(net), '--every', '5', '--warn', '1.35'],
+  { env: { ...process.env, SAFER_ALERTS: address }, stdout: 'inherit', stderr: 'inherit' },
+);
+try {
+  console.log(`PASS  It said that it began: ${await waitFor('Watching')}`);
+  console.log(`PASS  It warned before the limit: ${await waitFor('health is')}`);
+  await borrower.fall(loan);
+  console.log(`PASS  It said what it paid: ${await waitFor('Repaid')}`);
+  if ((await watcher.exited) !== 0) throw new Error('the command did not end well');
+} finally {
+  watcher.kill();
+  await borrower.settle(loan);
+}

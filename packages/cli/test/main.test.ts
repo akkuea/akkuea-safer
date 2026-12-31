@@ -23,3 +23,13 @@ test.each([
   expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: '' });
   expect(stderr).toStartWith(`safer: ${reason}\n`);
 });
+
+test('refuses an address for alerts that is not safe, and does not repeat it', () => {
+  const { exitCode, stderr } = Bun.spawnSync(['bun', main, 'watch', 'safer-net-1.1_10.AAAA'], {
+    env: { ...process.env, SAFER_ALERTS: 'http://example.com/secret' },
+  });
+  expect(exitCode).toBe(1);
+  expect(stderr.toString()).toBe(
+    'safer: SAFER_ALERTS is not an address that starts with https://\n',
+  );
+});

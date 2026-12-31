@@ -1,7 +1,7 @@
 ---
 title: 'Who watches a safety net'
 sidebarTitle: 'Watching'
-description: 'Three ways to have somebody look after a safety net: a page, a command or a schedule on GitHub, with how often to look and which limit leaves enough room.'
+description: 'Three ways to have somebody look after a safety net: a page, a command or a schedule on GitHub, with how often to look, which limit leaves enough room, and how to get an alert on your phone.'
 ---
 
 A safety net does nothing until somebody sends it. Safer runs no service that watches, because that would
@@ -45,6 +45,39 @@ bun safer watch safer-net-1.1_10.AAAA… --once       # one look, for cron to re
 Somebody who installed [the package](https://github.com/akkuea/akkuea-safer/blob/main/packages/sdk/README.md) has the same command, with Node.js and without this
 repository: `npx @akkuea/safer watch`.
 
+## Alerts
+
+The command can write to you, so that you hear about your loan while you are away from it:
+
+- when it begins, so that you know today whether the messages arrive
+- when health is less than a twentieth above the limit, or below what you say with `--warn`
+- when the net pays, with the transaction. From then on the loan has no net
+- when the net would not pay: the wallet holds too little, it expired, or the protocol would refuse it
+- when ten looks in a row have failed
+
+It repeats the same thing only after six hours. An alert never holds back a payment: the payment goes first.
+
+Say where in a variable of the environment called `SAFER_ALERTS`:
+
+| Where    | What `SAFER_ALERTS` looks like                                                                                                                  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| ntfy     | `https://ntfy.sh/` and a long name that nobody can guess. Subscribe to it in [their app](https://ntfy.sh), without an account                   |
+| Telegram | `https://api.telegram.org/bot…/sendMessage?chat_id=…`, with the token of [a bot of yours](https://core.telegram.org/bots#how-do-i-create-a-bot) |
+| Discord  | The address of [a webhook](https://docs.discord.com/developers/resources/webhook) of your channel                                               |
+| Slack    | The address of [a webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks) of your channel                           |
+
+```bash
+export SAFER_ALERTS=https://ntfy.sh/a-long-name-that-nobody-can-guess
+bun safer watch safer-net-1.1_10.AAAA… --warn 1.25
+```
+
+Any other address that starts with `https://` gets the message as plain text. **That address is a secret:** whoever knows it
+can write to you, and with ntfy also read what you get. So it is no option of the command, because other
+programs can see those, and no message or error repeats it. A message says the health of the loan, and which account of
+XOXNO it is. The service that carries it can read that too.
+
+The version 0.1.2 on npm does not have alerts yet. A copy of this repository does.
+
 ## A schedule on GitHub
 
 This workflow belongs in a repository **of yours**, private, with the text of the safety net in a secret
@@ -73,8 +106,10 @@ jobs:
       - run: bun safer watch "$SAFETY_NET" --once
         env:
           SAFETY_NET: ${{ secrets.SAFETY_NET }}
+          SAFER_ALERTS: ${{ secrets.SAFER_ALERTS }} # only if you want alerts
 ```
 
 A look fails when the net would not work: it expired, the wallet does not hold the money, or the protocol
 would refuse it. GitHub then sends you an email, unless you turned those off. Once the net is sent, every
-look says so, and you can turn the schedule off.
+look says so, and you can turn the schedule off. With [alerts](#alerts), a look also fails when its message did not
+arrive. Each look starts from nothing, so while health is close to the limit you hear it every time.
