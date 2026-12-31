@@ -117,8 +117,9 @@ it reads what arrived there, as the phone of that person would.
 loan, that the watching began, that health was close to the limit, and what the net paid, after health fell to 1.0999 on XOXNO and to 1.0450 on
 Blend. The same command also read a loan on mainnet there, and sent nothing about it.
 
-With the real Telegram, on 31 December 2026, a person set it up and got the first message about a loan on mainnet, and no more
-than that yet. Discord and Slack are not tried. The messages follow what each one documents, and unit tests compare them with that.
+With the real Telegram, on 31 December 2026, a person ran `bun run try:alerts` on XOXNO, and its three messages arrived in
+their private chat: the start, health at 1.3002 near the limit, and the payment, which took health from 1.0999 to 1.4666.
+An alert about a loan on mainnet with low health arrived there too. Blend was not tried with Telegram. Discord and Slack are not tried. The messages follow what each one documents, and unit tests compare them with that.
 
 ## What a liquidation costs
 

@@ -128,7 +128,7 @@ All of this is on testnet.
 
 - **Proof:** on testnet, the command wrote to a phone's address before the limit and when the net paid, on both protocols. [The run](./verification.md#the-alerts).
 - **Repeat it:** `bun run verify:alerts`.
-- **It does not show:** a rescue told through Telegram, where only the set-up and a first message were tried, or Discord and Slack, which nobody has tried. Nor that a message comes in time: somebody has to
+- **It does not show:** a rescue on Blend told through Telegram, which was tried on XOXNO, or Discord and Slack, which nobody has tried. Nor that a message comes in time: somebody has to
   keep the command running.
 
 ### It goes on working

@@ -123,9 +123,9 @@ programs can see those, and no message or error repeats it.
 
 A message says the health of the loan, and which account of XOXNO it is. The service that carries it can read that too.
 
-We tried ntfy with whole rescues, [on testnet](./verification.md#the-alerts). With the real Telegram we tried the three steps
-above and the first message about a loan on mainnet. Discord and Slack follow what each one documents, and nobody has tried
-them with the real service yet.
+We tried it with whole rescues [on testnet](./verification.md#the-alerts): on both protocols with ntfy, and on XOXNO with
+Telegram. A message about a loan on mainnet also arrived in Telegram. Discord and Slack follow what each one documents, and
+nobody has tried them with the real service yet.
 
 The version 0.1.2 on npm does not have alerts yet. A copy of this repository does.
 
