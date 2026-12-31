@@ -33,6 +33,17 @@ browser](../../docs/decisions.md#6-our-server-reads-the-network-not-the-browser)
 - **Text is in two files**, `messages.en.ts` and `messages.es.ts`. The compiler refuses a language that
   misses a sentence.
 
+## The site and the app
+
+The first page and the method explain Safer. Everything else is the app, in a frame of its own (`views/shell.ts`), with a
+menu that has only what makes sense at that moment. [Every page, with its address](../../docs/web-app.md#the-pages).
+
+There are two ways to see a safety net work on testnet, and both end by giving the test money back:
+
+- **One click**, in `demo.ts`. It opens a loan, signs its net, tries to steal with it, brings the loan down and lets the
+  net pay. The tower on that page is the real loan. When one protocol cannot lend at that moment, it goes on with the other.
+- **Step by step**, from **Practice**. `guide` in `views/practice.ts` says which of the five steps comes next.
+
 ## The tower
 
 The first page is a loan as a tower. Every layer is a 5% change in the price that matters most, and the
@@ -100,7 +111,7 @@ It reads the first ten accounts of an address and says how many it left out.
 bun run screens
 ```
 
-Opens every page in Chrome, on a phone and on a desktop, in light and dark, with loans that are recorded
+Opens every page in Chrome, on two phones, a laptop and a desktop, in light and dark, with loans that are recorded
 or invented. It fails when something does not fit, cannot be read or cannot be pressed, and leaves a
 picture of every page in `screens/`. It needs Chrome installed. On GitHub it only runs by hand: Actions,
 screens, Run workflow.
@@ -111,6 +122,12 @@ bun run screens:live
 
 Does the whole path in a real browser on the real testnet: it opens a loan on XOXNO and another on Blend,
 signs a safety net for each, makes health fall, and prints the transactions that repaid them.
+
+```bash
+bun run film
+```
+
+Takes the pictures of our video, at double size, from a real rescue on testnet.
 
 `bun run verify:web --network mainnet` asks it about addresses that really hold loans, and says how
 many it found and how long that took.

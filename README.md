@@ -2,7 +2,7 @@
 
 **See how far your loan on Stellar is from liquidation, and sign today the repayment that can save it tomorrow.**
 
-**[Open Safer](https://safer.acachete.xyz)** · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
+**[Watch a real rescue, with one click](https://safer.acachete.xyz/#/demo)** · [Open Safer](https://safer.acachete.xyz) · [Check it yourself](#check-it-yourself) · [The safety net](#the-safety-net) ·
 [How to run](#how-to-run) · [Build on it](#build-on-it) · [How it works](#how-it-works) · [Proof](#can-you-trust-the-numbers) ·
 [What is finished](#what-is-finished)
 
@@ -33,7 +33,14 @@ Both happened on testnet, on Blend's own contract. [The transactions](#open-them
 
 ## Check it yourself
 
-You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and no settings.
+**In the browser, with one click.** Open [the live rescue](https://safer.acachete.xyz/#/demo) and choose XOXNO or Blend. It
+opens a loan on Stellar's test network with free test money, signs its safety net, tries to steal with that signature,
+brings the loan down, and lets the net repay it. It takes less than a minute most times, needs no wallet, and links to each
+transaction.
+
+![The page of a live rescue that just ended: the tower of the loan stands again, and beside it are the six steps with their figures. A real loan with 400 XLM as collateral and 25.55 USDC owed, a net that pays 3.41 USDC below a health of 1.20, three attempts to steal that Stellar refused, a fall to 1.09, and a health of 1.26 after the net paid](docs/images/rescue.jpg)
+
+**From the code, with one command.** You need [Bun](https://bun.com) 1.4 or later. No account, no key, no wallet and no settings.
 
 ```bash
 git clone https://github.com/akkuea/akkuea-safer
@@ -158,7 +165,7 @@ Stellar checks the payment and not your health, so your limit is a promise of wh
 watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
 it. [All the risks](docs/risks.md).
 
-![The page of a safety net that just worked, on testnet: health fell to 1.0450, below the limit of 1.20, and 14.70 USDC went from the borrower's wallet to Blend. Safer sent it without any key](docs/images/net.jpg)
+![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](docs/images/net.jpg)
 
 It is on testnet until somebody other than its author has reviewed it. For a real loan, **Rehearse it** asks the
 contract on mainnet whether it would take the repayment today. That is a simulation: nothing is signed or sent.
@@ -201,11 +208,11 @@ bun start          # installs, then serves http://localhost:3000 with live mainn
 
 Then, in three steps:
 
-1. Press **Practice**, and open a loan on XOXNO or Blend with free test money. It takes three signatures, which
-   your browser makes with a key of its own.
-2. Under **Sign a safety net**, sign one. Then press **Make it fall**: you take collateral out until health is
-   below your limit, and the safety net repays the loan while you look.
-3. Go back to the start and look up a number, such as `8`. Each one is a real account on XOXNO, read from mainnet
+1. Press **Watch a real rescue**. One click does all of it on testnet, on a loan of your own, with a key that your
+   browser makes.
+2. To do each step yourself, press **Practice**. Open a loan, sign its safety net, press **Try to steal**, and then
+   **Make it fall**. A bar at the top says which step comes next.
+3. Press **Look up** and enter a number, such as `8`. Each one is a real account on XOXNO, read from mainnet
    as you look. Press **Ask the contract** at the end of the page to see its health factor next to ours.
    When XOXNO does not accept its own price for something in an account, there is no health factor, and Safer says so
    instead of guessing. **Open an example** always has one.
@@ -326,7 +333,7 @@ You need Node.js 22.18 or later for that one. [The package](packages/sdk/README.
 [two programs that use it](examples/README.md) have the rest.
 
 It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
-`bun run check` runs the format, the linter, the types and over 700 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
+`bun run check` runs the format, the linter, the types and over 800 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
 
 ## More
 

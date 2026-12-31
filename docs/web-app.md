@@ -59,7 +59,7 @@ The levels are in [`risk.ts`](https://github.com/akkuea/akkuea-safer/blob/main/p
 6. **Cancel it** makes every copy worthless. **Copy the address** or **Copy the command** gives it to somebody else to watch.
 7. At the end, **Repay the rest** gives the test money back, so that others can borrow it.
 
-![The page of a safety net that just worked, on testnet: health fell to 1.0450, below the limit of 1.20, and 14.70 USDC went from the borrower's wallet to Blend. Safer sent it without any key](./images/net.jpg)
+![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](./images/net.jpg)
 
 [How a safety net works](./safety-net.md).
 
