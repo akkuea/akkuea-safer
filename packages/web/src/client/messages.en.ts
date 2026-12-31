@@ -500,6 +500,13 @@ const en = {
       supply: 'Leave 400 XLM as collateral',
       borrow: 'Borrow dollars, to a health of 1.30',
     },
+    owe: (health: string) => `Owe dollars, to a health of ${health}`,
+    copy: 'Practise with a copy',
+    copyTitle: (health: string) => `Open a copy with a health of ${health}`,
+    copyLead:
+      'A loan on the test network of Stellar that is as near to liquidation as the real one, in the same protocol. It is smaller, with XLM and dollars that are free and worth nothing. The real loan does not change.',
+    copyNear: (real: string, copied: string) =>
+      `The real one is at ${real}, and ${copied} is the nearest that we open.`,
     see: 'See it on Stellar',
     inOne: 'Or see all of it in one click.',
     guide: 'The way to a rescue',

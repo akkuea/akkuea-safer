@@ -184,6 +184,7 @@ const everyPage: [string, State][] = [
   ['nothing to ask a contract', checked({ protocol: 'none', ledger: 7 })],
 
   ['practice', stateAt({ page: 'practice' })],
+  ['practice, copy', stateAt({ page: 'practice', like: { protocol: 'blend', health: '1.07' } })],
   ['practice, starting', stateAt({ page: 'practice' }, { work: practising })],
   [
     'practice, signing',
@@ -547,7 +548,20 @@ describe('on testnet', () => {
     const { text } = page(hard('open', { wallet }));
     expect(text).not.toContain('data-action="pay"');
     expect(text).not.toContain('data-action="sign-net"');
-    expect(text).toContain('href="#/practice"');
+    // Only a copy of it, with test money.
+    expect(text).toMatch(/href="#\/practice\/xoxno\/\d+\.\d\d"/);
+  });
+
+  test('a copy says how near it is to the real loan', () => {
+    const copy = (health: string) =>
+      stateAt({ page: 'practice', like: { protocol: 'blend', health } }, { work: practising });
+    const near = words(copy('1.23'));
+    expect(near).toContain('Open a copy with a health of 1.23');
+    expect(near).toContain('Owe dollars, to a health of 1.23');
+    expect(near).not.toContain('nearest');
+    expect(near).not.toContain('XOXNO');
+    expect(words(copy('1.07'))).toContain('The real one is at 1.07, and 1.15 is the nearest');
+    expect(words(copy('55.00'))).toContain('Open a copy with a health of 10.00');
   });
 
   test('a net says what it will do before anybody signs it', () => {

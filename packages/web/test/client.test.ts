@@ -45,6 +45,7 @@ describe('addresses', () => {
     { page: 'app' },
     { page: 'demo' },
     { page: 'practice' },
+    { page: 'practice', like: { protocol: 'blend', health: '1.07' } },
     { page: 'net', net: 'safer-net-1.1_10.AAAA==' },
   ];
   test.each(routes)('lead back to the same page: %j', (route) => {

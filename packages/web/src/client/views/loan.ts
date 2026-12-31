@@ -429,7 +429,11 @@ function netPanel(
 ): Html {
   const { m, isExample, lookup } = shown;
   const t = m.net;
-  if (isExample || lookup.network !== 'testnet') return invitation(m);
+  if (isExample || lookup.network !== 'testnet') {
+    const real = healthFactor(loan.position);
+    const { protocol } = loan.source;
+    return invitation(m, real === null ? undefined : { protocol, health: plain(real, 2) });
+  }
   if (!canSign(shown, wallet)) return panel(t.title, t.notYours, wayIn(m));
 
   const mine = nets.filter(({ loan: id, owner }) => id === loan.id && owner === wallet?.address);

@@ -57,11 +57,18 @@ export function createPractice(
   };
 
   return {
-    /** Opens a loan with a health of 1.30. Safe to call again if it stopped halfway. */
-    open: async (wallet: TransactionWallet, protocol: LoanId['protocol']): Promise<LoanId> => {
+    /**
+     * Opens a loan with a health of 1.30, or with the one of a loan that it should be like, from 1.15 to 10.
+     * Safe to call again if it stopped halfway.
+     */
+    open: async (
+      wallet: TransactionWallet,
+      protocol: LoanId['protocol'],
+      { health }: { readonly health?: bigint } = {},
+    ): Promise<LoanId> => {
       let failures = 0;
       for (;;) {
-        const next = await nextPracticeStep(testnet.reads, protocol, wallet.address);
+        const next = await nextPracticeStep(testnet.reads, protocol, wallet.address, health);
         if (next.step === 'done') return next.loan;
         try {
           if (next.step === 'fund') await testnet.fund(wallet.address);

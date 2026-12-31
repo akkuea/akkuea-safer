@@ -99,6 +99,30 @@ describe('the way to a practice loan', () => {
     expect(Number(missing) / 1e7).toBeLessThan(290);
   });
 
+  test('gives the loan the health of another one, up or down', async () => {
+    const all = { xlm: 1n, trusts: true, supplied: true, owes: true };
+    const like = (health: string, progress = {}) =>
+      nextPracticeStep(network({ ...all, ...progress }), 'xoxno', NOBODY, parseWad(health));
+    const callOf = async (health: string, progress = {}) => {
+      const step = await like(health, progress);
+      if (step.step !== 'borrow') throw new Error(step.step);
+      const [[, units] = []] = scValToNative(step.call.args?.[2] ?? encode.nothing) as [
+        unknown,
+        bigint,
+      ][];
+      return [step.call.method, Math.round(Number(units) / 1e7)];
+    };
+    // It is at 1.1203 with 1,004.73 dollars of debt.
+    expect(await callOf('1.5')).toEqual(['repay', 254]);
+    expect(await callOf('1.2', { still: 800n })).toEqual(['borrow', 134]);
+    expect(await callOf('2', { owes: false })).toEqual(['borrow', 563]);
+    // Near enough: prices move that much between two steps.
+    expect((await like('1.4', { still: 800n })).step).toBe('done');
+    for (const health of ['1.14', '10.01']) {
+      expect(await like(health).catch(String)).toContain('cannot have that health');
+    }
+  });
+
   /** The next step on Blend, for the recorded loan or for somebody without one. */
   const nextOnBlend = (hasLoan: boolean) => {
     const reads = network({ xlm: 1n, trusts: true });

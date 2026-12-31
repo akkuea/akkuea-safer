@@ -81,6 +81,7 @@ const screens: readonly (readonly [name: string, hash: string])[] = [
   ['long-name-overview', '#/at/8'],
   ['paused', '#/at/9/blend-paused'],
   ['practice', '#/practice'],
+  ['practice-copy', '#/practice/blend/1.07'],
   ['testnet-loan', '#/testnet/at/127/xoxno-127'],
   ...Object.keys(nets).map((net) => [`net-${net}`, `#/net/${net}`] as const),
   ['nothing', '#/at/20'],

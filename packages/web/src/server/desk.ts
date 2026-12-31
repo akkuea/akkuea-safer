@@ -25,7 +25,7 @@ import { rescale } from '@akkuea/safer-core';
 import { anyLedger, decode, readTokenNames, shorten, type View } from '@akkuea/safer-soroban';
 import { StrKey } from '@stellar/stellar-sdk';
 import { assetOf, invalid, object, readAmount, readLoanId, readMarket } from './asks.ts';
-import { loanIdOf, type Ask, type Answers } from '../shared/testnet.ts';
+import { COPIES, loanIdOf, type Ask, type Answers } from '../shared/testnet.ts';
 
 /** Does what the pages ask for on testnet. Throws an `InvalidAsk` or a {@link RefusedAsk}. */
 export type Desk = (ask: unknown) => Promise<Answers[keyof Answers]>;
@@ -53,7 +53,7 @@ export function createDesk(testnet: Testnet): Desk {
   const answer = async (ask: Ask): Promise<Answers[keyof Answers]> => {
     switch (ask.do) {
       case 'practice': {
-        const next = await nextPracticeStep(testnet.reads, ask.protocol, ask.owner);
+        const next = await nextPracticeStep(testnet.reads, ask.protocol, ask.owner, ask.like);
         if (next.step === 'done') return { step: 'done', loan: loanIdOf(next.loan) };
         if (next.step === 'fund') {
           await testnet.fund(ask.owner);
@@ -182,12 +182,18 @@ function readAsk(asked: unknown): Ask {
   });
 
   switch (said['do']) {
-    case 'practice':
+    case 'practice': {
+      const like = said['like'] === undefined ? undefined : readAmount(said['like']);
+      if (like !== undefined && (like < COPIES.lowest || like > COPIES.highest)) {
+        return invalid('like');
+      }
       return {
         do: 'practice',
         protocol: said['protocol'] === 'blend' ? 'blend' : 'xoxno',
         owner: owner(),
+        ...(like !== undefined && { like }),
       };
+    }
     case 'pay':
       return { do: 'pay', kind: said['kind'] === 'add' ? 'add' : 'repay', ...amount() };
     case 'net': {

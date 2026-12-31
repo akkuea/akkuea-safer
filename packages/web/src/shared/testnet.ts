@@ -6,10 +6,19 @@ export type ActFailure = Failure /** The network or the protocol said no, and wh
 
 export type Protocol = LoanId['protocol'];
 
+/** The healths that the contracts of testnet can give a copy of a loan. */
+export const COPIES = { lowest: 1_150000000000000000n, highest: 10_000000000000000000n } as const;
+
 /** What the page asks the server to do on testnet. The keys never leave the browser. */
 export type Ask =
   /** What to sign next on the way to a practice loan. */
-  | { readonly do: 'practice'; readonly protocol: Protocol; readonly owner: string }
+  | {
+      readonly do: 'practice';
+      readonly protocol: Protocol;
+      readonly owner: string;
+      /** The health to end with, for a copy of a real loan. */
+      readonly like?: bigint;
+    }
   /** A repayment or a deposit, to sign now. */
   | ({ readonly do: 'pay'; readonly kind: 'repay' | 'add' } & Amount)
   /** A repayment to sign in advance, and half of it for a wallet that holds less by then. */

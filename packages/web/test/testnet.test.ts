@@ -94,6 +94,12 @@ test('tries a step again when somebody else got in the way, and not forever', as
   expect(await openPractice(signer, 'xoxno', nothing, failing(5), now)).toBe('xoxno-127');
   const failed = await openPractice(signer, 'xoxno', nothing, failing(6), now).catch(problemOf);
   expect(failed).toEqual({ why: 'refused', said: 'FAILED' });
+
+  // A copy asks for its health each time.
+  const { asked, asker } = server();
+  await openPractice(signer, 'xoxno', nothing, asker, now, parseWad('1.5'));
+  const steps = asked.filter((ask) => ask.do === 'practice');
+  expect(steps.every(({ like }) => like === parseWad('1.5'))).toBe(true);
 });
 
 test('pays a plan now, and signs one for later', async () => {

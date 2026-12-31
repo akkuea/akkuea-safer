@@ -487,6 +487,13 @@ export const es: Messages = {
       supply: 'Dejar 400 XLM como garantía',
       borrow: 'Pedir dólares, hasta una salud de 1.30',
     },
+    owe: (health) => `Deber dólares, hasta una salud de ${health}`,
+    copy: 'Practicar con una copia',
+    copyTitle: (health) => `Abre una copia con salud ${health}`,
+    copyLead:
+      'Un préstamo en la red de pruebas de Stellar tan cerca de la liquidación como el real, en el mismo protocolo. Es más pequeño, con XLM y dólares que son gratis y no valen nada. El préstamo real no cambia.',
+    copyNear: (real, copied) =>
+      `El real está en ${real}, y ${copied} es lo más cercano que abrimos.`,
     see: 'Verlo en Stellar',
     inOne: 'O mira todo con un solo clic.',
     guide: 'El camino a un rescate',

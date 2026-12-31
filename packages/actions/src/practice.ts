@@ -21,7 +21,10 @@ import { readLoan } from './loan.ts';
 import { LUMENS } from './net.ts';
 import { BLEND_REQUEST, blendCall, callFor, hubOf, xoxnoAmounts, type LoanId } from './payment.ts';
 
-/** The next thing to sign on the way to a practice loan, or the loan. */
+/**
+ * The next thing to sign on the way to a practice loan, or the loan. To reach a higher health, `borrow` gives
+ * back a part instead.
+ */
 export type PracticeStep =
   | { readonly step: 'fund' }
   | { readonly step: 'trust'; readonly trust: string }
@@ -57,6 +60,8 @@ const SUPPLY = 400n * 10n ** 7n;
 const RAY = 10n ** 27n;
 /** Healthy, and near enough for a fall to matter. */
 const HEALTH = parseWad('1.30');
+/** The healths that a copy of a loan can have: XOXNO lends nothing below 1.0971. */
+export const COPIES = { lowest: parseWad('1.15'), highest: parseWad('10') } as const;
 /** Above this only the interest of the last seconds is owed, so the loan was paid back and starts over. */
 const PAID_BACK = parseWad('100');
 /** How low somebody can bring it by taking collateral out. XOXNO allows nothing below 1.0971. */
@@ -67,12 +72,19 @@ const [POOL] = pools.testnet;
 /**
  * Looks at the network and says what is missing for a practice loan. It keeps no notes, so it goes on
  * where somebody left off, and whoever opens the loan signs every step.
+ *
+ * With `like`, the loan ends with that health, also one that was open with another: to practise with a copy
+ * of a real one. It has to be one of {@link COPIES}.
  */
 export async function nextPracticeStep(
   reads: Transport,
   protocol: LoanId['protocol'],
   owner: string,
+  like?: bigint,
 ): Promise<PracticeStep> {
+  if (like !== undefined && (like < COPIES.lowest || like > COPIES.highest)) {
+    throw new RangeError('a practice loan cannot have that health');
+  }
   const view = anyLedger(reads);
   const { collateral, debt, dollars, weight } = PLACES[protocol];
   const holds = async (asset: string) => {
@@ -110,7 +122,13 @@ export async function nextPracticeStep(
 
   const { position } = (await readLoan(reads, loan, owner)).account;
   const health = healthFactor(position);
-  if (health !== null && health < PAID_BACK) return { step: 'done', loan };
+  const goal = like ?? HEALTH;
+  const isOpen = health !== null && health < PAID_BACK;
+  const off = isOpen ? health - goal : 0n;
+  // A hundredth of difference is what prices do between two steps.
+  if (isOpen && (like === undefined || (off < 0n ? -off : off) * 100n <= goal)) {
+    return { step: 'done', loan };
+  }
   if (loan.protocol === 'xoxno') {
     // Somebody can fill the group between two steps. An account stays in its group, so this opens another.
     const account = BigInt(loan.account);
@@ -126,8 +144,15 @@ export async function nextPracticeStep(
     const add = { kind: 'add', loan, owner, market: collateral, units: missing } as const;
     return { step: 'supply', call: await callFor(view, add) };
   }
-  const most = mulDiv(total(position.collateral, 'weighted'), WAD, HEALTH, 'down');
+  const most = mulDiv(total(position.collateral, 'weighted'), WAD, goal, 'down');
   const owed = total(position.debt, 'weighted');
+  const [owes] = position.debt;
+  if (isOpen && owes && owed > most) {
+    const back = mulDiv(owes.amount, owed - most, owes.weighted, 'up');
+    const units = rescale(back, 18, 7, 'up');
+    const repay = { kind: 'repay', loan, owner, market: owes.market, units } as const;
+    return { step: 'borrow', call: await callFor(view, repay) };
+  }
   const units = rescale(((most - owed) * 1000n) / weight, 18, 7, 'down');
   const call: ContractCall =
     protocol === 'blend'

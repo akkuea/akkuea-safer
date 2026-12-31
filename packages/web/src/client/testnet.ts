@@ -1,8 +1,11 @@
 import type { LoanId } from '@akkuea/safer-actions';
+import { parseWad } from '@akkuea/safer-core';
+import { COPIES } from '../shared/testnet.ts';
 import type { ActFailure, Ask, AnswerTo, NetLook, Protocol, ToSign } from '../shared/testnet.ts';
 import type { ValuedLoan } from '../shared/loans.ts';
 import { ActError, ask as askServer } from './api.ts';
 import type { Plan } from './risk.ts';
+import type { Copied } from './route.ts';
 import {
   practiceSigner,
   varialSigner,
@@ -92,6 +95,13 @@ export const aMoment = (most = 6_000): Promise<void> =>
     setTimeout(done, Math.random() * most);
   });
 
+/** The health of a copy: the one of the real loan, or the nearest that the contracts of testnet can give. */
+export function copyOf({ health }: Copied): bigint {
+  const real = parseWad(health);
+  const { lowest, highest } = COPIES;
+  return real < lowest ? lowest : real > highest ? highest : real;
+}
+
 /** Goes through the steps of a practice loan, and returns the loan. Safe to start again midway. */
 export async function openPractice(
   signer: Signer,
@@ -99,11 +109,17 @@ export async function openPractice(
   tell: (done: readonly StepDone[], signing: boolean) => void,
   ask: Asker = askServer,
   pause: () => Promise<void> = aMoment,
+  like?: bigint,
 ): Promise<string> {
   let done: readonly StepDone[] = [];
   let failures = 0;
   for (;;) {
-    const next = await ask({ do: 'practice', protocol, owner: signer.address });
+    const next = await ask({
+      do: 'practice',
+      protocol,
+      owner: signer.address,
+      ...(like !== undefined && { like }),
+    });
     if (next.step === 'done') return next.loan;
     if (next.step === 'fund') {
       done = [...done, { step: 'fund' }];

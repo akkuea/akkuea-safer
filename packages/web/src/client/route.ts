@@ -1,3 +1,4 @@
+import type { Protocol } from '../shared/testnet.ts';
 import { parseQuery, queryText } from '../shared/query.ts';
 
 /**
@@ -22,8 +23,8 @@ export type Route =
   | { readonly page: 'app' }
   /** A whole rescue on testnet, with one press. */
   | { readonly page: 'demo' }
-  /** The same, one step at a time. */
-  | { readonly page: 'practice' }
+  /** The same, one step at a time, and maybe with the health of a real loan. */
+  | { readonly page: 'practice'; readonly like?: Copied }
   /** One safety net, for whoever watches it. */
   | { readonly page: 'net'; readonly net: string }
   /** The tower of one loan of an address, or of the one that is nearest to liquidation. */
@@ -31,6 +32,12 @@ export type Route =
   | { readonly page: 'overview'; readonly of: Subject }
   | { readonly page: 'scenario'; readonly of: Subject }
   | { readonly page: 'loan'; readonly of: Subject; readonly loan: string };
+
+/** What a practice loan takes from a real one. Its health is written like `1.23`. */
+export interface Copied {
+  readonly protocol: Protocol;
+  readonly health: string;
+}
 
 /** Pages that are only a word. */
 const WORDS = ['method', 'app', 'demo', 'practice'] as const;
@@ -45,6 +52,13 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#?\/?/, '').split('/');
   const testnet = parts[0] === 'testnet';
   const [first = '', ...rest] = testnet ? parts.slice(1) : parts;
+  if (first === 'practice' && rest.length > 0) {
+    const [protocol, health = ''] = rest;
+    const isKnown = protocol === 'xoxno' || protocol === 'blend';
+    if (isKnown && /^\d{1,9}\.\d\d$/.test(health)) {
+      return { page: 'practice', like: { protocol, health } };
+    }
+  }
   if (isWord(first)) return { page: first };
   if (first === 'net' && rest[0]) return { page: 'net', net: rest[0] };
   const typed = first === 'at' ? parseQuery(rest.shift() ?? '') : null;
@@ -60,6 +74,9 @@ export function parseRoute(hash: string): Route {
 export function hrefOf(route: Route): string {
   if (route.page === 'home') return '#/';
   if (route.page === 'net') return `#/net/${route.net}`;
+  if (route.page === 'practice' && route.like) {
+    return `#/practice/${route.like.protocol}/${route.like.health}`;
+  }
   if (!('of' in route)) return `#/${route.page}`;
   const { testnet, query } = splitSubject(route.of);
   const base = route.of === EXAMPLE ? '#/example' : `#/${testnet ? TESTNET : ''}at/${query}`;

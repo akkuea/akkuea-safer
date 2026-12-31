@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { createTestnet, netFromText, termsOf } from '@akkuea/safer-actions';
+import { COPIES, createTestnet, netFromText, termsOf } from '@akkuea/safer-actions';
 import { pools } from '@akkuea/safer-blend';
 import { parseWad } from '@akkuea/safer-core';
 import { ContractError, encode, type Transport } from '@akkuea/safer-soroban';
@@ -11,7 +11,7 @@ import { InvalidAsk } from '../src/server/asks.ts';
 import { createDesk, RefusedAsk, type Desk } from '../src/server/desk.ts';
 import { createApp, LONGEST_BODY } from '../src/server/app.ts';
 import { stringify } from '../src/shared/json.ts';
-import type { Answers, Ask } from '../src/shared/testnet.ts';
+import { COPIES as SHOWN, type Answers, type Ask } from '../src/shared/testnet.ts';
 
 const USDC = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
 const borrower = Keypair.random();
@@ -67,6 +67,9 @@ test('walks somebody to a practice loan', async () => {
   expect(hash).toMatch(/^[0-9a-f]{64}$/);
   progress = { xlm: 1n, trusts: true, supplied: true, owes: true };
   expect(await ask(practice)).toEqual({ step: 'done', loan: 'xoxno-127' });
+  // The same loan is not a copy yet of one with another health.
+  expect((await ask({ ...practice, like: parseWad('1.5') })).step).toBe('borrow');
+  expect(COPIES).toEqual(SHOWN);
 });
 
 test('prepares a payment to sign now', async () => {
@@ -195,6 +198,8 @@ describe('does only what the pages ask for', () => {
     ],
     ['fewer signatures', { do: 'seal', signatures: [], limit: 1n, unsigned: [unsigned] }],
     ['no list to sign', { do: 'seal', signatures: [], limit: 1n, unsigned }],
+    ['a copy too near', { do: 'practice', owner, like: 1_100000000000000000n }],
+    ['a copy too far', { do: 'practice', owner, like: 11_000000000000000000n }],
     ['a net that is not text', { do: 'look', net: 7 }],
   ])('%s', async (_, asked) => {
     expect(await desk(asked).catch((error: unknown) => error)).toBeInstanceOf(InvalidAsk);

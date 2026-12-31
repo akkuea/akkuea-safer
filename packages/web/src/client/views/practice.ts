@@ -1,9 +1,10 @@
 import type { Protocol } from '../../shared/testnet.ts';
 import { html, trusted, type Html } from '../html.ts';
+import { health } from '../format.ts';
 import type { Messages } from '../messages.en.ts';
-import { hrefOf } from '../route.ts';
+import { hrefOf, type Copied } from '../route.ts';
 import { messagesOf, type State } from '../state.ts';
-import type { Problem, StepDone, Work } from '../testnet.ts';
+import { copyOf, type Problem, type StepDone, type Work } from '../testnet.ts';
 import { icon, notice, outLink, panel } from './parts.ts';
 
 const STEPS = ['fund', 'trust', 'supply', 'borrow'] as const;
@@ -44,14 +45,26 @@ export function practice(state: State): Html {
       </div>
     </section>`;
 
+  const like = state.route.page === 'practice' ? state.route.like : undefined;
+  const copied = like && health(copyOf(like));
+  const places = {
+    xoxno: choice('xoxno', 'XOXNO', t.xoxno),
+    blend: choice('blend', 'Blend v2.1', t.blend),
+  };
   return html`<div class="page-title">
-    <h1 tabindex="-1">${t.title}</h1>
-    <p class="lead">${t.lead} <a href="${hrefOf({ page: 'demo' })}">${t.inOne}</a></p>
+    <h1 tabindex="-1">${copied === undefined ? t.title : t.copyTitle(copied)}</h1>
+    <p class="lead">
+      ${
+        like && copied !== undefined
+          ? html`${t.copyLead} ${copied !== like.health && t.copyNear(like.health, copied)}`
+          : html`${t.lead} <a href="${hrefOf({ page: 'demo' })}">${t.inOne}</a>`
+      }
+    </p>
     ${guide(m, 'open')}
     <div class="protocols">
-      ${choice('xoxno', 'XOXNO', t.xoxno)} ${choice('blend', 'Blend v2.1', t.blend)}
+      ${like ? places[like.protocol] : html`${places.xoxno} ${places.blend}`}
     </div>
-    ${going && progress(m, going)}
+    ${going && progress(m, going, copied)}
     <p class="small soft narrow">${t.key}</p>
   </div>`;
 }
@@ -90,7 +103,11 @@ export function nextStep(done: readonly StepDone[]): (typeof STEPS)[number] {
   return (last && STEPS[STEPS.indexOf(last.step) + 1]) ?? (last ? 'borrow' : 'fund');
 }
 
-function progress(m: Messages, { done, signing, problem }: Extract<Work, { what: 'practice' }>) {
+function progress(
+  m: Messages,
+  { done, signing, problem }: Extract<Work, { what: 'practice' }>,
+  copied?: string,
+) {
   const t = m.practice;
   const next = STEPS.indexOf(nextStep(done));
   return html`<section class="panel" aria-live="polite">
@@ -100,9 +117,8 @@ function progress(m: Messages, { done, signing, problem }: Extract<Work, { what:
         const found = done.find((one) => one.step === step);
         const now = !found && index === next && !problem;
         return html`<li class="${found ? 'done' : now ? 'now' : ''}">
-          <span>${t.steps[step]}</span>${
-            found?.hash !== undefined && outLink(transaction(found.hash), t.see, 'quiet')
-          }
+          <span>${step === 'borrow' && copied !== undefined ? t.owe(copied) : t.steps[step]}</span
+          >${found?.hash !== undefined && outLink(transaction(found.hash), t.see, 'quiet')}
         </li>`;
       })}
     </ol>
@@ -129,13 +145,15 @@ export const wayIn = (m: Messages): Html =>
     <a class="button" href="#/practice">${icon('layers')} ${m.practice.open}</a>
   </div>`;
 
-/** Points at the practice page from a loan with real money. */
-export const invitation = (m: Messages): Html =>
+/** Points at the practice page from a loan with real money, to try a copy of it. */
+export const invitation = (m: Messages, like?: Copied): Html =>
   panel(
     m.net.teaser,
     m.net.teaserText,
     html`<div class="buttons">
       ${demoButton(m.demo.watch)}
-      <a class="button" href="#/practice">${m.practice.open}</a>
+      <a class="button" href="${hrefOf({ page: 'practice', ...(like && { like }) })}"
+        >${like ? m.practice.copy : m.practice.open}</a
+      >
     </div>`,
   );

@@ -14,6 +14,7 @@ import { calm, nameOf, noTrial, type Stage, type State, type Watched } from './s
 import {
   cancelNet,
   change,
+  copyOf,
   isOver,
   loanOf,
   openPractice,
@@ -22,6 +23,7 @@ import {
   signAhead,
   signerOf,
   type KeptNet,
+  type StepDone,
 } from './testnet.ts';
 import { TowerElement } from './tower-element.ts';
 import { page } from './views/shell.ts';
@@ -159,12 +161,14 @@ async function connect(kind: Signer['kind']): Promise<Signer> {
 
 async function practise(kind: Signer['kind'], protocol: 'xoxno' | 'blend'): Promise<void> {
   const base = { what: 'practice', protocol, done: [], signing: false } as const;
+  const like = state.route.page === 'practice' ? state.route.like : undefined;
   update({ ...state, work: base });
   try {
     const by = await connect(kind);
-    const loan = await openPractice(by, protocol, (done, signing) => {
+    const tell = (done: readonly StepDone[], signing: boolean) => {
       update({ ...state, work: { ...base, done, signing } });
-    });
+    };
+    const loan = await openPractice(by, protocol, tell, undefined, undefined, like && copyOf(like));
     if (state.route.page === 'practice') {
       location.hash = hrefOf({ page: 'loan', of: onTestnet(by.address), loan });
     }
