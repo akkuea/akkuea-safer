@@ -11,7 +11,7 @@ on:
         default: testnet
       only:
         type: choice
-        options: ['', xoxno, blend, web, vercel, rpc, mutants, alerts]
+        options: ['', xoxno, blend, web, vercel, rpc, mutants, alerts, steps]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -46,6 +46,9 @@ jobs:
       # The alerts of the command: does one arrive at a phone before the limit, and one when the net pays?
       - if: inputs.only == 'alerts'
         run: bun run verify:alerts xoxno && bun run verify:alerts blend
+      # Two nets for one loan: does the second one wait for what the first one did?
+      - if: inputs.only == 'steps'
+        run: bun run verify:steps xoxno && bun run verify:steps blend
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |

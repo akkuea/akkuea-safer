@@ -26,7 +26,7 @@ const usage = `Shows how close a lending position is to liquidation, and looks a
   safer follow xoxno <account number>
   safer follow blend <address>
                               reads it again and again, and tells you when health is low
-  safer watch <safety net>    sends a signed repayment when health falls below its limit
+  safer watch <safety net>... sends signed repayments, each when health falls below its limit
 
 Options
   --network <name>   testnet (default) or mainnet
@@ -115,8 +115,8 @@ async function run(argv: string[]): Promise<string> {
   };
 
   if (command === 'watch') {
-    const net = positionals[1] ?? '';
-    return watching((options) => watch(createTestnet(), net, { ...options, warn }));
+    const nets = positionals.slice(1);
+    return watching((options) => watch(createTestnet(), nets, { ...options, warn }));
   }
 
   const [protocol, id] = command === 'follow' ? positionals.slice(1) : positionals;

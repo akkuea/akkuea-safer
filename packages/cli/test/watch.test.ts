@@ -43,7 +43,7 @@ async function watchingNet(net: SafetyNet, ...states: (Rehearsal | Error)[]) {
     sendNet: () => Promise.resolve({ hash: 'abc', ledger: 2, value: null, terms: {} as never }),
   };
   const text = netToText(net);
-  const end = await watch(testnet, text, { every: 1, say: (line) => said.push(line) });
+  const end = await watch(testnet, [text], { every: 1, say: (line) => said.push(line) });
   return { said, end };
 }
 
@@ -93,7 +93,7 @@ test('repays when health falls below the limit', async () => {
 
 test('does not take something else for a safety net', async () => {
   const say = () => undefined;
-  expect(await watch({} as Testnet, 'hello', { every: 1, say }).catch(String)).toContain(
+  expect(await watch({} as Testnet, ['hello'], { every: 1, say }).catch(String)).toContain(
     'not a safety net',
   );
 });
@@ -102,7 +102,7 @@ test('looks a single time when something else repeats it', async () => {
   const reads = network({ owes: true });
   const text = netToText({ limit: parseWad('1.1'), entry });
   const look = (rehearse: Testnet['rehearse']) =>
-    watch({ reads, rehearse } as Testnet, text, { every: 1, once: true, say: () => undefined });
+    watch({ reads, rehearse } as Testnet, [text], { every: 1, once: true, say: () => undefined });
   expect(await look(() => Promise.resolve('works'))).toEqual({ ok: true, text: 'Health 1.1203\n' });
   // Whatever repeats it has to hear that nothing protects the loan.
   expect((await look(() => Promise.resolve('short'))).ok).toBe(false);
@@ -128,7 +128,7 @@ async function telling(
     },
     sendNet: () => Promise.resolve({ hash: 'abc', ledger: 2, value: null, terms: {} as never }),
   };
-  const end = await watch(testnet, netToText({ limit: parseWad(limit), entry }), {
+  const end = await watch(testnet, [netToText({ limit: parseWad(limit), entry })], {
     every: 1,
     once,
     warn: warn === undefined ? undefined : parseWad(warn),
@@ -164,7 +164,7 @@ test('tells what it paid, and that nothing protects the loan now', async () => {
   const { heard, end } = await telling({ limit: '1.13' }, ['works']);
   expect(heard).toHaveLength(2);
   expect(heard[1]).toStartWith('Your XOXNO account 127: Repaid 100.00. Health went from 1.1203');
-  expect(heard[1]).toEndWith('/tx/abc\nIt has no safety net now.');
+  expect(heard[1]).toEndWith('/tx/abc\nThat safety net is used up now.');
   expect(end.ok).toBe(true);
 });
 
@@ -200,4 +200,56 @@ test('with one look it tells what matters, and fails when that did not arrive', 
   const broken = await telling({ once: true }, ['refused']);
   expect(broken.heard[0]).toContain('the protocol would refuse it now');
   expect(broken.end.ok).toBe(false);
+});
+
+/** Watches two nets of the recorded loan. Each one that is sent changes what the loan holds, in thousandths. */
+async function inSteps(limits: [string, string], lifts: bigint) {
+  let holds = 1000n;
+  const said: string[] = [];
+  const sent: string[] = [];
+  let looks = 0;
+  const testnet: Pick<Testnet, 'reads' | 'rehearse' | 'sendNet'> = {
+    reads: {
+      latestLedger: () => network({ owes: true, holds }).latestLedger(),
+      simulate: (...call) => network({ owes: true, holds }).simulate(...call),
+    },
+    rehearse: () => Promise.resolve(++looks > 5 ? 'expired' : 'works'),
+    sendNet: (paid) => {
+      sent.push(paid);
+      holds = lifts;
+      return Promise.resolve({ hash: 'abc', ledger: 2, value: null, terms: {} as never });
+    },
+  };
+  const other = sameDebt(
+    xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64'),
+    termsOf(entry),
+    50_0000000n,
+  ).toXdr('base64');
+  const [low, high] = limits.map(parseWad);
+  const texts = [
+    netToText({ limit: low ?? 0n, entry: other }),
+    netToText({ limit: high ?? 0n, entry }),
+  ];
+  const end = await watch(testnet, texts, { every: 1, say: (line) => said.push(line) });
+  return { said, end, sent: sent.map((paid) => (paid === entry ? 'high' : 'low')) };
+}
+
+test('pays in steps: the highest limit first, and the next only if health is still low', async () => {
+  const enough = await inSteps(['1.125', '1.13'], 1100n);
+  expect(enough.sent).toEqual(['high']);
+  expect(enough.said[0]?.split('\n')).toHaveLength(2);
+  expect(enough.said[1]).toStartWith('Repaid 100.00. Health went from 1.1203 to 1.2323.');
+  expect(enough.end).toEqual({
+    ok: false,
+    text: 'This safety net has expired. The borrower can sign another.\n',
+  });
+  const both = await inSteps(['1.125', '1.13'], 1000n);
+  expect(both.sent).toEqual(['high', 'low']);
+  expect(both.end.ok).toBe(true);
+  expect(both.end.text).toContain('Repaid 50.00.');
+});
+
+test('wants something to watch', async () => {
+  const say = () => undefined;
+  expect(await watch({} as Testnet, [], { every: 1, say }).catch(String)).toContain('say which');
 });
