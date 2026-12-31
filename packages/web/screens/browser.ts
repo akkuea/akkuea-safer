@@ -50,13 +50,18 @@ export async function openPage(
       mobile: phone,
     });
   await setSize(height);
-  await view.evaluate(
-    `localStorage.setItem('safer-theme', '${theme}'), localStorage.setItem('safer-language', '${language}')`,
-  );
   // Whatever the page's rules forbid it to load, and every error that nobody caught.
   await view.cdp('Page.enable');
   await view.cdp('Page.addScriptToEvaluateOnNewDocument', {
-    source: `window.faults = [];
+    // Every window has the same storage, so each one remembers its own theme and language.
+    source: `const own = new Map([['safer-theme', '${theme}'], ['safer-language', '${language}']]);
+      const { getItem, setItem } = Storage.prototype;
+      Storage.prototype.getItem = function (key) { return own.get(key) ?? getItem.call(this, key); };
+      Storage.prototype.setItem = function (key, value) {
+        if (own.has(key)) own.set(key, value);
+        else setItem.call(this, key, value);
+      };
+      window.faults = [];
       addEventListener('securitypolicyviolation', (e) => faults.push('blocked: ' + e.violatedDirective + ' ' + e.blockedURI));
       addEventListener('error', (e) => faults.push('error: ' + e.message));
       addEventListener('unhandledrejection', (e) => faults.push('error: ' + e.reason));`,
@@ -90,6 +95,9 @@ export async function openPage(
     async faults() {
       // Colors and drawings take a moment to change.
       await Bun.sleep(700);
+      await view.evaluate(`Promise.all(document.getAnimations()
+        .filter((one) => one.timeline === document.timeline && Number.isFinite(one.effect?.getComputedTiming().endTime))
+        .map((one) => one.finished.catch(() => null))).then(() => true)`);
       const found = await view.evaluate<string[]>(`(${inspect.toString()})()`);
       return [...messages.splice(0), ...found];
     },
