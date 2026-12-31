@@ -41,7 +41,7 @@
       },
       {
         "group": "Contribute",
-        "pages": ["development"]
+        "pages": ["development", "review"]
       }
     ]
   },

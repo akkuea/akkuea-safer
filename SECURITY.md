@@ -9,4 +9,4 @@ Tell us what you found, how to reproduce it and what an attacker could do.
 Flaws in XOXNO or Blend themselves belong to those teams. If Safer makes one of them worse, or shows
 a user something false because of it, we want to know.
 
-Only `main` is supported until the first release.
+Only `main` and the latest version of `@akkuea/safer` on npm are supported.

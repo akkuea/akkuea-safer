@@ -47,6 +47,7 @@ It has had no outside audit and has no users yet. Every claim is listed with its
 
 ## Contribute
 - [Development](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/development.md): How to set up the repository, the command for each kind of check with what it needs and how long it takes, where the tests get their data, and how to add a protocol or a page of this documentation.
+- [Review the code](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/docs/review.md): For a developer from outside the project who wants to check the code that decides a payment: what to read first, what to try to break, what is already known, and how to write down what was found.
 
 ## Code
 - [packages/core/src/position.ts](https://raw.githubusercontent.com/akkuea/akkuea-safer/main/packages/core/src/position.ts): What a position is, and its health factor

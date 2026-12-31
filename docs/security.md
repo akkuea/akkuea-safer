@@ -74,5 +74,5 @@ Safer adds no contract, so it adds nobody who can move funds.
 
 ## What would make it safer
 
-An outside review of [`packages/actions`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/README.md), which is what decides a payment. Until a second person has
+An outside review of [`packages/actions`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/README.md), which is what decides a payment. [Review the code](./review.md) says where to start. Until a second person has
 done that, [nothing signs on mainnet](./decisions.md#13-payments-run-on-testnet-only).
