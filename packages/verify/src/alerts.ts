@@ -67,12 +67,13 @@ try {
 
   // On mainnet the loan is somebody's, so nothing that it says goes into this log.
   if (protocol === 'xoxno') {
-    const answers = [1, 2, 3, 4, 5].map((account) => {
+    let answer = '';
+    for (let account = 1; account <= 10 && !/^Health \d/.test(answer); account++) {
       const mainnet = [String(account), '--network', 'mainnet', '--once'];
-      const { stdout } = Bun.spawnSync(['bun', command, 'follow', 'xoxno', ...mainnet]);
-      return stdout.toString();
-    });
-    if (!answers.some((text) => /^Health \d/.test(text))) throw new Error('it read no real loan');
+      const read = Bun.spawnSync(['bun', command, 'follow', 'xoxno', ...mainnet]);
+      answer = read.stdout.toString();
+    }
+    if (!/^Health \d/.test(answer)) throw new Error('it read no real loan');
     console.log('PASS  It follows a loan on mainnet');
   }
 } finally {
