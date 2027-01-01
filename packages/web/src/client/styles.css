@@ -788,8 +788,11 @@ safer-drawing .unsure .starts {
 }
 .brand svg {
   width: 26px;
-  height: 27px;
+  height: 24px;
   fill: currentColor;
+}
+.brand .line {
+  fill: var(--signal);
 }
 .site-head {
   display: flex;
