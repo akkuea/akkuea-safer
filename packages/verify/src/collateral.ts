@@ -4,7 +4,8 @@
  * not offer, which sells collateral in an exchange: now, and signed in advance. Then the one that it does, with
  * collateral of the asset that the loan owes.
  *
- *   bun run verify:collateral
+ *   bun run verify:collateral                 in a minute or two
+ *   bun run verify:collateral --liquidation   once Blend has begun to liquidate it, in five or more
  */
 import { createNets, createSafer, formatWad, parseWad, riskOf } from '@akkuea/safer';
 import { createPractice, practiceWallet } from '@akkuea/safer/practice';
@@ -14,6 +15,7 @@ import { anyLedger, decode, encode, networks, type ContractCall } from '@akkuea/
 import { controllers } from '@akkuea/safer-xoxno';
 import { xdr } from '@stellar/stellar-sdk';
 import { createStranger } from './ahead.ts';
+import { rescueFromAuction } from './auction.ts';
 import { poolsFor, routeThrough } from './route.ts';
 
 const TOKEN = 10n ** 7n;
@@ -168,11 +170,27 @@ const settle = (
   ],
 });
 
-for (const [name, attempt] of [
-  ['an exchange on XOXNO', throughExchange],
-  ['the collateral of a loan on XOXNO', () => withReserve('xoxno')],
-  ['the collateral of a loan on Blend', () => withReserve('blend')],
-] as const) {
+/** On Blend, the other half of the same net calls off a liquidation that has begun. */
+async function inLiquidation(): Promise<void> {
+  const { auction, rescue, before, after } = await rescueFromAuction(createTestnet(), {
+    from: 'loan',
+  });
+  console.log(`PASS  Blend began a liquidation: ${auction}`);
+  console.log(`      and the loan paid by itself and called it off: ${rescue}`);
+  const ended = after === null ? 'nothing is owed' : formatWad(after, 4);
+  console.log(`      Health: ${formatWad(before, 4)}, ${ended}`);
+}
+
+const attempts: readonly (readonly [string, () => Promise<void>])[] = process.argv.includes(
+  '--liquidation',
+)
+  ? [['a liquidation on Blend', inLiquidation]]
+  : [
+      ['an exchange on XOXNO', throughExchange],
+      ['the collateral of a loan on XOXNO', () => withReserve('xoxno')],
+      ['the collateral of a loan on Blend', () => withReserve('blend')],
+    ];
+for (const [name, attempt] of attempts) {
   await attempt().catch((error: unknown) => {
     console.error(`FAIL  ${name}: ${reasonOf(error)}`);
     process.exitCode = 1;

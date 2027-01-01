@@ -81,13 +81,20 @@ export function createBorrower(testnet: Testnet) {
         limit,
         ledgers,
         smaller = [],
-      }: { limit: bigint; ledgers: number; smaller?: readonly bigint[] },
+        from = 'wallet',
+      }: {
+        limit: bigint;
+        ledgers: number;
+        smaller?: readonly bigint[];
+        /** What pays. */
+        from?: 'wallet' | 'loan';
+      },
     ): Promise<SafetyNet> => {
       const { account } = await readLoan(testnet.reads, loan, owner);
       const [debt] = account.position.debt;
       if (!debt) throw new Error('nothing is owed');
       const call = await callFor(anyLedger(testnet.reads), {
-        kind: 'repay',
+        kind: from === 'loan' ? 'offset' : 'repay',
         loan,
         owner,
         market: debt.market,

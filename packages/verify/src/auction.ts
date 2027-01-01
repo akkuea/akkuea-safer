@@ -46,9 +46,12 @@ export interface Rescue {
 /**
  * Lets a loan on Blend fall below 1 for real, opens a liquidation on it, and has its safety net call
  * that off. Nobody moves a price: the loan borrows the most that Blend lends, and XLM costs more in
- * interest there than dollars earn.
+ * interest there than dollars earn. With `from` set to `loan`, it also holds some XLM, and that is what pays.
  */
-export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
+export async function rescueFromAuction(
+  testnet: Testnet,
+  { from = 'wallet' }: { readonly from?: 'wallet' | 'loan' } = {},
+): Promise<Rescue> {
   const view = anyLedger(testnet.reads);
   const lender = createBorrower(testnet);
   const borrower = createBorrower(testnet);
@@ -68,6 +71,7 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
   await borrower.act(
     blendCall(POOL, owner, [
       { type: add, asset: DOLLARS, units: dollars },
+      ...(from === 'loan' ? [{ type: add, asset: LUMENS, units: 2n * UNITS }] : []),
       { type: borrow, asset: LUMENS, units: 10n ** 7n },
     ]),
   );
@@ -82,7 +86,7 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
   );
   const loan = { protocol: 'blend', pool: POOL } as const;
   // Below 1 is too late for whoever watches. Here that is the point.
-  const net = await borrower.signAhead(loan, UNITS, { limit: WAD, ledgers: DAY });
+  const net = await borrower.signAhead(loan, UNITS, { limit: WAD, ledgers: DAY, from });
 
   const begin = performance.now();
   for (;;) {
@@ -93,7 +97,7 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
   }
   const waited = performance.now() - begin;
 
-  const auction = await lender.act(await auctionOf(testnet, owner));
+  const auction = await lender.act(await auctionOf(testnet, owner, from));
   const look = await lookAfter(testnet, net);
   if (look.state !== 'sent' || !look.calledOff) throw new Error(`the net is ${look.state}`);
   if (look.after !== null && look.after < parseWad('1.05')) throw new Error('it is still low');
@@ -104,6 +108,7 @@ export async function rescueFromAuction(testnet: Testnet): Promise<Rescue> {
       blendCall(POOL, owner, [
         { type: repay, asset: LUMENS, units: 2n * most },
         { type: take, asset: DOLLARS, units: 2n * dollars },
+        { type: take, asset: LUMENS, units: 2n * UNITS },
       ]),
     );
     const back = await dollarsOf(owner);
@@ -128,7 +133,11 @@ const sendDollars = (from: string, to: string, units: bigint): ContractCall => (
 });
 
 /** The call that opens a liquidation, with the share of the loan that Blend finds fair. */
-async function auctionOf({ reads }: Testnet, owner: string): Promise<ContractCall> {
+async function auctionOf(
+  { reads }: Testnet,
+  owner: string,
+  from: 'wallet' | 'loan',
+): Promise<ContractCall> {
   for (let share = 1; share <= 100; share++) {
     const call = {
       contract: POOL,
@@ -137,7 +146,7 @@ async function auctionOf({ reads }: Testnet, owner: string): Promise<ContractCal
         encode.u32(0),
         encode.address(owner),
         encode.vec([encode.address(LUMENS)]),
-        encode.vec([encode.address(DOLLARS)]),
+        encode.vec([DOLLARS, ...(from === 'loan' ? [LUMENS] : [])].map(encode.address)),
         encode.u32(share),
       ],
     };

@@ -24,8 +24,11 @@ on:
             steps,
             web-steps,
             web-live,
+            web-own,
+            web-own-live,
             copy,
             collateral,
+            collateral-liquidation,
             reserves,
           ]
       rpc:
@@ -71,6 +74,12 @@ jobs:
       # The same two steps in the web app, in a real browser.
       - if: inputs.only == 'web-steps'
         run: bun run screens:steps xoxno && bun run screens:steps blend
+      - if: inputs.only == 'web-own'
+        run: bun run screens:own xoxno && bun run screens:own blend
+      - if: inputs.only == 'web-own-live'
+        run: |
+          bun run screens:own xoxno https://safer.acachete.xyz/
+          bun run screens:own blend https://safer.acachete.xyz/
       - if: inputs.only == 'web-live'
         run: |
           bun run screens:steps xoxno https://safer.acachete.xyz/
@@ -79,6 +88,8 @@ jobs:
         run: bun run verify:copy xoxno && bun run verify:copy blend
       - if: inputs.only == 'collateral'
         run: bun run verify:collateral
+      - if: inputs.only == 'collateral-liquidation'
+        run: bun run verify:collateral --liquidation
       - if: inputs.only == 'reserves'
         run: bun run verify:reserves
       # The build for Vercel, run by Node.js: does its function read the network?
