@@ -189,7 +189,7 @@ export const es: Messages = {
     ],
     [
       'No vigila cuando no estás',
-      'En mainnet lee cuando la abres, y nada te avisa si un precio cae de noche.',
+      'Esta página lee tu préstamo cuando la abres. Para enterarte de noche de que un precio cayó, usa el comando que escribe a tu Telegram.',
     ],
     [
       'No puede ver el futuro',

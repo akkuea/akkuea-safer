@@ -203,7 +203,7 @@ const en = {
     ],
     [
       'It does not watch while you are away',
-      'On mainnet it reads when you open it, and nothing warns you if a price falls at night.',
+      'This page reads your loan when you open it. To hear at night that a price fell, run the command that writes to your Telegram.',
     ],
     [
       'It cannot see the future',
