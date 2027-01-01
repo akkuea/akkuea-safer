@@ -12,7 +12,21 @@ on:
       only:
         type: choice
         options:
-          ['', xoxno, blend, web, vercel, rpc, mutants, alerts, steps, web-steps, copy, collateral]
+          [
+            '',
+            xoxno,
+            blend,
+            web,
+            vercel,
+            rpc,
+            mutants,
+            alerts,
+            steps,
+            web-steps,
+            copy,
+            collateral,
+            reserves,
+          ]
       rpc:
         description: Stellar RPC server, when it is not the default one
         type: string
@@ -60,6 +74,8 @@ jobs:
         run: bun run verify:copy xoxno && bun run verify:copy blend
       - if: inputs.only == 'collateral'
         run: bun run verify:collateral
+      - if: inputs.only == 'reserves'
+        run: bun packages/verify/src/reserves.ts
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
