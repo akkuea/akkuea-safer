@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Alerts, Tell } from './alerts.ts';
 
 /** Looks that fail in a row before it is worth telling somebody. */
-const BLIND = 10;
+export const BLIND = 10;
 
 /** How watching ended. */
 export interface End {

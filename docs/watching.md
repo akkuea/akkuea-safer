@@ -52,9 +52,14 @@ and tells you when health is low, what would end the loan and what would fix it.
 
 ```bash
 bun safer alerts                                           # once, to say where to write to you
-bun safer follow xoxno 8 --network mainnet --warn 1.3
+bun safer follow G… --network mainnet                      # every loan of an address, on both protocols
+bun safer follow xoxno 8 --network mainnet --warn 1.3      # or a single one
 bun safer follow blend G… --network mainnet
 ```
+
+With an address alone, one command is enough for all of your loans. It looks up which ones there are each time, so one that
+you open tomorrow counts too, and each message names its loan. When a protocol has had no price for a loan for ten looks in a row, you hear that as well,
+because nobody can tell its health then.
 
 [Set up the alerts](#alerts) first. You hear when health is below what you say with `--warn`, 1.25 without it, and again for each twentieth that it falls
 further. Repaying is up to you, in the app of the protocol. In [a schedule](#a-schedule-on-github), add `--once`: the look fails when health
@@ -84,7 +89,7 @@ The messages come from a bot of your own, in a private chat that nobody else is 
 
 ```bash
 bun safer alerts
-bun safer follow xoxno 8 --network mainnet --warn 1.3      # from now on, it writes to you there
+bun safer follow G… --network mainnet      # from now on, it writes to you there
 ```
 
 The link has a code that is new each time, so somebody else who finds your bot does not get your alerts. It takes no group and no

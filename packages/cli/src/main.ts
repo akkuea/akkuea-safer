@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { parseArgs } from 'node:util';
+import { createSafer, type Loan } from '@akkuea/safer';
 import { createTestnet } from '@akkuea/safer-actions';
 import { pools, readBlendAccount } from '@akkuea/safer-blend';
 import { parseWad, type LendingAccount } from '@akkuea/safer-core';
@@ -13,7 +14,8 @@ import {
   type View,
 } from '@akkuea/safer-soroban';
 import { controllers, readXoxnoAccount } from '@akkuea/safer-xoxno';
-import { follow } from './follow.ts';
+import { StrKey } from '@stellar/stellar-sdk';
+import { follow, type Followed } from './follow.ts';
 import { addressIn, keepAddress, placeFor } from './keep.ts';
 import { renderReport } from './report.ts';
 import { tellAt } from './alerts.ts';
@@ -28,7 +30,8 @@ const usage = `Shows how close a lending position is to liquidation, and looks a
   safer blend <address>
   safer follow xoxno <account number>
   safer follow blend <address>
-                              reads it again and again, and tells you when health is low
+  safer follow <address>      reads it again and again, and tells you when health is low. An address alone
+                              means all of its loans, on both protocols
   safer watch <safety net>... sends signed repayments, each when health falls below its limit
   safer alerts                sends what it has to tell you to you alone, through a Telegram bot of yours
 
@@ -73,6 +76,9 @@ Delete that file to stop the alerts.
 `;
 }
 
+const isAddress = (text: string | undefined): text is string =>
+  text !== undefined && (StrKey.isValidEd25519PublicKey(text) || StrKey.isValidContract(text));
+
 type Reader = (view: View, ledger: LedgerInfo) => Promise<LendingAccount>;
 
 function chooseReader(
@@ -101,6 +107,19 @@ function chooseReader(
     default:
       throw new UsageError(`unknown protocol: ${protocol}`);
   }
+}
+
+/** A loan of somebody, with what to call it in a message to them. */
+function toFollow(loan: Loan, network: string, target: bigint): Followed {
+  const { id, source, ledger } = loan;
+  const name =
+    source.protocol === 'xoxno'
+      ? `XOXNO account ${source.account}`
+      : `loan on Blend, ${source.name}`;
+  const subject = `Your ${name}, on ${network}`;
+  if (loan.status === 'unpriced') return { id, subject, loan: null };
+  const names = new Map(Object.entries(loan.names));
+  return { id, subject, loan: { ledger, account: loan, names, target } };
 }
 
 async function run(argv: string[]): Promise<string> {
@@ -148,13 +167,28 @@ async function run(argv: string[]): Promise<string> {
     return watching((options) => watch(createTestnet(), nets, { ...options, warn }));
   }
 
-  const [protocol, id] = command === 'follow' ? positionals.slice(1) : positionals;
-  const { title, read } = chooseReader(protocol, id, network, values.pool);
   const transport =
     values.rpc === undefined
       ? connect(networks[network])
       : rpcTransport({ url: values.rpc, networkPassphrase: networks[network].passphrase });
   const target = parseWad(values.target);
+  const warnBelow = warn ?? parseWad('1.25');
+  const [protocol, id] = command === 'follow' ? positionals.slice(1) : positionals;
+  if (command === 'follow' && id === undefined && isAddress(protocol)) {
+    if (values.pool !== undefined)
+      throw new UsageError('with --pool, say which loan: blend <address>');
+    const safer = createSafer({ network, transport });
+    return watching((options) =>
+      follow(
+        async () => {
+          const { loans, leftOut } = await safer.loansOf(protocol);
+          return { loans: loans.map((loan) => toFollow(loan, network, target)), leftOut };
+        },
+        { ...options, subject: `Your loans on ${network}`, warn: warnBelow },
+      ),
+    );
+  }
+  const { title, read } = chooseReader(protocol, id, network, values.pool);
   const look = async () => {
     const { ledger, value } = await snapshot(transport, async (view, ledger) => {
       const account = await read(view, ledger);
@@ -173,7 +207,11 @@ async function run(argv: string[]): Promise<string> {
       ? `Your XOXNO account ${id ?? ''} on ${network}`
       : `Your Blend loan on ${network}`;
   return watching((options) =>
-    follow(look, { ...options, subject, warn: warn ?? parseWad('1.25') }),
+    follow(async () => ({ loans: [{ id: '', subject, loan: await look() }] }), {
+      ...options,
+      subject,
+      warn: warnBelow,
+    }),
   );
 }
 

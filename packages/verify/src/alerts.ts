@@ -54,6 +54,12 @@ const follower = Bun.spawnSync(['bun', command, ...args], { env, stderr: 'inheri
 if (follower.exitCode !== 1) throw new Error('nobody would hear that health is low');
 console.log(`PASS  It says what would fix a loan: ${await waitFor('brings health to 1.50')}`);
 
+// The same with only the address, which finds every loan of that person.
+const everything = ['follow', borrower.owner, '--once', '--warn', '1.35'];
+const finder = Bun.spawnSync(['bun', command, ...everything], { env, stderr: 'inherit' });
+if (finder.exitCode !== 1) throw new Error('it did not find the loan by its owner');
+console.log(`PASS  It finds the loans of an address: ${await waitFor(', on testnet: health is')}`);
+
 const watcher = Bun.spawn(
   ['bun', command, 'watch', netToText(net), '--every', '5', '--warn', '1.35'],
   { env, stdout: 'inherit', stderr: 'inherit' },

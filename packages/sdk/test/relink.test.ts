@@ -15,6 +15,7 @@ test('turns the names of this repository into paths', () => {
     "import type { Loan } from './loans.js';",
   ]);
   expect(relink("import x from '@akkuea/safer-core'", 'core/fixed.js')).toContain("'./index.js'");
+  expect(relink("import x from '@akkuea/safer'", 'cli/main.js')).toContain("'../sdk/index.js'");
 });
 
 test('says so when something would be missing', () => {

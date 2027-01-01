@@ -39,12 +39,13 @@ pays.
 ## Follow a loan
 
 ```bash
-bun safer follow xoxno 8 --network mainnet --warn 1.3      # until you stop it
+bun safer follow G… --network mainnet                      # all the loans of an address, until you stop it
+bun safer follow xoxno 8 --network mainnet --warn 1.3      # a single loan
 bun safer follow blend G… --network mainnet --once         # one look, for something else to repeat
 ```
 
-It reads a loan again and again, prints its health, and [writes to you](./watching.md#follow-a-loan-on-mainnet-too) when it is low. It signs nothing, so it works
-for real loans. It never prints whose loan it is.
+It reads them again and again, prints their health, and [writes to you](./watching.md#follow-a-loan-on-mainnet-too) when one is low. It signs nothing, so it works
+for real loans. It never prints whose loans they are.
 
 ## Set up the alerts
 

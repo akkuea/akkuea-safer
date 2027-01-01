@@ -19,6 +19,10 @@ test.each([
   ['not an account number: G123', ['xoxno', 'G123']],
   ['say which position to read', ['follow']],
   ['unknown protocol: aave', ['follow', 'aave', '1']],
+  [
+    'with --pool, say which loan: blend <address>',
+    ['follow', `C${'A'.repeat(51)}BSC4`, '--pool', 'C'],
+  ],
   ['not a number of seconds: 0', ['follow', 'xoxno', '1', '--every', '0']],
   ['unknown network: moon', ['xoxno', '1', '--network', 'moon']],
 ])('refuses before it reads anything: %s', (reason, args) => {
