@@ -17,11 +17,13 @@ import { mutantsOf } from './mutate.ts';
 const FILES = [
   'packages/core/src/fixed.ts',
   'packages/core/src/liquidation.ts',
+  'packages/core/src/offset.ts',
   'packages/core/src/position.ts',
   'packages/core/src/remedy.ts',
   'packages/core/src/scenario.ts',
   'packages/actions/src/authorize.ts',
   'packages/actions/src/net.ts',
+  'packages/actions/src/offset.ts',
   'packages/actions/src/payment.ts',
   'packages/actions/src/watch.ts',
 ];
