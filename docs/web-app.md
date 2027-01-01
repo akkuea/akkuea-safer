@@ -59,8 +59,10 @@ The levels are in [`risk.ts`](https://github.com/akkuea/akkuea-safer/blob/main/p
 3. The net gets a page of its own. While that page is open, it looks at the loan every 15 seconds.
 4. **Try to steal** puts the signature on three other calls and shows how Stellar refuses each.
 5. **Make it fall** takes collateral out until health is below the limit. The next look sends the net.
-6. **Cancel it** makes every copy worthless. **Copy the address** or **Copy the command** gives it to somebody else to watch.
-7. At the end, **Repay the rest** gives the test money back, so that others can borrow it.
+6. **Sign another like it** appears two days before a net ends, and after. The loan opens with the same limit and amount, to sign again.
+   While the old one still works, both could pay.
+7. **Cancel it** makes every copy worthless. **Copy the address** or **Copy the command** gives it to somebody else to watch.
+8. At the end, **Repay the rest** gives the test money back, so that others can borrow it.
 
 ![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](./images/net.jpg)
 

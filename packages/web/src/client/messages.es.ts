@@ -619,6 +619,9 @@ export const es: Messages = {
     liquidation: 'Liquidación',
     seeTransaction: 'Ver la transacción',
     seeLoan: 'Ver el préstamo',
+    renew: 'Firmar otra igual',
+    renewSoon:
+      'Esta termina pronto. Puedes firmar otra con el mismo límite y monto. Las dos podrían pagar hasta que esta termine, a menos que la canceles.',
     lookNow: 'Mirar ahora',
     watching: (ago) =>
       `Miró ${ago ?? 'justo ahora'}. Deja esta página abierta, o déjasela a alguien.`,

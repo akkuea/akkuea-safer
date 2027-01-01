@@ -8,7 +8,7 @@ import { DrawingElement } from './drawing-element.ts';
 import { exampleLookup } from './example.ts';
 import type { Language } from './messages.en.ts';
 import { morph } from './morph.ts';
-import { firstPlan } from './risk.ts';
+import { planIn } from './risk.ts';
 import { EXAMPLE, hrefOf, onTestnet, parseRoute, splitSubject, subjectOf } from './route.ts';
 import { calm, nameOf, noTrial, type Stage, type State, type Watched } from './state.ts';
 import {
@@ -203,7 +203,7 @@ async function demonstrate(protocol: Protocol): Promise<void> {
 /** Pays the plan of the loan on screen now, or signs it for later. */
 async function carryOut(what: 'pay' | 'net' | 'reserve'): Promise<void> {
   const loan = openLoan(state);
-  const plan = loan && (state.trial.plan ?? firstPlan(loan.position));
+  const plan = loan && planIn(loan.position, state.trial.plan);
   if (!loan || !plan || !signer) return;
   const { wish } = state;
   const of = subjectOf(state.route);
@@ -378,7 +378,7 @@ async function changeLoan(what: 'fall' | 'settle'): Promise<void> {
 async function rehearsePlan(): Promise<void> {
   const loan = openLoan(state);
   const { reading, route, trial } = state;
-  const plan = loan && (trial.plan ?? firstPlan(loan.position));
+  const plan = loan && planIn(loan.position, trial.plan);
   if (!loan || !plan || reading?.status !== 'ready') return;
   const { kind, market, amount } = plan;
   update({ ...state, rehearsal: { status: 'busy' } });
@@ -432,6 +432,12 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
   misuse,
   fall: () => changeLoan('fall'),
   settle: () => changeLoan('settle'),
+  'net-renew': () => {
+    const look = state.watched?.look;
+    update(act(state, 'net-renew', ''));
+    if (look) location.hash = hrefOf({ page: 'loan', of: onTestnet(look.owner), loan: look.loan });
+    return Promise.resolve();
+  },
   rehearse: rehearsePlan,
   'copy-net': copyNet,
 };

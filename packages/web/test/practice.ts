@@ -21,6 +21,7 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
     protocol: 'xoxno',
     loan: 'xoxno-127',
     asset: 'USDC',
+    market: 'hub1:USDC',
     amount: 312_450000000000000000n,
     secondsLeft: 7 * 86_400,
   };

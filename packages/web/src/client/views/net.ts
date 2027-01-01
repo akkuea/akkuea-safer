@@ -10,6 +10,9 @@ import { reasons } from './home.ts';
 import { figures, icon, outLink, panel } from './parts.ts';
 import { guide, problemNotice, transaction, type Stop } from './practice.ts';
 
+/** Two days, in seconds. Then it is time to sign another. */
+const NEARLY_OVER = 2 * 86_400;
+
 /** The page of one safety net. It watches while it is open. */
 export function netPage(state: State): Html {
   const m = messagesOf(state);
@@ -52,6 +55,7 @@ export function netPage(state: State): Html {
   const waits = look.state === 'waiting' ? look : then?.state === 'waiting' ? then : null;
   const canFall = waits?.canFall === true;
   const isAllOver = isOver(look) && (watched.then === null || (then !== null && isOver(then)));
+  const canRenew = isOwner && (isOver(look) || look.secondsLeft < NEARLY_OVER);
   const [title, text] = wordsFor(m, look, cancelled);
 
   return html`<div class="page-title">
@@ -98,6 +102,7 @@ export function netPage(state: State): Html {
         href="${hrefOf({ page: 'loan', of: onTestnet(look.owner), loan: look.loan })}"
         >${t.seeLoan}</a
       >
+      ${canRenew && html`<button type="button" class="button" data-action="net-renew">${t.renew}</button>`}
       ${
         !isOver(look) &&
         html`<button type="button" class="button" data-action="look">
@@ -117,6 +122,7 @@ export function netPage(state: State): Html {
         </button>`
       }
     </div>
+    ${canRenew && !isOver(look) && html`<p class="small">${t.renewSoon}</p>`}
     <p class="small soft" role="status">
       ${
         isAllOver

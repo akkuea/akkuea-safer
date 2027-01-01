@@ -16,13 +16,13 @@ import {
   applyPlan,
   decimalsOf,
   disagrees,
-  firstPlan,
   GOALS,
   isOld,
   levelOf,
   mostFor,
   moved,
   planFor,
+  planIn,
   roomFor,
   sideOf,
   triggers,
@@ -72,7 +72,7 @@ export function loanPage(shown: Shown, loan: ValuedLoan, state: State): Html {
   if (level === 'none') return withoutDebt(shown, loan);
 
   const chosen = list.find(({ asset }) => asset === trial.asset) ?? list[0];
-  const plan = trial.plan ?? firstPlan(position);
+  const plan = planIn(position, trial.plan);
   // Whoever practises came here to sign, so that comes first.
   const isMine = canSign(shown, state.wallet);
   const net = plan && netPanel(shown, loan, plan, state);

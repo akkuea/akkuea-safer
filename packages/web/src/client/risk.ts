@@ -217,6 +217,18 @@ export function firstPlan(position: Position): Plan | null {
   return largest ? planFor(position, { kind: 'repay', market: largest.market }) : null;
 }
 
+/**
+ * The plan that somebody is trying on a loan, or the first one to suggest. A loan can change while they think, so
+ * it never repays more than what is owed by now.
+ */
+export function planIn(position: Position, tried: Plan | null): Plan | null {
+  const leg = tried && legOf(position, tried);
+  if (!tried || !leg) return firstPlan(position);
+  return tried.kind === 'repay' && tried.amount > leg.amount
+    ? { ...tried, amount: leg.amount }
+    : tried;
+}
+
 export const applyPlan = (position: Position, { kind, market, amount }: Plan): Position =>
   kind === 'repay'
     ? withRepayment(position, market, amount)

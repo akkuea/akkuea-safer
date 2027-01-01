@@ -639,6 +639,9 @@ const en = {
     liquidation: 'Liquidation',
     seeTransaction: 'See the transaction',
     seeLoan: 'See the loan',
+    renew: 'Sign another like it',
+    renewSoon:
+      'This one ends soon. You can sign another with the same limit and amount. Both could pay until this one ends, unless you cancel it.',
     lookNow: 'Look now',
     watching: (ago: string | null) =>
       `Looked ${ago ?? 'just now'}. Keep this page open, or leave it with somebody.`,

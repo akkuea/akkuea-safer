@@ -84,6 +84,11 @@ const practised = (changes: Partial<State> = {}) => {
     { reading: ready(lookup, of), wallet, ...changes },
   );
 };
+const firstDebt = ({ reading }: State): string => {
+  const [loan] = reading?.status === 'ready' ? reading.lookup.loans : [];
+  const [owed] = loan?.status === 'valued' ? loan.position.debt : [];
+  return owed?.market ?? '';
+};
 const WAD_AND_HALF = 1_500000000000000000n;
 /** The same loan, with some dollars as collateral too. */
 const withReserve = (dollars: string): State => {
@@ -696,6 +701,44 @@ describe('on testnet', () => {
     expect(enEspanol).toContain('lo tomó de la garantía');
     expect(enEspanol).toContain('no salió nada');
     expect(words({ ...watching({ look }), language: 'es' })).toContain('por encima de 1.05.');
+  });
+
+  test('a net that is about to end, or that ended, can be signed again as it was', () => {
+    const ending = { ...nets.waiting, owner: NOBODY, secondsLeft: 86_400 };
+    const opened = { ...watching({ look: ending }), wallet };
+    expect(page(opened).text).toContain('data-action="net-renew"');
+    expect(words(opened)).toContain('Both could pay until this one ends, unless you cancel it.');
+    expect(words({ ...opened, language: 'es' })).toContain('Las dos podrían pagar hasta que');
+    for (const look of [
+      { ...nets.expired, owner: NOBODY },
+      { ...nets.sent, owner: NOBODY },
+    ]) {
+      const over = { ...watching({ look }), wallet };
+      expect(page(over).text).toContain('data-action="net-renew"');
+      expect(words(over)).not.toContain('ends soon');
+    }
+    // With a week left nobody needs it, and nobody else can sign for that loan.
+    const fresh = { ...watching({ look: { ...nets.waiting, owner: NOBODY } }), wallet };
+    expect(page(fresh).text).not.toContain('data-action="net-renew"');
+    expect(page({ ...opened, wallet: null }).text).not.toContain('data-action="net-renew"');
+
+    const loan = practised().route;
+    const market = firstDebt(practised());
+    const own = { ...ending, market, limit: WAD_AND_HALF, from: 'loan' } as const;
+    const carried = act({ ...practised(), ...watching({ look: own }), wallet }, 'net-renew', '');
+    const again = { ...visit(carried, loan), reading: practised().reading };
+    expect(again.wish).toMatchObject({ limit: WAD_AND_HALF, from: 'loan' });
+    expect(words(again)).toContain('If health falls below 1.50, repay 312.45 USDC with');
+    // It is only for the next page, and never more than what is owed by now.
+    expect(visit(visit(carried, loan), loan).trial.plan).toBeNull();
+    const more = act(
+      { ...practised(), ...watching({ look: { ...own, amount: own.amount ** 2n } }) },
+      'net-renew',
+      '',
+    );
+    const capped = { ...visit(more, loan), wallet, reading: practised().reading };
+    expect(words(capped)).toContain('After No debt');
+    expect(act(practised(), 'net-renew', '').carried).toBeNull();
   });
 
   test('once the first step has paid, the second one waits, and its owner can make it fall again', () => {

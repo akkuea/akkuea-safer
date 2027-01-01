@@ -149,6 +149,7 @@ export function createDesk(testnet: Testnet): Desk {
           protocol: terms.loan.protocol,
           loan: loanIdOf(terms.loan),
           asset: names.get(terms.asset) ?? shorten(terms.asset),
+          market: terms.market,
           amount: inTokens(look.state === 'sent' ? pays : all),
           orElse: less.map(inTokens),
           from: terms.from,

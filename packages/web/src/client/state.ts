@@ -36,6 +36,8 @@ export interface State {
   readonly stage: Stage;
   /** What somebody is trying on one loan. */
   readonly trial: Trial;
+  /** A plan that the next loan page opens with. */
+  readonly carried: Plan | null;
   /** Change of each price in the scenario, in hundredths. */
   readonly scenario: Readonly<Record<string, number>>;
   /** How comparing the loan on screen with its contract went. */
@@ -92,6 +94,7 @@ export const calm = {
   wallet: null,
   work: null,
   wish: firstWish,
+  carried: null,
   nets: [],
   watched: null,
   demo: null,

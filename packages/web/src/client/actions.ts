@@ -4,16 +4,16 @@ import { parseQuery, queryText } from '../shared/query.ts';
 import { toShown } from './format.ts';
 import {
   decimalsOf,
-  firstPlan,
   levelOf,
   mostFor,
   planFor,
   planFrom,
+  planIn,
   sideOf,
   type Plan,
 } from './risk.ts';
 import { hrefOf, type Route } from './route.ts';
-import { noTrial, shownOf, type State, type Trial } from './state.ts';
+import { firstWish, noTrial, shownOf, type State, type Trial } from './state.ts';
 import { fallOf } from './views/scenario.ts';
 
 /** What a press or a change on the page does to the state. Pure, so that tests need no browser. */
@@ -44,6 +44,14 @@ export function act(state: State, action: string, value: string): State {
         ...state,
         wish: { ...state.wish, from: value === 'loan' ? 'loan' : 'wallet' },
       });
+    // The loan opens with what the net on screen said, to sign it again.
+    case 'net-renew': {
+      const look = state.watched?.look;
+      if (!look) return state;
+      const { limit, from, market, amount } = look;
+      const plan: Plan = { kind: 'repay', market, amount };
+      return { ...state, wish: { ...firstWish, limit, from }, carried: plan };
+    }
     case 'net-days':
       return { ...state, wish: { ...state.wish, days: Number(value) } };
     case 'net-steps':
@@ -96,7 +104,8 @@ export function visit(state: State, route: Route): State {
   return {
     ...state,
     route,
-    trial: noTrial,
+    trial: route.page === 'loan' ? { ...noTrial, plan: state.carried } : noTrial,
+    carried: null,
     work: null,
     check: null,
     rehearsal: null,
@@ -127,7 +136,7 @@ export function openLoan(state: State): ValuedLoan | null {
 
 function withTrial(state: State, change: (loan: ValuedLoan, plan: Plan) => Partial<Trial>): State {
   const loan = openLoan(state);
-  const plan = state.trial.plan ?? (loan && firstPlan(loan.position));
+  const plan = loan && planIn(loan.position, state.trial.plan);
   if (!loan || !plan) return state;
   // What the contract said was about the plan before.
   return { ...state, rehearsal: null, trial: { ...state.trial, ...change(loan, plan) } };

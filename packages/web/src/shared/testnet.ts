@@ -107,6 +107,8 @@ export interface NetLook {
   /** The loan, by the id that a lookup gives it. */
   readonly loan: string;
   readonly asset: string;
+  /** Which debt, as its protocol names it. */
+  readonly market: string;
   /** What it repays, or what it repaid. */
   readonly amount: bigint;
   /** What it repays instead when the wallet does not hold that, the largest first. */
