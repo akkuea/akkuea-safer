@@ -330,10 +330,10 @@ Repeat it for one loan with **Ask the contract** in the web app, in about a seco
 | Our numbers are the ones of the contracts                  | All 37 loans with a debt that we found on mainnet matched, and 40 on testnet, on 29 December 2026           | `bun run verify --network mainnet --sample all` |
 | A net repays its loan, and a changed copy is worth nothing | 25 claims, each with a ledger or a transaction to look up                                                   | `bun run judge`                                 |
 | It would have helped in 2026                               | Of 333 made-up loans that start at a health of 1.30, 82 could be liquidated without a net and none with one | `bun run backtest`                              |
-| The tests notice mistakes                                  | 305 of the 314 that we make on purpose in the code that decides a payment                                   | `bun run mutants`                               |
+| The tests notice mistakes                                  | 452 of the 460 that we make on purpose in the code that decides a payment                                   | `bun run mutants`                               |
 
 It is made of [small packages](CONTRIBUTING.md#the-packages), and of no other library than Stellar's own.
-`bun run check` runs the format, the linter, the types and over 800 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 314 mistakes on purpose in the code that decides a payment: the tests notice 305, and [we say why not the other 9](docs/verification.md#mistakes-made-on-purpose).
+`bun run check` runs the format, the linter, the types and over 800 tests, offline and in half a minute. CI runs the same command on every commit to `main`. And `bun run mutants` makes 460 mistakes on purpose in the code that decides a payment: the tests notice 452, and [we say why not the other 8](docs/verification.md#mistakes-made-on-purpose).
 
 ## Build on it
 

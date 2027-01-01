@@ -174,12 +174,12 @@ uses, and that Safer shows, lags the market by minutes.**
 ## Mistakes made on purpose
 
 A test that passes says little if it would also pass with the code broken. So `bun run mutants` breaks it: it makes
-one small mistake at a time in the nine files that decide how much is owed, how much is paid, to whom and when, and
+one small mistake at a time in the eleven files that decide how much is owed, how much is paid, to whom and when, and
 runs the tests each time. A `<` becomes a `<=`, an amount rounds the other way, a check goes away.
 
 The first time, on 30 December 2026, the tests noticed 252 of 317. Most of the rest were edges that nobody had
 tried: a health of exactly 1, the last unit of a debt, a net with two faults at once. We wrote tests for them, and took
-out checks that did nothing. Now they notice **305 of 314**, and the other 9 change nothing that anybody could see:
+out checks that did nothing. The code has grown since, and the tests with it. Now they notice **452 of 460**, and the other 8 change nothing that anybody could see:
 
 | Where                 | The mistake                                        | Why no test can notice it                                            |
 | --------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
@@ -187,7 +187,7 @@ out checks that did nothing. Now they notice **305 of 314**, and the other 9 cha
 | `core/fixed.ts`, 2    | Takes the sign off zero                            | There is no sign on it                                               |
 | `core/remedy.ts`, 1   | Counts a shortfall of zero as one                  | It is still zero                                                     |
 | `core/scenario.ts`, 1 | Lets through a price that moves nothing            | Such a loan would be past liquidation, and that was looked at before |
-| `actions/net.ts`, 2   | Lets through an amount or an asset of a wrong kind | The next check compares both with the payment, and refuses it        |
+| `actions/net.ts`, 1   | Lets through an amount or an asset of a wrong kind | The next check compares both with the payment, and refuses it        |
 | `actions/net.ts`, 1   | Another last ledger for a net that names none      | Nobody could have signed that one, and it was refused before         |
 | `actions/watch.ts`, 1 | Another first value for something not yet known    | It is set before anybody reads it                                    |
 
@@ -198,7 +198,7 @@ This covers the code that decides, and not the web app or what talks to the netw
 ```bash
 bun run judge                                     # 25 claims, in about five minutes
 bun run evidence                                  # the rescues in the README, without a network
-bun run mutants                                   # 314 mistakes made on purpose, in about two minutes
+bun run mutants                                   # 460 mistakes made on purpose, in about four minutes
 bun run backtest                                  # a year of real prices, without a network
 bun run verify:alerts                             # does an alert arrive? In about a minute
 bun run verify --network mainnet --sample all     # every loan that we can find

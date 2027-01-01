@@ -127,7 +127,7 @@ All of this is on testnet.
 
 ### The tests notice mistakes
 
-- **Proof:** of 314 mistakes made on purpose in the code that decides a payment, the tests notice 305. The other 9 change
+- **Proof:** of 460 mistakes made on purpose in the code that decides a payment, the tests notice 452. The other 8 change
   nothing that anybody could see. [Each one, and why](./verification.md#mistakes-made-on-purpose).
 - **Repeat it:** `bun run mutants`.
 - **It does not show:** the web app, or what talks to the network, which are left out of that count.

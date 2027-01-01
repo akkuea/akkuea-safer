@@ -68,6 +68,20 @@ describe('repayFrom', () => {
     expect(repayFrom(hubs, 'hub1:USDC', from - 10n, target)).toBeNull();
   });
 
+  test('is exact to the last unit, and never a unit short', () => {
+    const halves = createPosition({
+      collateral: hubs.collateral,
+      debt: [leg('a', '100', '100', '100'), leg('b', '100', '100', '100')],
+    });
+    // Half of the debt has to go, which is all of one.
+    expect(repayFrom(halves, 'a', parseWad('1'), parseWad('2'))).toBe(parseWad('100'));
+    // 760 * 0.2 / 1.3 does not end.
+    expect(repayFrom(hubs, 'hub2:USDC', parseWad('1.1'), parseWad('1.3'))).toBe(
+      116_923_076_923_076_923_077n,
+    );
+    expect(repayFrom(halves, 'a', 1n, parseWad('2'))).toBeNull();
+  });
+
   test('refuses a goal that is no better, or not safe', () => {
     const wrong: [string, string][] = [
       ['1.25', '1.25'],
