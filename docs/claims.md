@@ -82,6 +82,14 @@ All of this is on testnet.
 - **Proof:** [`has smaller amounts under the same number, and only one of them ever works`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/test/testnet.test.ts).
 - **Repeat it:** `bun run judge`, "If the wallet holds less by then, the smaller amount that was signed goes".
 
+### A loan can pay with collateral of its own, and an empty wallet
+
+- **Proof:** on testnet, on 1 January 2027, for XOXNO in
+  [`75c38f5a…`](https://stellar.expert/explorer/testnet/tx/75c38f5abde4e1a1929fdc08aab1fa05221d4a1a8fa944fa34cb21b03f089f46) and for Blend in
+  [`87ce04a7…`](https://stellar.expert/explorer/testnet/tx/87ce04a738a2eac41f9a9cdff6b57f53ab46aac68bdb8ec5dd813bf980d017b2).
+- **Repeat it:** `bun run verify:collateral`, in a minute or two.
+- **It does not show:** that it is the best use of that money. [Repaying today lifts health more](./collateral.md#who-it-is-for).
+
 ### It would have helped in 2026
 
 - **Proof:** of 333 made-up loans with a health of 1.30, 82 could have been liquidated within 28 days. With a net that pays a

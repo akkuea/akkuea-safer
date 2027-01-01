@@ -44,7 +44,7 @@ passes `check` on its own. The body says why when the subject does not.
 ## Publishing the package
 
 1. Change `version` in [`packages/sdk/package.json`](packages/sdk/package.json), run `bun install`, and merge it.
-2. Push a tag with that version: `git tag v0.1.3 && git push origin v0.1.3`.
+2. Push a tag with that version: `git tag v0.1.4 && git push origin v0.1.4`.
 
 [`publish.yml`](.github/workflows/publish.yml) checks it and sends it to npm. npm trusts that file by its name, so
 renaming it means changing the trusted publisher in the settings of the package too. There is no token.

@@ -29,6 +29,11 @@ Whoever you choose: a page left open, a computer that runs the command, a schedu
 service that does. [Three ways](./watching.md). The command can also
 [write to your phone](./watching.md#follow-a-loan-on-mainnet-too) when the health of a loan on mainnet is low.
 
+## Does the money have to wait in my wallet?
+
+Not if the loan holds some of what it owes as collateral. Then a net can pay with that, and the wallet can be empty.
+[What that costs](./collateral.md#what-it-costs).
+
 ## What does it cost?
 
 Safer charges nothing. Whoever sends the net pays the fee of the network, and on testnet that is test money.

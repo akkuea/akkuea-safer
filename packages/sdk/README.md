@@ -87,6 +87,9 @@ It can also follow a loan on mainnet, and [write to you when its health is low](
 - **`nets.read(net)`** says what a net does, from what was signed and not from what somebody says about it. It
   refuses anything else than one repayment to a contract that it knows. Use it on a net that comes from somebody
   else.
+- **`from: 'loan'`** in a wish has the loan pay with its own collateral of what it owes, so the wallet can be empty.
+  [What that costs](https://akkuea.mintlify.site/collateral).
+- **`stepsFor(loan, steps)`** works out the amounts from the health to go back to, for one net or for several.
 - **`nets.cancel(wallet, net)`** makes every copy worthless.
 - **[The format](https://akkuea.mintlify.site/net-format)** is written down, for a
   watcher in another language.

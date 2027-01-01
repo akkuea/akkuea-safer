@@ -63,7 +63,8 @@ liquidation has begun](./safety-net.md#when-a-liquidation-has-begun-on-blend), w
 
 - **In the web app**, choose **The loan itself** under **What pays**. If the loan does not hold enough, one button adds it first.
 - **With the package**, [`from: 'loan'`](./sdk-safety-nets.md#pay-with-the-loan-itself).
-- **Watching it** is like watching any other. [Three ways](./watching.md).
+- **Watching it** is like watching any other. [Three ways](./watching.md). Version 0.1.3 of the command, and older ones, do not
+  know this kind and say that it is no safety net.
 
 ## What we do not offer: selling other collateral
 
