@@ -177,7 +177,7 @@ function roomPanel(
   const left = today === null ? null : today > change ? today - change : 0n;
   const goal = plan && plan.amount > 0n ? roomFor(applyPlan(position, plan), way) : null;
   const gains = plan !== null && plan.amount > 0n && (goal === null || goal > (today ?? 0n));
-  const say = (share: bigint | null) => (share === null ? t.none : percent(share));
+  const say = (share: bigint | null) => (share === null ? d.noPrice : percent(share));
 
   return panel(
     t.drawing,
@@ -205,7 +205,10 @@ function roomPanel(
           dim: old,
         },
         ...(!isOpen && {
-          now: { value: say(left), note: move > 0 ? d.after : old ? d.lastKnown : d.ofRoom },
+          now: {
+            value: say(left),
+            note: left === null ? d.byItself : move > 0 ? d.after : old ? d.lastKnown : d.ofRoom,
+          },
         }),
         ...(move > 0 && { was: { value: say(today), note: d.today } }),
         ...(gains && { plan: { value: say(goal), note: d.withPlan } }),

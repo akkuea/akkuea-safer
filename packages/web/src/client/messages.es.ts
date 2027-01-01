@@ -380,6 +380,8 @@ export const es: Messages = {
     lost: 'Se pierde con el cambio',
     gained: 'Se gana con tu plan',
     ofRoom: 'de margen hoy',
+    noPrice: 'Ningún precio',
+    byItself: 'la inicia por sí solo',
     startsHere: 'Aquí empieza la liquidación',
     after: 'tras el cambio',
     today: 'hoy',

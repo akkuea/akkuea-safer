@@ -395,6 +395,8 @@ const en = {
     lost: 'Lost in the move',
     gained: 'Gained with your plan',
     ofRoom: 'of room now',
+    noPrice: 'No price',
+    byItself: 'starts it on its own',
     startsHere: 'Liquidation starts here',
     after: 'after the move',
     today: 'today',

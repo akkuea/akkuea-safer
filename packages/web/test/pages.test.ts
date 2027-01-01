@@ -847,6 +847,23 @@ test('says which network it reads before the answer comes', () => {
   expect(reading(NOBODY)).toContain('Stellar mainnet. Read only.');
 });
 
+test('draws a loan that no single price can end without calling that no room', () => {
+  const dollars = inventedLoan(
+    'same',
+    { protocol: 'xoxno', account: '' },
+    0,
+    [{ asset: 'USDC', amount: '7', weight: '0.92', age: 0 }],
+    [{ asset: 'USDC', amount: '1', weight: '1', age: 0 }],
+  );
+  const state = (language: 'en' | 'es') =>
+    page({
+      ...stateAt({ page: 'loan', of: '1', loan: 'same' }, { reading: ready(only(dollars), '1') }),
+      language,
+    }).text;
+  expect(state('en')).toMatch(/No price&quot;,&quot;note&quot;:&quot;starts it on its own/);
+  expect(state('es')).toMatch(/Ningún precio&quot;,&quot;note&quot;:&quot;la inicia por sí solo/);
+});
+
 test('compares the room of a loan with what XLM did last year', () => {
   const share = (text: string) => parseWad(text);
   expect(howOften(share('0.15'))).toEqual({ week: [32, 353], month: [150, 332] });
