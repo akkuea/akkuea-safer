@@ -247,8 +247,8 @@ function roomPanel(
 const lastYear = ({ history: t }: Messages, distance: bigint): Html => {
   const { week, month } = howOften(distance);
   return html`<p class="small soft">
-    ${month[0] === 0 ? t.never : t.often(week, month)} ${t.next}
-    ${outLink(HOW_WE_COUNTED, t.how, 'quiet')}
+    ${month[0] === 0 ? t.never(percent(distance)) : t.often(percent(distance), week, month)}
+    ${t.next} ${outLink(HOW_WE_COUNTED, t.how, 'quiet')}
   </p>`;
 };
 const HOW_WE_COUNTED = 'https://akkuea.mintlify.site/backtest#how-often-xlm-fell';

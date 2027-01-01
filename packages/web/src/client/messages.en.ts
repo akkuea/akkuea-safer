@@ -736,9 +736,9 @@ const en = {
   } satisfies Record<ActFailure | WalletProblem, readonly [string, string]>,
 
   history: {
-    often: ([week, weeks]: Often, [month, months]: Often) =>
-      `In 2026, XLM fell that much within a week from ${week} of ${weeks} days, and within four weeks from ${month} of ${months}.`,
-    never: 'In 2026, XLM never fell that much within four weeks.',
+    often: (fall: string, [week, weeks]: Often, [month, months]: Often) =>
+      `In 2026, XLM fell ${fall} or more within a week of ${week} days out of ${weeks}, and within four weeks of ${month} out of ${months}.`,
+    never: (fall: string) => `In 2026, XLM never fell ${fall} within four weeks.`,
     next: 'Another year can be different.',
     how: 'How we counted',
   },

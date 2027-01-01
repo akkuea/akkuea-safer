@@ -714,9 +714,9 @@ export const es: Messages = {
   },
 
   history: {
-    often: ([week, weeks], [month, months]) =>
-      `En 2026, XLM bajó eso en una semana desde ${week} de ${weeks} días, y en cuatro semanas desde ${month} de ${months}.`,
-    never: 'En 2026, XLM nunca bajó eso en cuatro semanas.',
+    often: (fall, [week, weeks], [month, months]) =>
+      `En 2026, XLM cayó ${fall} o más en la semana siguiente a ${week} de ${weeks} días, y en las cuatro semanas siguientes a ${month} de ${months}.`,
+    never: (fall) => `En 2026, XLM nunca cayó ${fall} en cuatro semanas.`,
     next: 'Otro año puede ser distinto.',
     how: 'Cómo lo contamos',
   },

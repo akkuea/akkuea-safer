@@ -811,12 +811,14 @@ test('compares the room of a loan with what XLM did last year', () => {
   expect(howOften(share('0.1501')).week).toEqual([30, 353]);
   expect(howOften(share('0.9'))).toEqual({ week: [0, 353], month: [0, 332] });
   const one = words(example('one'));
-  expect(one).toMatch(/XLM fell that much within a week from \d+ of 353 days/);
-  expect(words({ ...example('one'), language: 'es' })).toMatch(/XLM bajó eso en una semana desde/);
-  expect(words(hard('dollars'))).not.toContain('XLM fell that much');
-  expect([en, es].map(({ history }) => history.never)).toEqual([
-    'In 2026, XLM never fell that much within four weeks.',
-    'En 2026, XLM nunca bajó eso en cuatro semanas.',
+  expect(one).toMatch(/XLM fell [\d.]+% or more within a week of \d+ days out of 353/);
+  expect(words({ ...example('one'), language: 'es' })).toMatch(
+    /XLM cayó [\d.]+% o más en la semana siguiente/,
+  );
+  expect(words(hard('dollars'))).not.toContain('In 2026, XLM');
+  expect([en, es].map(({ history }) => history.never('60.0%'))).toEqual([
+    'In 2026, XLM never fell 60.0% within four weeks.',
+    'En 2026, XLM nunca cayó 60.0% en cuatro semanas.',
   ]);
 });
 
