@@ -36,6 +36,7 @@
     "verify": "bun packages/verify/src/main.ts",
     "try:alerts": "bun packages/verify/src/try-alerts.ts",
     "verify:alerts": "bun packages/verify/src/alerts.ts",
+    "verify:reserves": "bun packages/verify/src/reserves.ts",
     "verify:rpc": "bun packages/verify/src/rpc.ts",
     "verify:steps": "bun packages/verify/src/steps.ts",
     "verify:copy": "bun packages/verify/src/copy.ts",

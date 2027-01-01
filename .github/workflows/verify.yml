@@ -75,7 +75,7 @@ jobs:
       - if: inputs.only == 'collateral'
         run: bun run verify:collateral
       - if: inputs.only == 'reserves'
-        run: bun packages/verify/src/reserves.ts
+        run: bun run verify:reserves
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |
