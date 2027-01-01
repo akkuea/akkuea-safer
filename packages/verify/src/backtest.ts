@@ -64,6 +64,28 @@ export function follow(
   return { without: lowest < 1, withNet, paid, paidFirst: lowest / (1 - share) < 1 };
 }
 
+/**
+ * From how many days a price fell by at least each share, in hundredths, at some moment of the `days` that
+ * followed. The first number is for a fall of nothing, so it is how many days there are.
+ */
+export function fellWithin(
+  prices: readonly number[],
+  days: number,
+  { perDay = 96, most = 50 }: { readonly perDay?: number; readonly most?: number } = {},
+): readonly number[] {
+  const falls: number[] = [];
+  for (let start = 0; start + days * perDay < prices.length; start += perDay) {
+    const window = prices.slice(start, start + days * perDay + 1);
+    falls.push(
+      1 - window.reduce((lowest, price) => Math.min(lowest, price), Infinity) / (window[0] ?? 1),
+    );
+  }
+  return Array.from(
+    { length: most + 1 },
+    (_, share) => falls.filter((fall) => fall * 100 >= share).length,
+  );
+}
+
 export interface Tally {
   readonly loans: number;
   readonly without: number;

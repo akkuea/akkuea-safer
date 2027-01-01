@@ -10,7 +10,7 @@ import {
 import { parseWad } from '@akkuea/safer-core';
 import { encode } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
-import { Address, xdr } from '@stellar/stellar-sdk';
+import { Address, inspectAuthEntry, xdr } from '@stellar/stellar-sdk';
 import { unsigned } from '../../actions/test/fake.ts';
 import { network } from '../../actions/test/network.ts';
 import { sameDebt } from '../../actions/src/authorize.ts';
@@ -128,7 +128,12 @@ test('looks a single time when something else repeats it', async () => {
 
 /** Watches with somebody to tell. Each look takes the next state, and the last one is that it expired. */
 async function telling(
-  { limit = '1.1', once = false, warn }: { limit?: string; once?: boolean; warn?: string },
+  {
+    limit = '1.1',
+    once = false,
+    warn,
+    until = entry,
+  }: { limit?: string; once?: boolean; warn?: string; until?: string },
   states: (Rehearsal | Error)[],
   arrives: (text: string) => boolean = () => true,
 ) {
@@ -142,7 +147,7 @@ async function telling(
     },
     sendNet: () => Promise.resolve({ hash: 'abc', ledger: 2, value: null, terms: {} as never }),
   };
-  const end = await watch(testnet, [netToText({ limit: parseWad(limit), entry })], {
+  const end = await watch(testnet, [netToText({ limit: parseWad(limit), entry: until })], {
     every: 1,
     once,
     warn: warn === undefined ? undefined : parseWad(warn),
@@ -164,6 +169,34 @@ test('tells whoever is away that the limit is close, once, and that it is over',
     'Your XOXNO account 127: This safety net has expired. The borrower can sign another.',
   ]);
   expect(said[1]).toBe('Alerts work. The next one is when health is below 1.155, or it pays.');
+});
+
+test('says a day before that a net is about to end', async () => {
+  const { sequence } = await network({}).latestLedger();
+  const ending = async (ledgers: number, once = false) => {
+    const signed = inspectAuthEntry(xdr.SorobanAuthorizationEntry.fromXdr(entry, 'base64'));
+    const credentials = xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(NOBODY).toScAddress(),
+        nonce: signed.nonce ?? 0n,
+        signatureExpirationLedger: sequence + ledgers,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    );
+    const until = new xdr.SorobanAuthorizationEntry({
+      credentials,
+      rootInvocation: signed.invocation,
+    }).toXdr('base64');
+    const { heard } = await telling({ once, until }, ['works', 'works']);
+    return heard.filter((text) => text.includes('stops working'));
+  };
+  expect(await ending(3 * 720)).toEqual([
+    'Your XOXNO account 127: its safety net stops working in about 3 hours. Sign another one if you still want it.',
+  ]);
+  expect((await ending(720))[0]).toContain('about 1 hour.');
+  expect((await ending(5))[0]).toContain('less than an hour');
+  expect(await ending(2 * 17_280)).toEqual([]);
+  expect(await ending(720, true)).toEqual([]);
 });
 
 test('warns where they asked, and not before', async () => {

@@ -7,7 +7,8 @@ import {
   withRepayment,
 } from '@akkuea/safer-core';
 import year from '../data/xlm.json';
-import { backtest, follow, report } from '../src/backtest.ts';
+import { backtest, fellWithin, follow, report } from '../src/backtest.ts';
+import { FELL } from '../../web/src/client/history.ts';
 
 const net = { limit: 1.1, share: 0.25 };
 
@@ -82,6 +83,20 @@ test('health moves as in the math of a real loan', () => {
     ['1.3', '0.988', '1.317333333333333333'].map(parseWad),
   );
   expect(follow([100, 76], 1.3, net)).toMatchObject({ without: true, paidFirst: false });
+});
+
+test('counts the days from which a price fell that far', () => {
+  // Two prices a day. From the first day it falls by half, and from the second it only rises.
+  const prices = [10, 5, 10, 20, 30];
+  const fell = fellWithin(prices, 1, { perDay: 2 });
+  expect([fell[0], fell[50]]).toEqual([2, 1]);
+});
+
+test('the web app says what the prices of the year say', () => {
+  const longest = (falls: readonly number[]) =>
+    falls.slice(0, falls.lastIndexOf(falls.findLast(Boolean) ?? 0) + 1);
+  expect(longest(fellWithin(year.prices, 7))).toEqual([...FELL.week]);
+  expect(longest(fellWithin(year.prices, 28))).toEqual([...FELL.month]);
 });
 
 test('the year is whole, and says what the documentation says', () => {

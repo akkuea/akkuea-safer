@@ -1,4 +1,5 @@
 import {
+  DAY,
   isDue,
   lookAfter,
   netFromText,
@@ -32,6 +33,14 @@ const inTokens = (units: bigint) => formatWad(rescale(units, 7, 18, 'down'));
 
 /** Where a limit is close, unless told otherwise: health has a twentieth left to lose. */
 const closeTo = (limit: bigint) => mulDiv(limit, 105n, 100n, 'up');
+
+/** How long a net still works, in words, once that is less than a day. */
+function endingIn(expires: number, ledger: number): string | null {
+  const left = expires - ledger;
+  if (left <= 0 || left >= DAY) return null;
+  const hours = Math.round((left * 24) / DAY);
+  return hours === 0 ? 'less than an hour' : `about ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
 
 export interface WatchOptions extends LookOptions {
   /** Tell them when health is below this, though it is not time to pay yet. */
@@ -139,6 +148,16 @@ export async function watch(
       heard = await alerts.tell(
         kind,
         `${subject}: health is ${health}. Its safety net pays below ${formatWad(net.limit)}.`,
+      );
+    }
+    // One that is repeated by something else would say so at every look.
+    const ending = once
+      ? null
+      : endingIn(termsOf(net.entry).expires, (await testnet.reads.latestLedger()).sequence);
+    if (ending !== null) {
+      await alerts.tell(
+        `ends ${net.entry}`,
+        `${subject}: its safety net stops working in ${ending}. Sign another one if you still want it.`,
       );
     }
     const text = `Health ${health}${problem === undefined ? '' : `, but ${problem}`}`;

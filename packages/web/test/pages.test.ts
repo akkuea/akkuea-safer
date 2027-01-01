@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { act, input, search, visit } from '../src/client/actions.ts';
 import { demoOf, type Demo } from '../src/client/demo.ts';
 import { exampleLookup } from '../src/client/example.ts';
+import { howOften } from '../src/client/history.ts';
 import { en } from '../src/client/messages.en.ts';
 import { es } from '../src/client/messages.es.ts';
 import { EXAMPLE, parseRoute, type Route } from '../src/client/route.ts';
@@ -793,6 +794,22 @@ describe('a rescue with one press', () => {
   test('goes on while somebody looks at other pages', () => {
     expect(visit(at(fallen), { page: 'home' }).demo).toBe(fallen);
   });
+});
+
+test('compares the room of a loan with what XLM did last year', () => {
+  const share = (text: string) => parseWad(text);
+  expect(howOften(share('0.15'))).toEqual({ week: [32, 353], month: [150, 332] });
+  // A little more than 15% is counted as 16%, because 15% was not enough.
+  expect(howOften(share('0.1501')).week).toEqual([30, 353]);
+  expect(howOften(share('0.9'))).toEqual({ week: [0, 353], month: [0, 332] });
+  const one = words(example('one'));
+  expect(one).toMatch(/XLM fell that much within a week from \d+ of 353 days/);
+  expect(words({ ...example('one'), language: 'es' })).toMatch(/XLM bajó eso en una semana desde/);
+  expect(words(hard('dollars'))).not.toContain('XLM fell that much');
+  expect([en, es].map(({ history }) => history.never)).toEqual([
+    'In 2026, XLM never fell that much within four weeks.',
+    'En 2026, XLM nunca bajó eso en cuatro semanas.',
+  ]);
 });
 
 test('whoever practises sees how far they are', () => {

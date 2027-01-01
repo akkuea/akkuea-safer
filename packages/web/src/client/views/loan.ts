@@ -43,6 +43,7 @@ import { lacksFor, paidBy, stepsOf, type Wish, type Work } from '../testnet.ts';
 import { checkPanel } from './check.ts';
 import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
+import { howOften } from '../history.ts';
 import { height, moveText, triggerPanel } from './overview.ts';
 import {
   beforeAfter,
@@ -236,10 +237,21 @@ function roomPanel(
           step: 5,
           at: move,
         })}
-        <p class="small outcome" aria-live="polite">${outcome(m, position, chosen, move, plan)}</p>`
+        <p class="small outcome" aria-live="polite">${outcome(m, position, chosen, move, plan)}</p>
+        ${falls && nameOf(loan, chosen.asset) === 'XLM' && lastYear(m, chosen.distance)}`
     }`,
   );
 }
+
+/** What XLM did last year, for whoever wonders whether that much room is a lot. */
+const lastYear = ({ history: t }: Messages, distance: bigint): Html => {
+  const { week, month } = howOften(distance);
+  return html`<p class="small soft">
+    ${month[0] === 0 ? t.never : t.often(week, month)} ${t.next}
+    ${outLink(HOW_WE_COUNTED, t.how, 'quiet')}
+  </p>`;
+};
+const HOW_WE_COUNTED = 'https://akkuea.mintlify.site/backtest#how-often-xlm-fell';
 
 const multiple = ({ direction }: Trigger, move: number) =>
   moved(direction === 'falls' ? -move : move);

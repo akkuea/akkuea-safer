@@ -711,6 +711,14 @@ export const es: Messages = {
     rejected: ['No la firmaste', 'No se envió nada.'],
   },
 
+  history: {
+    often: ([week, weeks], [month, months]) =>
+      `En 2026, XLM bajó eso en una semana desde ${week} de ${weeks} días, y en cuatro semanas desde ${month} de ${months}.`,
+    never: 'En 2026, XLM nunca bajó eso en cuatro semanas.',
+    next: 'Otro año puede ser distinto.',
+    how: 'Cómo lo contamos',
+  },
+
   holdings: {
     made: 'Cómo sale el número',
     madeText: 'Lo que cuenta tu garantía, dividido entre lo que cuenta tu deuda.',

@@ -38,6 +38,21 @@ depends on the hour at which they begin, so there is a fewest and a most.
 | 1.50                | 1.05  | 2                | 4 to 13       | 9 to 16        | 12 to 20   |
 | 1.50                | 1.10  | 0                | 0 to 1        | 0 to 9         | 2 to 17    |
 
+## How often XLM fell
+
+The web app compares the room of a loan with this. For each day of the year, we looked at the lowest price of the days that followed:
+
+| XLM fell by | Within a week, from 353 days | Within four weeks, from 332 days |
+| ----------- | ---------------------------- | -------------------------------- |
+| 5%          | 221                          | 272                              |
+| 10%         | 89                           | 215                              |
+| 15%         | 32                           | 150                              |
+| 20%         | 13                           | 112                              |
+| 30%         | 0                            | 35                               |
+| 40%         | 0                            | 2                                |
+
+Days that follow each other share most of their prices, so these are not separate events. One bad week counts from each day before it.
+
 ## What it says
 
 - **A safety net stopped most of them, and not all.** From a health of 1.30, with a limit of 1.10, it stopped all 82.

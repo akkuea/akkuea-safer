@@ -1,5 +1,6 @@
 import type { ActFailure } from '../shared/testnet.ts';
 import type { DemoStep } from './demo.ts';
+import type { Often } from './history.ts';
 import type { Level } from './risk.ts';
 import type { WalletProblem } from './wallet.ts';
 
@@ -731,6 +732,14 @@ const en = {
     'wrong-network': ['Varial is on another network', 'Choose Test Net in Varial and try again.'],
     rejected: ['You did not sign it', 'Nothing was sent.'],
   } satisfies Record<ActFailure | WalletProblem, readonly [string, string]>,
+
+  history: {
+    often: ([week, weeks]: Often, [month, months]: Often) =>
+      `In 2026, XLM fell that much within a week from ${week} of ${weeks} days, and within four weeks from ${month} of ${months}.`,
+    never: 'In 2026, XLM never fell that much within four weeks.',
+    next: 'Another year can be different.',
+    how: 'How we counted',
+  },
 
   holdings: {
     made: 'How the number is made',

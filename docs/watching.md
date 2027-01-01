@@ -68,6 +68,7 @@ that is:
 - when it begins, so that you know today whether the messages arrive
 - when health is less than a twentieth above the limit, or below what you say with `--warn`
 - when the net pays, with the transaction. From then on the loan has no net
+- when the net is about to expire, from a day before, so that you can sign another
 - when the net would not pay: the wallet holds too little, it expired, or the protocol would refuse it
 - when ten looks in a row have failed
 
