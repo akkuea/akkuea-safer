@@ -66,8 +66,12 @@ const WISH: Wish = {
   from: 'wallet',
   twice: false,
 };
-/** A loan that somebody left closer than this starts over, or there would be nothing to see. */
+/**
+ * A loan that somebody left closer than the first, or farther than the second, starts over. Closer, there would be
+ * nothing to see. Farther, as a copy of a real loan can be, the net would pay next to nothing.
+ */
 const FAR_ENOUGH = parseWad('1.25');
+const TOO_FAR = parseWad('1.35');
 /** How often to look for the payment. A look can take a ledger or two. */
 const LOOKS = 12;
 
@@ -124,7 +128,8 @@ export async function runDemo(
       );
     const id = await lend();
     const loan = await loanNow(id);
-    if ((healthFactor(loan.position) ?? 0n) >= FAR_ENOUGH) return loan;
+    const health = healthFactor(loan.position) ?? 0n;
+    if (health >= FAR_ENOUGH && health <= TOO_FAR) return loan;
     await change(signer, 'settle', loanIdFrom(id), nothing, ask, pause);
     return loanNow(await lend());
   };

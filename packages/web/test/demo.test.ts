@@ -163,6 +163,22 @@ describe('a rescue with one press', () => {
     expect(low.asked.filter(({ do: name }) => name === 'settle')).toHaveLength(2);
   });
 
+  test.each(['1.49', '2.50'])(
+    'starts over with a copy of a loan whose health is %s',
+    async (left) => {
+      const copy = world((ask, times) => {
+        if (ask.do === 'settle' && times === 1) copy.become('1.30');
+        return undefined;
+      });
+      copy.become(left);
+      const { demo } = await run(copy.hands);
+      const usual = await run(world().hands);
+      expect(demo.at).toBeNull();
+      expect(demo.net?.amount).toBe(usual.demo.net?.amount);
+      expect(copy.asked.filter(({ do: name }) => name === 'settle')).toHaveLength(2);
+    },
+  );
+
   test('looks until the payment is there, and says so when it never comes', async () => {
     const late = world((ask, times) => (ask.do === 'look' && times < 4 ? nets.waiting : undefined));
     expect((await run(late.hands)).demo.at).toBeNull();
