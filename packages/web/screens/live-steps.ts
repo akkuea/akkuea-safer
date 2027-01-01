@@ -7,16 +7,21 @@ import { openPage } from './browser.ts';
  * Does in a real browser, on the real testnet: a loan with the health of another one, a safety net that starts
  * from a goal and pays in two steps, and a loan that falls twice. Then it gives the money back.
  *
- *   bun run screens:steps [xoxno|blend]
+ *   bun run screens:steps [xoxno|blend] [https://a-site-that-runs-safer/]
  */
 const protocol = process.argv[2] === 'blend' ? 'blend' : 'xoxno';
-const server = Bun.serve({
-  port: 0,
-  idleTimeout: 120,
-  fetch: createService(readConfig(process.env), await buildAssets()),
-});
+const [, , , site] = process.argv;
+// Without an address, it tries the code that is here.
+const server =
+  site === undefined
+    ? Bun.serve({
+        port: 0,
+        idleTimeout: 120,
+        fetch: createService(readConfig(process.env), await buildAssets()),
+      })
+    : null;
 const page = await openPage(
-  server.url.href,
+  site ?? server?.url.href ?? '',
   { width: 1280, height: 860, phone: false },
   { theme: 'dark', language: 'en' },
 );
@@ -55,4 +60,4 @@ if (isOpen) {
   await page.until(says('You gave the test money back'), 90_000).catch(() => undefined);
 }
 page.close();
-await server.stop(true);
+await server?.stop(true);

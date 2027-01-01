@@ -23,6 +23,7 @@ on:
             alerts,
             steps,
             web-steps,
+            web-live,
             copy,
             collateral,
             reserves,
@@ -70,6 +71,10 @@ jobs:
       # The same two steps in the web app, in a real browser.
       - if: inputs.only == 'web-steps'
         run: bun run screens:steps xoxno && bun run screens:steps blend
+      - if: inputs.only == 'web-live'
+        run: |
+          bun run screens:steps xoxno https://safer.acachete.xyz/
+          bun run screens:steps blend https://safer.acachete.xyz/
       - if: inputs.only == 'copy'
         run: bun run verify:copy xoxno && bun run verify:copy blend
       - if: inputs.only == 'collateral'
