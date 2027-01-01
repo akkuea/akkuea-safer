@@ -80,6 +80,13 @@ jobs:
         run: |
           bun run screens:own xoxno https://safer.acachete.xyz/
           bun run screens:own blend https://safer.acachete.xyz/
+      # What it saw, for whoever can read the log. The loans are its own, with test money.
+      - if: always() && startsWith(inputs.only, 'web-own')
+        run: |
+          find screens -name 'own-*.jpg' | sort | while read -r picture; do
+            echo "== $picture"
+            base64 --wrap 3000 "$picture"
+          done
       - if: inputs.only == 'web-live'
         run: |
           bun run screens:steps xoxno https://safer.acachete.xyz/
