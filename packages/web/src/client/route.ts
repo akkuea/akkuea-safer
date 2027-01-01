@@ -59,8 +59,10 @@ export function parseRoute(hash: string): Route {
   if (first === 'practice' && rest.length > 0) {
     const [protocol, health = ''] = rest;
     const isKnown = protocol === 'xoxno' || protocol === 'blend';
-    if (isKnown && /^\d{1,9}\.\d\d$/.test(health)) {
-      return { page: 'practice', like: { protocol, health } };
+    const [, whole = '', cents = ''] = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(health) ?? [];
+    if (isKnown && whole !== '') {
+      const like = { protocol, health: `${whole}.${cents.padEnd(2, '0')}` } as const;
+      return { page: 'practice', like };
     }
   }
   if (isWord(first)) return { page: first };

@@ -100,7 +100,9 @@ export async function rescueFromAuction(
   const auction = await lender.act(await auctionOf(testnet, owner, from));
   const look = await lookAfter(testnet, net);
   if (look.state !== 'sent' || !look.calledOff) throw new Error(`the net is ${look.state}`);
-  if (look.after !== null && look.after < parseWad('1.05')) throw new Error('it is still low');
+  // Collateral that pays also stops counting, so the same amount lifts health less.
+  const enough = from === 'loan' ? WAD : parseWad('1.05');
+  if (look.after !== null && look.after <= enough) throw new Error('it is still low');
   const settle = async () => {
     // More than it owes, so that nothing is left, and the dollars go back to where they came from.
     const { repay, take } = BLEND_REQUEST;

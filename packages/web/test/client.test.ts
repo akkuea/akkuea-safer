@@ -53,6 +53,14 @@ describe('addresses', () => {
     expect(parseRoute(hrefOf(route))).toEqual(route);
   });
 
+  test('a copy can be asked for with fewer decimals, and not with something else', () => {
+    const like = (health: string) => parseRoute(`#/practice/xoxno/${health}`);
+    const half = { page: 'practice', like: { protocol: 'xoxno', health: '1.50' } } as const;
+    expect([like('1.5'), like('1.50')]).toEqual([half, half]);
+    expect(like('2')).toMatchObject({ like: { health: '2.00' } });
+    expect([like('1.505'), like('x')]).toEqual([{ page: 'practice' }, { page: 'practice' }]);
+  });
+
   test.each(['', '#', '#/at', '#/at/nonsense', '#/testnet', '#/net', '#/somewhere'])(
     'fall back to the start: %s',
     (hash) => {

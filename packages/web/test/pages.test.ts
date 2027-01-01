@@ -796,6 +796,13 @@ describe('a rescue with one press', () => {
   });
 });
 
+test('says which network it reads before the answer comes', () => {
+  const reading = (of: string) =>
+    words(stateAt({ page: 'overview', of }, { reading: { status: 'reading', of, slow: false } }));
+  expect(reading(`testnet/${NOBODY}`)).toContain('Stellar testnet. Test money.');
+  expect(reading(NOBODY)).toContain('Stellar mainnet. Read only.');
+});
+
 test('compares the room of a loan with what XLM did last year', () => {
   const share = (text: string) => parseWad(text);
   expect(howOften(share('0.15'))).toEqual({ week: [32, 353], month: [150, 332] });

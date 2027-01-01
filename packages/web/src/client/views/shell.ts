@@ -151,7 +151,8 @@ function workspace(state: State, shown: Shown | null, content: Html, isStage = f
         >${icon(name)}<span>${text}</span></a
       >`,
   );
-  const place = m.nav.readOnly(PRACTICE.includes(route.page) ? 'testnet' : 'mainnet');
+  const isTest = PRACTICE.includes(route.page) || (of !== null && splitSubject(of).testnet);
+  const place = m.nav.readOnly(isTest ? 'testnet' : 'mainnet');
   const loan = shown ? openLoan(route, shown) : undefined;
   return html`<div class="workspace" data-key="workspace">
     <aside class="rail">
