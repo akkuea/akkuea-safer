@@ -303,7 +303,32 @@ describe('a repayment with the collateral of the loan', () => {
     ['a last word that says yes', entryFor(without(6, xdr.ScVal.scvBool(true)), [])],
     ['one more argument', entryFor({ ...xoxno, args: [...args, other] }, [])],
     ['a loan of somebody else', entryFor(without(0, address(thief)), [])],
+    ['an account of no kind', entryFor(without(1, u32(7)), [])],
+    ['an amount of another kind', entryFor(without(3, u32(100)), [])],
+    ['a hub without a number, twice', entryFor(twice(address(USDC), address(USDC)), [])],
+    ['an asset without a name, twice', entryFor(twice(u32(2), u32(1)), [])],
+    ['an asset without a name on Blend', entryFor(both({ address: u32(1) }), [])],
+    ['an amount of another kind on Blend', entryFor(both({ amount: u32(100) }), [])],
   ];
+  /** The same wrong thing on both sides, so that comparing them finds nothing. */
+  function twice(hub: xdr.ScVal, asset: xdr.ScVal) {
+    const key = encode.struct({ hub_id: hub, asset });
+    return {
+      ...xoxno,
+      args: args.map((given, index) => (index === 2 || index === 4 ? key : given)),
+    };
+  }
+  function both(wrong: Partial<Record<'address' | 'amount', xdr.ScVal>>) {
+    const request = (type: number) =>
+      encode.struct({
+        address: address(USDC),
+        amount: encode.i128(100n),
+        request_type: u32(type),
+        ...wrong,
+      });
+    const people = (blend.args ?? []).slice(0, 3);
+    return { ...blend, args: [...people, vec([request(5), request(3)])] };
+  }
   function offsetsHub(hub: xdr.ScVal) {
     return without(4, encode.struct({ hub_id: hub, asset: address(USDC) }));
   }

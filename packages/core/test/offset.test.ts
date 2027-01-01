@@ -103,5 +103,129 @@ describe('lowestForOffset', () => {
 
 test('needs the same asset on both sides', () => {
   expect(() => healthAfterOffset(loan, 'XLM', 1n, wad('1'))).toThrow('both hold and owe');
-  expect(() => lowestForOffset(loan, 'EURC', 1n, lends)).toThrow(RangeError);
+  expect(() => offsetToReach(loan, 'EURC', 1n, wad('1'))).toThrow(RangeError);
+  expect(lowestForOffset(loan, 'EURC', 1n, lends)).toBeNull();
+  expect(lowestForOffset(loan, 'XLM', 1n, lends)).toBeNull();
+  const paid = createPosition({
+    collateral: loan.collateral,
+    debt: [leg('USDC', '0', '1'), leg('EURC', '5', '1')],
+  });
+  expect(lowestForOffset(paid, 'USDC', 0n, lends)).toBeNull();
+});
+
+/** Loans of a few units, where every rounding shows. One unit of weight is one of health times the debt. */
+describe('to the last unit', () => {
+  const WAD = parseWad('1');
+  const small = (held: [amount: bigint, weighted: bigint], owed: [bigint, bigint], other: bigint) =>
+    createPosition({
+      collateral: [
+        { market: 'U', asset: 'U', amount: held[0], value: held[0], weighted: held[1] },
+        { market: 'X', asset: 'X', amount: 9n, value: 9n, weighted: other },
+      ],
+      debt: [{ market: 'U', asset: 'U', amount: owed[0], value: owed[0], weighted: owed[1] }],
+    });
+  const each = (upTo: number, from = 1) =>
+    Array.from({ length: upTo - from + 1 }, (_, index) => BigInt(index + from));
+  function* loans() {
+    for (const amount of each(4))
+      for (const weighted of each(4))
+        for (const owed of each(5))
+          for (const counts of each(6)) yield small([amount, weighted], [owed, counts], 7n);
+  }
+
+  test('a reserve of one unit is one', () => {
+    expect(reserveIn(small([1n, 1n], [1n, 1n], 7n), 'U')?.amount).toBe(1n);
+  });
+
+  test('never says that health ends higher than it does, and is a unit away at most', () => {
+    for (const loan of loans()) {
+      const [[held], [owed]] = [loan.collateral, loan.debt] as const;
+      if (!held || !owed) throw new Error('it has both');
+      for (const paid of each(Number(held.amount < owed.amount ? held.amount : owed.amount))) {
+        // All of it in fractions over the same number, so nothing is rounded.
+        const over = held.amount * owed.amount;
+        const left = owed.weighted * over - owed.weighted * paid * held.amount;
+        const stays = (owed.weighted * 2n + 3n) * over - held.weighted * paid * owed.amount;
+        // Health of (2 × the debt + 3) over the debt, before.
+        const from = ((owed.weighted * 2n + 3n) * WAD) / owed.weighted;
+        const after = healthAfterOffset(loan, 'U', paid, from);
+        if (left === 0n) expect(after).toBeNull();
+        else if (after !== null) expect(after * left <= stays * WAD).toBeTrue();
+        else throw new Error('something is still owed');
+      }
+    }
+  });
+
+  test('asks for what reaches the goal, and never for a unit more than that takes', () => {
+    for (const loan of loans()) {
+      const [[held], [owed]] = [loan.collateral, loan.debt] as const;
+      if (!held || !owed) throw new Error('it has both');
+      for (const [from, target] of [
+        [1n, 2n * WAD],
+        [WAD, 2n * WAD],
+        [WAD, 3n * WAD],
+      ] as const) {
+        /** Whether repaying that much is enough, in whole numbers. */
+        const reaches = (paid: bigint) =>
+          owed.weighted * from * held.amount * owed.amount -
+            held.weighted * paid * owed.amount * WAD >=
+          (owed.weighted * owed.amount - owed.weighted * paid) * target * held.amount;
+        const needed = each(Number(owed.amount)).find(reaches) ?? null;
+        const isWorse = target * owed.weighted * held.amount <= WAD * held.weighted * owed.amount;
+        expect(offsetToReach(loan, 'U', from, target)).toBe(isWorse ? null : needed);
+      }
+    }
+    // The least that it can gain.
+    expect(offsetToReach(small([1n, 1n], [1n, 1n], 7n), 'U', WAD, WAD + 1n)).toBe(1n);
+  });
+
+  test('never says that the protocol takes what it would refuse', () => {
+    let some = 0;
+    for (const loan of loans()) {
+      const [[held, other], [owed]] = [loan.collateral, loan.debt] as const;
+      if (!held || !owed || !other) throw new Error('it has all three');
+      for (const [lentOnReserve, lentOnOther] of [
+        [0n, 5n],
+        [1n, 5n],
+        [2n, 6n],
+        [3n, 1n],
+      ] as const) {
+        const lends = new Map([
+          ['U', lentOnReserve],
+          ['X', lentOnOther],
+        ]);
+        for (const paid of each(Number(held.amount < owed.amount ? held.amount : owed.amount))) {
+          const lowest = lowestForOffset(loan, 'U', paid, lends) ?? 0n;
+          // What is left of the debt, less what the rest of the reserve backs, over the same number.
+          const over = held.amount * owed.amount;
+          const needed =
+            owed.weighted * (owed.amount - paid) * held.amount -
+            lentOnReserve * (held.amount - paid) * owed.amount;
+          if (needed <= 0n) continue;
+          some++;
+          // lowest >= (weight of the other × needed / lent on it + weight of the reserve) / debt
+          const least = other.weighted * needed * WAD + held.weighted * WAD * lentOnOther * over;
+          expect(lowest * owed.weighted * lentOnOther * over >= least).toBeTrue();
+        }
+      }
+    }
+    expect(some).toBeGreaterThan(1000);
+  });
+
+  test('is zero when the rest backs exactly what is left, and not with a unit less', () => {
+    const loan = small([2n, 2n], [5n, 5n], 7n);
+    // 4 are left after one. The unit of the reserve that stays backs half of what all of it does.
+    expect(lowestForOffset(loan, 'U', 1n, new Map([['U', 8n]]))).toBe(0n);
+    expect(lowestForOffset(loan, 'U', 1n, new Map([['U', 6n]]))).toBeNull();
+    const one = lowestForOffset(
+      loan,
+      'U',
+      1n,
+      new Map([
+        ['U', 6n],
+        ['X', 1n],
+      ]),
+    );
+    expect(one).toBe((9n * WAD + 4n) / 5n);
+  });
 });

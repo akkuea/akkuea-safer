@@ -1,11 +1,4 @@
-import {
-  formatWad,
-  lowestForOffset,
-  mulDiv,
-  reserveIn,
-  WAD,
-  type Position,
-} from '@akkuea/safer-core';
+import { formatWad, lowestForOffset, mulDiv, WAD, type Position } from '@akkuea/safer-core';
 import { anyLedger, type Transport } from '@akkuea/safer-soroban';
 import { controllers, readLoanToValues } from '@akkuea/safer-xoxno';
 import { readLoan } from './loan.ts';
@@ -33,8 +26,6 @@ export async function lowestOf(reads: Transport, offset: Offset): Promise<bigint
   const { loan, owner, market, amount } = offset;
   const { account } = await readLoan(reads, loan, owner);
   const { position } = account;
-  const isOwed = position.debt.some((leg) => leg.market === market && leg.amount > 0n);
-  if (!isOwed || !reserveIn(position, market)) return null;
   return lowestForOffset(position, market, amount, await lendsOf(reads, loan, position));
 }
 

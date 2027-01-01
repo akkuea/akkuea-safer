@@ -55,7 +55,7 @@ export function offsetToReach(
 /**
  * The lowest health at which the protocol still takes that repayment. Whatever takes collateral out has to leave
  * the loan within what the protocol would lend against the rest, which is stricter than not being liquidated. Zero
- * when it always does, and `null` when it never would.
+ * when it always does, and `null` when it never would, or when the loan does not hold and owe that much there.
  *
  * `lends` is what it lends against all of a collateral today, in USD as a wad, by market.
  */
@@ -65,8 +65,9 @@ export function lowestForOffset(
   amount: bigint,
   lends: ReadonlyMap<string, bigint>,
 ): bigint | null {
-  const { owed, held } = sidesOf(position, market);
-  if (amount > held.amount) return null;
+  const sides = findSides(position, market);
+  if (!sides || amount > sides.held.amount) return null;
+  const { owed, held } = sides;
   const lent = ({ market: id }: Leg) => lends.get(id) ?? 0n;
   const others = position.collateral.filter((leg) => leg !== held);
   const debt = total(position.debt, 'weighted');
@@ -81,11 +82,16 @@ export function lowestForOffset(
   return mulDiv(counts, WAD, debt, 'up');
 }
 
-function sidesOf(position: Position, market: string): { owed: Leg; held: Leg } {
-  const owed = position.debt.find((leg) => leg.market === market && leg.amount > 0n);
+function findSides(position: Position, market: string): { owed: Leg; held: Leg } | null {
+  const owed = position.debt.find((leg) => leg.market === market);
   const held = reserveIn(position, market);
-  if (!owed || !held) {
+  return held && owed && owed.amount > 0n ? { owed, held } : null;
+}
+
+function sidesOf(position: Position, market: string): { owed: Leg; held: Leg } {
+  const sides = findSides(position, market);
+  if (!sides) {
     throw new RangeError(`the loan does not both hold and owe something in market ${market}`);
   }
-  return { owed, held };
+  return sides;
 }
