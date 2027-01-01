@@ -73,6 +73,7 @@ not enough, all of it. `null` when nothing is owed or health is already there. T
 
 ### stepsFor(loan, steps)
 
+From version 0.1.4 on, as is the `health` of a practice loan.
 What to repay in one or more safety nets, from the health that each should go back to. Each step has a `limit` and a `goal`, and
 the highest limit goes first, or it throws a `RangeError`. Answers `{ market, asset, name, amount, limit, goal }` for each, ready for
 `sign`. Each amount counts on the steps before it being paid, and there are fewer when those already repay everything.

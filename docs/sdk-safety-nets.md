@@ -51,7 +51,7 @@ const net = await nets.sign(wallet, {
 
 ## Start from the health you want
 
-People think in "bring me back to 1.50", and not in amounts. `stepsFor` works out the amounts, for one net or for several:
+People think in "bring me back to 1.50", and not in amounts. `stepsFor` works out the amounts, for one net or for several. It is in the package from version 0.1.4 on.
 
 ```ts
 import { parseWad, stepsFor } from '@akkuea/safer';
