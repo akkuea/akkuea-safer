@@ -57,7 +57,9 @@ One call to the protocol, as always, and here with no transfer under it. Safer r
 | Blend    | `submit_with_allowance`, with a repayment and a withdrawal of the same amount. It moves only the difference, which is nothing |
 
 Blend's usual `submit` takes the repayment from the wallet first and gives it back after, so the wallet could not be empty. The other half of a net on Blend, [for once a
-liquidation has begun](./safety-net.md#when-a-liquidation-has-begun-on-blend), works the same way.
+liquidation has begun](./safety-net.md#when-a-liquidation-has-begun-on-blend), works the same way. On 1 January 2027 a loan at 0.9999 [was being
+liquidated](https://stellar.expert/explorer/testnet/tx/2b84e88bfb2fd337eec73031acb99a9874de06d9573e77495b064e1b52cb2b5b), paid by itself and [called that
+off](https://stellar.expert/explorer/testnet/tx/bb86dab34e7a94b9c628278183a41f1a53691dd3bbddb5a0ae2efba5e8cde2b2), at a health of 1.0234.
 
 ## Use it
 
@@ -82,5 +84,5 @@ A contract that reads the price at that moment would solve it, and [Safer has no
 
 ## Repeat it
 
-`bun run verify:collateral` does all of this on testnet, and `bun run screens:own` does it in a browser. [A run on
+`bun run verify:collateral` does all of this on testnet, with `--liquidation` for the one on Blend that had begun, and `bun run screens:own` does it in a browser. [A run on
 GitHub](https://github.com/akkuea/akkuea-safer/actions/runs/53089823686) shows the transactions.
