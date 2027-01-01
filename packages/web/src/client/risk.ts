@@ -3,8 +3,10 @@ import {
   healthFactor,
   liquidationPoint,
   mulDiv,
+  offsetToReach,
   parseWad,
   repayFrom,
+  reserveIn,
   repayToReach,
   WAD,
   withDeposit,
@@ -190,11 +192,21 @@ export function planFor(
   return { ...way, amount: shown > most ? most : shown };
 }
 
-/** The repayment that takes health from a limit to a goal, or as near as that market allows. */
-export function planFrom(position: Position, plan: Plan, limit: bigint, goal: bigint): Plan {
+/**
+ * The repayment that takes health from a limit to a goal, or as near as that market allows. With collateral of the
+ * loan it takes more, and only a loan that holds some says how much more.
+ */
+export function planFrom(
+  position: Position,
+  plan: Plan,
+  limit: bigint,
+  goal: bigint,
+  from: 'wallet' | 'loan' = 'wallet',
+): Plan {
   const leg = legOf(position, plan);
   if (!leg || plan.kind !== 'repay' || goal <= limit) return plan;
-  const needed = repayFrom(position, plan.market, limit, goal);
+  const way = from === 'loan' && reserveIn(position, plan.market) ? offsetToReach : repayFrom;
+  const needed = way(position, plan.market, limit, goal);
   const shown = needed === null ? leg.amount : toShown(needed, decimalsOf(leg), 'up');
   return { ...plan, amount: shown > leg.amount ? leg.amount : shown };
 }

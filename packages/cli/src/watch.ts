@@ -17,6 +17,9 @@ const OVER: Partial<Record<Look['state'], string>> = {
   used: 'This safety net was already sent. Nothing is left to watch.',
   expired: 'This safety net has expired. The borrower can sign another.',
 };
+/** What a net that pays from the loan itself cannot do without. */
+const NO_RESERVE =
+  'the loan no longer holds enough of what it owes, or its health is too low for the protocol to take it';
 const NOT_NOW: Partial<Record<Look['state'], string>> = {
   short: "the borrower's wallet does not hold enough to pay it",
   auction: 'its liquidation has begun, and this safety net was not signed for that',
@@ -65,10 +68,11 @@ function toWatch(text: string, warn: bigint | undefined): Watched {
 
 /** What a net will do, in words. */
 function planOf({ net, name }: Watched): string {
-  const { expires } = termsOf(net.entry);
+  const { expires, from } = termsOf(net.entry);
+  const source = from === 'loan' ? ' with collateral of the loan itself' : '';
   const [all = '', ...less] = paymentsOf(net).map(({ entry }) => inTokens(termsOf(entry).units));
   const orLess = less.length === 0 ? '' : `, or ${less.join(' or ')} if the wallet holds less`;
-  return `Watching ${name} on testnet. It repays ${all} when health is below ${formatWad(net.limit)}${orLess}, until ledger ${expires}.`;
+  return `Watching ${name} on testnet. It repays ${all}${source} when health is below ${formatWad(net.limit)}${orLess}, until ledger ${expires}.`;
 }
 
 /**
@@ -118,7 +122,11 @@ export async function watch(
       const heard = once || (await alerts.insist(`${subject}: ${end}`));
       return { ok: heard && look.state === 'used', text: end, over: true };
     }
-    const problem = NOT_NOW[look.state];
+    const isOffset = termsOf(net.entry).from === 'loan';
+    const problem =
+      isOffset && (look.state === 'short' || look.state === 'refused')
+        ? NO_RESERVE
+        : NOT_NOW[look.state];
     // Two nets of one loan can be close, or fail, each for itself.
     const kind = `${look.state} ${net.entry}`;
     let heard = true;

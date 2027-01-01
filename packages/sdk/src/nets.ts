@@ -1,6 +1,7 @@
 import {
   callFor,
   checkNet,
+  checkOffset,
   createTestnet,
   DAY,
   LONGEST,
@@ -19,7 +20,7 @@ import { mulDiv, rescale, WAD } from '@akkuea/safer-core';
 import { anyLedger, decode, type View } from '@akkuea/safer-soroban';
 import type { Loan } from './loans.ts';
 import { pause, type FollowOptions } from './safer.ts';
-import { askToSign, type Wallet } from './wallet.ts';
+import { askToSign, testnetPassphrase, type TransactionWallet, type Wallet } from './wallet.ts';
 
 /** What to sign. */
 export interface Wish {
@@ -36,6 +37,11 @@ export interface Wish {
   readonly orElse?: readonly bigint[];
   /** Send it when health falls below this, as a wad. */
   readonly limit: bigint;
+  /**
+   * What pays. `loan` is collateral of the same asset that is already in the loan, so the wallet can be empty. The
+   * wallet pays unless told otherwise.
+   */
+  readonly from?: 'wallet' | 'loan';
   /** How long it works. A week, unless told otherwise, and 28 at most. */
   readonly days?: number;
 }
@@ -50,6 +56,8 @@ export interface NetTerms {
   readonly amount: bigint;
   /** What it repays instead when the wallet does not hold that, the largest first. */
   readonly orElse: readonly bigint[];
+  /** What pays: the wallet of its owner, or collateral of the same asset in the loan. */
+  readonly from: 'wallet' | 'loan';
   /** What its owner asked whoever watches to wait for. Nothing signs it. */
   readonly limit: bigint;
   /** The last ledger in which it works. */
@@ -85,7 +93,14 @@ export type NetLook =
 /** What a safety net needs from testnet. */
 type Network = Pick<
   Testnet,
-  'reads' | 'prepareNet' | 'prepareCancel' | 'rehearse' | 'sendNet' | 'sendCancel'
+  | 'reads'
+  | 'prepare'
+  | 'submit'
+  | 'prepareNet'
+  | 'prepareCancel'
+  | 'rehearse'
+  | 'sendNet'
+  | 'sendCancel'
 >;
 
 const LONGEST_DAYS = Math.floor(LONGEST / DAY);
@@ -120,7 +135,7 @@ export function createNets(testnet: Network = createTestnet()) {
      */
     sign: async (
       wallet: Wallet,
-      { loan, market, amount, orElse = [], limit, days = 7 }: Wish,
+      { loan, market, amount, orElse = [], limit, days = 7, from = 'wallet' }: Wish,
     ): Promise<string> => {
       if (!Number.isInteger(days) || days < 1 || days > LONGEST_DAYS) {
         throw new RangeError(`from 1 to ${LONGEST_DAYS} days, and not ${days}`);
@@ -129,9 +144,13 @@ export function createNets(testnet: Network = createTestnet()) {
       const asset = market.replace(/^hub\d+:/, '');
       const decimals = await decimalsOf(view, asset);
       const [units = 0n, ...smaller] = [amount, ...orElse].map((each) =>
-        rescale(each, 18, decimals, 'up'),
+        rescale(each, 18, decimals, from === 'loan' ? 'down' : 'up'),
       );
-      const payment = { kind: 'repay', loan: loanIdOf(loan), owner, market, units } as const;
+      const id = loanIdOf(loan);
+      const kind = from === 'loan' ? 'offset' : 'repay';
+      const payment = { kind, loan: id, owner, market, units } as const;
+      if (from === 'loan')
+        await checkOffset(testnet.reads, { loan: id, owner, market, amount }, limit);
       const call = await callFor(view, payment);
       const signed: string[] = [];
       // One after another, because a wallet shows them so.
@@ -141,16 +160,46 @@ export function createNets(testnet: Network = createTestnet()) {
       return netToText(makeNet(limit, signed));
     },
 
+    /**
+     * Adds some of what a loan owes to it, as collateral, so that a net can pay `from: 'loan'`. It counts for health
+     * and earns interest while it waits, and it can be lost if the loan is liquidated anyway. Repaying with the same
+     * money today raises health more. Returns the transaction.
+     */
+    reserve: async (
+      wallet: TransactionWallet,
+      { loan, market, amount }: Pick<Wish, 'loan' | 'market' | 'amount'>,
+    ): Promise<string> => {
+      const { address } = wallet;
+      const decimals = await decimalsOf(view, market.replace(/^hub\d+:/, ''));
+      const units = rescale(amount, 18, decimals, 'up');
+      const payment = { kind: 'add', loan: loanIdOf(loan), owner: address, market, units } as const;
+      const { xdr } = await testnet.prepare(address, await callFor(view, payment));
+      const options = { address, networkPassphrase: testnetPassphrase };
+      const { signedTxXdr } = await wallet.signTransaction(xdr, options);
+      return (await testnet.submit(signedTxXdr)).hash;
+    },
+
     /** Reads what a safety net can do, and refuses anything else than one. */
     read: async (net: string): Promise<NetTerms> => {
       const signed = netFromText(net);
-      const { loan, owner, market, asset, expires } = checkNet(signed);
+      const { loan, owner, market, asset, expires, from } = checkNet(signed);
       const [amount = 0n, ...orElse] = await Promise.all(
         paymentsOf(signed).map(({ entry }) => wholeOf(asset, termsOf(entry).units)),
       );
       const { limit, auction } = signed;
       const stopsLiquidation = auction !== undefined;
-      return { loan, owner, market, asset, amount, orElse, limit, expires, stopsLiquidation };
+      return {
+        loan,
+        owner,
+        market,
+        asset,
+        amount,
+        orElse,
+        from,
+        limit,
+        expires,
+        stopsLiquidation,
+      };
     },
 
     /** Looks at the loan once, and repays if its health is below the limit. It pays the fee, on testnet. */

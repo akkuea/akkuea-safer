@@ -14,7 +14,7 @@ import { Address, xdr } from '@stellar/stellar-sdk';
 import { unsigned } from '../../actions/test/fake.ts';
 import { network } from '../../actions/test/network.ts';
 import { sameDebt } from '../../actions/src/authorize.ts';
-import { xoxnoAmounts } from '../../actions/src/payment.ts';
+import { offsetXoxno, xoxnoAmounts } from '../../actions/src/payment.ts';
 import { watch } from '../src/watch.ts';
 
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
@@ -80,6 +80,20 @@ test('pays the smaller amount when the wallet holds less, and says so', async ()
   );
   expect(said[0]).toContain('It repays 100.00 when health is below 1.13, or 50.00 if the wallet');
   expect(end.text).toContain('Repaid 50.00.');
+});
+
+test('says when a loan pays by itself, and when it no longer can', async () => {
+  const { contract, method, args = [] } = offsetXoxno('127', NOBODY, `hub1:${USDC}`, 100_0000000n);
+  const call = new xdr.InvokeContractArgs({
+    contractAddress: new Address(contract).toScAddress(),
+    functionName: method,
+    args: [...args],
+  });
+  const own = { limit: parseWad('1.1'), entry: unsigned(NOBODY, call).toXdr('base64') };
+  const { said } = await watchingNet(own, 'refused', 'short', 'expired');
+  expect(said[0]).toContain('It repays 100.00 with collateral of the loan itself when health');
+  expect(said[1]).toContain('the loan no longer holds enough of what it owes');
+  expect(said[2]).toBe(said[1] ?? '');
 });
 
 test('repays when health falls below the limit', async () => {

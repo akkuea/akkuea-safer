@@ -39,6 +39,11 @@ export function act(state: State, action: string, value: string): State {
       return towards({ ...state, wish: { ...state.wish, limit: BigInt(value) } });
     case 'net-goal':
       return towards({ ...state, wish: { ...state.wish, goal: BigInt(value) } });
+    case 'net-from':
+      return towards({
+        ...state,
+        wish: { ...state.wish, from: value === 'loan' ? 'loan' : 'wallet' },
+      });
     case 'net-days':
       return { ...state, wish: { ...state.wish, days: Number(value) } };
     case 'net-steps':
@@ -133,11 +138,11 @@ const byAmount = (state: State): State => ({ ...state, wish: { ...state.wish, go
 
 /** Makes the plan what takes health from the limit to the goal, when they chose one that is above it. */
 function towards(state: State): State {
-  const { limit, goal } = state.wish;
+  const { limit, goal, from } = state.wish;
   if (goal === null) return state;
   if (goal <= limit) return byAmount(state);
   return withTrial(state, ({ position }, plan) => ({
-    plan: planFrom(position, plan, limit, goal),
+    plan: planFrom(position, plan, limit, goal, from),
   }));
 }
 

@@ -118,6 +118,23 @@ test('takes both signatures of a net on Blend, for the same repayment', async ()
   });
 });
 
+test('signs for a loan that pays by itself, and says how low health can go', async () => {
+  const fromLoan = { limit: parseWad('1.10') };
+  const wanted = { do: 'net', days: 7, half: false, fromLoan, ...amount } as const;
+  await expect(ask(wanted)).rejects.toThrow('does not hold that much');
+  const before = progress;
+  progress = { ...progress, reserve: 300n };
+  const unsigned = await ask(wanted);
+  const signatures = unsigned.map(({ payload }) => sign(payload));
+  const { net } = await ask({ do: 'seal', unsigned, signatures, limit: fromLoan.limit });
+  const look = await ask({ do: 'look', net });
+  expect(look).toMatchObject({ state: 'waiting', from: 'loan', amount: amount.amount });
+  expect(look.lowest).toBeLessThan(fromLoan.limit);
+  // Its owner took the reserve out.
+  progress = before;
+  expect((await ask({ do: 'look', net })).lowest).toBeNull();
+});
+
 test('says that it can pay half, when half was signed too', async () => {
   const look = await ask({ do: 'look', net: await signedNet('1.10', true) });
   expect(look).toMatchObject({

@@ -1,4 +1,12 @@
-import { healthFactor, mulDiv, parseWad, WAD, withPrices, type Position } from '@akkuea/safer-core';
+import {
+  healthAfterOffset,
+  healthFactor,
+  mulDiv,
+  parseWad,
+  WAD,
+  withPrices,
+  type Position,
+} from '@akkuea/safer-core';
 import type { UnpricedLoan, ValuedLoan } from '../../shared/loans.ts';
 import { amount, health, limitAt, percent, plain, price } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
@@ -31,7 +39,7 @@ import {
   type Shown,
   type State,
 } from '../state.ts';
-import { stepsOf, type Work } from '../testnet.ts';
+import { lacksFor, paidBy, stepsOf, type Wish, type Work } from '../testnet.ts';
 import { checkPanel } from './check.ts';
 import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
@@ -440,8 +448,11 @@ function netPanel(
   const leg = sideOf(loan.position, 'repay').find(({ market }) => market === plan.market);
   const factor = healthFactor(loan.position) ?? 0n;
   // One for each amount, and on Blend another one for once a liquidation has begun.
-  const signatures = (loan.source.protocol === 'blend' ? 2 : 1) * (wish.half || wish.twice ? 2 : 1);
-  const [first, second] = stepsOf(plan, wish);
+  const fromLoan = wish.from === 'loan';
+  const signatures =
+    (loan.source.protocol === 'blend' ? 2 : 1) * (wish.twice || (wish.half && !fromLoan) ? 2 : 1);
+  const lacks = fromLoan ? lacksFor(loan, plan) : 0n;
+  const [first, second] = stepsOf({ amount: paidBy(loan, plan, wish) }, wish);
   const inAsset = (paid: bigint) =>
     leg ? `${amount(paid, decimalsOf(leg))} ${nameOf(loan, leg.asset)}` : '';
   return panel(
@@ -450,6 +461,19 @@ function netPanel(
     html`${
       plan.kind === 'repay' && leg
         ? html`<div class="goal">
+              <span>${t.from}</span>
+              ${options(
+                t.from,
+                (['wallet', 'loan'] as const).map((from) => ({
+                  text: from === 'loan' ? t.fromLoan : t.fromWallet,
+                  action: 'net-from',
+                  value: from,
+                  on: from === wish.from,
+                })),
+              )}
+              ${fromLoan && html`<p class="small soft">${t.fromLoanText(nameOf(loan, leg.asset))}</p>`}
+            </div>
+            <div class="goal">
               <span>${t.when}</span>
               ${options(
                 t.when,
@@ -500,6 +524,7 @@ function netPanel(
             </div>
             ${
               !wish.twice &&
+              !fromLoan &&
               html`<div class="goal">
                 <span>${t.ifLess}</span>
                 ${options(
@@ -517,28 +542,30 @@ function netPanel(
               ${
                 first && second
                   ? t.summaryOfTwo(
+                      wish.from,
                       [health(first.limit), inAsset(first.amount)],
                       [limitAt(second.limit), inAsset(second.amount)],
                     )
-                  : t.summary(health(wish.limit), inAsset(plan.amount))
+                  : t.summary(wish.from, health(wish.limit), inAsset(first?.amount ?? plan.amount))
               }
             </p>
             <p class="small soft">
-              ${lifts(m, loan.position, { ...plan, amount: first?.amount ?? plan.amount }, wish.limit)}
+              ${lacks === 0n && lifts(m, loan.position, { ...plan, amount: first?.amount ?? plan.amount }, wish)}
             </p>
             ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${wish.twice ? t.asksForTwo(signatures) : t.asks(signatures)}</p>`}
             ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
+            ${lacks > 0n && html`<p class="small">${t.lacks(inAsset(lacks))}</p>`}
             <div class="buttons">
               <button
                 type="button"
                 class="button main"
-                data-action="sign-net"
+                data-action="${lacks > 0n ? 'add-reserve' : 'sign-net'}"
                 ${(isBusy(work) || plan.amount === 0n) && trusted('disabled')}
               >
-                ${t.sign}
+                ${lacks > 0n ? t.addReserve : t.sign}
               </button>
             </div>
-            ${work?.what === 'net' && outcomeOf(m, work)}`
+            ${(work?.what === 'net' || work?.what === 'reserve') && outcomeOf(m, work)}`
         : html`<p>${t.onlyRepay}</p>`
     }
     ${keptNets(m, mine)}`,
@@ -546,7 +573,16 @@ function netPanel(
 }
 
 /** Where health would be after a repayment right at the limit, once prices had brought it there. */
-function lifts(m: Messages, position: Position, plan: Plan, limit: bigint): string {
+function lifts(
+  m: Messages,
+  position: Position,
+  plan: Plan,
+  { limit, from }: Pick<Wish, 'limit' | 'from'>,
+): string {
+  if (from === 'loan') {
+    const after = healthAfterOffset(position, plan.market, plan.amount, limit);
+    return after === null ? m.net.liftsAll : m.net.lifts(health(after));
+  }
   const [now, then] = [healthFactor(position), healthFactor(applyPlan(position, plan))];
   if (now === null || then === null) return m.net.liftsAll;
   // Whatever the price does to health, a repayment changes it by the same share.

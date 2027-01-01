@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { parseWad } from '@akkuea/safer-core';
+import { createPosition, parseWad } from '@akkuea/safer-core';
 import { ActError, ask, checkLoan, fetchLoans, LookupError, rehearse } from '../src/client/api.ts';
 import { exampleLookup } from '../src/client/example.ts';
 import { firstPlan } from '../src/client/risk.ts';
@@ -8,8 +8,10 @@ import {
   cancelNet,
   change,
   isOver,
+  lacksFor,
   loanOf,
   openPractice,
+  paidBy,
   payNow,
   problemOf,
   signAhead,
@@ -110,7 +112,7 @@ test('pays a plan now, and signs one for later', async () => {
   let told = 0;
   const tell = () => told++;
   expect(await payNow(signer, onXoxno, plan, tell, asker)).toBe(HASH);
-  const wish = { limit: parseWad('1.25'), days: 14, half: true, goal: null };
+  const wish = { limit: parseWad('1.25'), days: 14, half: true, from: 'wallet' } as const;
   expect(await signAhead(signer, onBlend, plan, wish, tell, asker)).toBe('waiting');
   expect(await cancelNet(signer, 'waiting', tell, asker)).toBe(HASH);
   expect(await change(signer, 'fall', loanOf(onBlend), tell, asker)).toBe(HASH);
@@ -126,6 +128,29 @@ test('pays a plan now, and signs one for later', async () => {
     { do: 'fall', loan: { protocol: 'blend', pool: 'C' }, owner: 'GABC' },
     { do: 'send', signature: 'signed' },
   ]);
+});
+
+test('signs for a loan that pays by itself, and knows what it lacks for that', async () => {
+  const { asked, asker } = server();
+  const plan = firstPlan(onXoxno.position);
+  if (!plan) throw new Error('the example has a debt');
+  const wish = { limit: parseWad('1.25'), days: 14, half: true, from: 'loan' } as const;
+  await signAhead(signer, onXoxno, plan, wish, () => undefined, asker);
+  expect(asked[0]).toMatchObject({ do: 'net', half: false, fromLoan: { limit: wish.limit } });
+
+  const { collateral, debt } = onXoxno.position;
+  const holding = (amount: bigint) => {
+    const held = { market: plan.market, asset: 'C', amount, value: amount, weighted: amount / 2n };
+    return { position: createPosition({ collateral: [...collateral, held], debt }) };
+  };
+  expect(lacksFor(onXoxno, plan)).toBe(plan.amount);
+  expect(lacksFor(holding(plan.amount / 4n), plan)).toBe(plan.amount - plan.amount / 4n);
+  // A deposit comes back a hair smaller, and that is all that it can pay.
+  const nearly = holding(plan.amount - 1n);
+  expect(lacksFor(nearly, plan)).toBe(0n);
+  expect(paidBy(nearly, plan, { from: 'loan' })).toBe(plan.amount - 1n);
+  expect(paidBy(nearly, plan, { from: 'wallet' })).toBe(plan.amount);
+  expect(paidBy(holding(plan.amount * 2n), plan, { from: 'loan' })).toBe(plan.amount);
 });
 
 test('tries again when somebody else was in the same ledger, but not with a wallet that asks', async () => {
@@ -156,13 +181,13 @@ test('signs twice when a liquidation may have begun by then', async () => {
   }) as unknown as Asker;
   const plan = firstPlan(onBlend.position);
   if (!plan) throw new Error('the example has a debt');
-  const wish = { limit: parseWad('1.2'), days: 7, half: false, goal: null };
+  const wish = { limit: parseWad('1.2'), days: 7, half: false, from: 'wallet' } as const;
   expect(await signAhead(signer, onBlend, plan, wish, () => undefined, asker)).toBe('both');
   expect(asked.at(-1)).toMatchObject({ do: 'seal', signatures: ['signed', 'signed'] });
 });
 
 test('splits a payment in two, and the second one waits halfway to liquidation', () => {
-  const wish = { limit: parseWad('1.2'), days: 7, half: true, goal: null, twice: true };
+  const wish = { limit: parseWad('1.2'), twice: true };
   const steps = stepsOf({ amount: 11n }, wish);
   expect(steps).toEqual([
     { limit: parseWad('1.2'), amount: 6n },

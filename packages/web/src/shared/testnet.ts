@@ -22,7 +22,13 @@ export type Ask =
   /** A repayment or a deposit, to sign now. */
   | ({ readonly do: 'pay'; readonly kind: 'repay' | 'add' } & Amount)
   /** A repayment to sign in advance, and half of it for a wallet that holds less by then. */
-  | ({ readonly do: 'net'; readonly days: number; readonly half: boolean } & Amount)
+  | ({
+      readonly do: 'net';
+      readonly days: number;
+      readonly half: boolean;
+      /** Collateral of the loan pays instead, if it holds some of what it owes. */
+      readonly fromLoan?: { readonly limit: bigint };
+    } & Amount)
   /** Puts the signatures in a safety net, one for each thing that there was to sign. */
   | {
       readonly do: 'seal';
@@ -105,6 +111,10 @@ export interface NetLook {
   readonly amount: bigint;
   /** What it repays instead when the wallet does not hold that, the largest first. */
   readonly orElse: readonly bigint[];
+  /** What pays: the wallet of whoever owes, or collateral of the same asset in the loan. */
+  readonly from: 'wallet' | 'loan';
+  /** With collateral of the loan, the health below which the protocol would refuse it. `null` if it already would. */
+  readonly lowest?: bigint | null;
   /** Whether the wallet holds less now than all that was signed. */
   readonly holdsLess: boolean;
   readonly secondsLeft: number;

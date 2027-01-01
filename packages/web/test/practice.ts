@@ -15,6 +15,7 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
     stopsAuction: false,
     orElse: [],
     holdsLess: false,
+    from: 'wallet',
     canFall: true,
     owner: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
     protocol: 'xoxno',

@@ -5,7 +5,13 @@ import { controllers, vaults } from '@akkuea/safer-xoxno';
 import { Address, Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { callFor, NetError, netFromText, termsOf } from '../src/index.ts';
 import { isCancel, nothingFor } from '../src/net.ts';
-import { BLEND_REQUEST, blendCall, xoxnoAmounts } from '../src/payment.ts';
+import {
+  BLEND_REQUEST,
+  blendCall,
+  offsetBlend,
+  offsetXoxno,
+  xoxnoAmounts,
+} from '../src/payment.ts';
 import { transfer, unsigned } from './fake.ts';
 
 const [POOL] = pools.testnet;
@@ -248,6 +254,62 @@ describe('is nothing but one repayment, so it refuses', () => {
       expect(() => netFromText(text)).toThrow(NetError);
     },
   );
+});
+
+describe('a repayment with the collateral of the loan', () => {
+  const market = `hub2:${USDC}`;
+  const xoxno = offsetXoxno('7', owner, market, 100n);
+  const blend = offsetBlend(POOL, owner, USDC, 100n);
+  const args = xoxno.args ?? [];
+  const without = (at: number, value: xdr.ScVal) => ({
+    ...xoxno,
+    args: args.map((given, index) => (index === at ? value : given)),
+  });
+  const onBlendWith = (...requests: Parameters<typeof blendCall>[2]) => ({
+    ...blendCall(POOL, owner, requests),
+    method: 'submit_with_allowance',
+  });
+  const take = { type: 3, asset: USDC, units: 100n };
+
+  test('is read as one, and takes nothing from the wallet', async () => {
+    const shared = { owner, asset: USDC, units: 100n, from: 'loan', stopsAuction: false };
+    expect(termsOf(entryFor(xoxno, []))).toMatchObject({ ...shared, market });
+    expect(termsOf(entryFor(blend, []))).toMatchObject({ ...shared, market: USDC });
+    const stops = offsetBlend(POOL, owner, USDC, 100n, [{ type: 9, asset: USDC, units: 0n }]);
+    expect(termsOf(entryFor(stops, [])).stopsAuction).toBe(true);
+    expect(termsOf(entryFor(onBlend)).from).toBe('wallet');
+
+    const never = () => Promise.reject(new Error('nothing to read'));
+    const loan = { protocol: 'xoxno', account: '7' } as const;
+    const payment = { kind: 'offset', loan, owner, market, units: 100n } as const;
+    expect(await callFor(never, payment)).toEqual(xoxno);
+    const there = { ...payment, loan: { protocol: 'blend', pool: POOL }, market: USDC } as const;
+    expect(await callFor(never, there)).toEqual(blend);
+  });
+
+  const other = args[4] ?? u32(0);
+  const cases: [string, string][] = [
+    ['a payment from the wallet as well', entryFor(blend, pays(POOL))],
+    ['the same on XOXNO', entryFor(xoxno, pays(vaults.testnet))],
+    ['more taken out than repaid', entryFor(onBlendWith(repay, { ...take, units: 101n }), [])],
+    ['another asset taken out', entryFor(onBlendWith(repay, { ...take, asset: XLM }), [])],
+    ['a loan in place of a withdrawal', entryFor(onBlendWith(repay, { ...take, type: 4 }), [])],
+    ['something after both', entryFor(onBlendWith(repay, take, take), [])],
+    ['a sale in an exchange', entryFor(without(5, xdr.ScVal.scvBytes(new Uint8Array([1]))), [])],
+    ['no word about an exchange', entryFor(without(5, u32(0)), [])],
+    ['the debt of another hub', entryFor(offsetsHub(u32(1)), [])],
+    ['collateral of another kind', entryFor(without(2, u32(0)), [])],
+    ['a debt of no kind', entryFor(without(4, encode.nothing), [])],
+    ['a last word that says yes', entryFor(without(6, xdr.ScVal.scvBool(true)), [])],
+    ['one more argument', entryFor({ ...xoxno, args: [...args, other] }, [])],
+    ['a loan of somebody else', entryFor(without(0, address(thief)), [])],
+  ];
+  function offsetsHub(hub: xdr.ScVal) {
+    return without(4, encode.struct({ hub_id: hub, asset: address(USDC) }));
+  }
+  test.each(cases)('is refused with %s', (_, entry) => {
+    expect(() => termsOf(entry)).toThrow(NetError);
+  });
 });
 
 test('a cancellation moves nothing, and does nothing else', () => {

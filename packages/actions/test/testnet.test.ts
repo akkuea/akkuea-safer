@@ -87,6 +87,28 @@ test('sends a net once, from an account that is not the borrower', async () => {
   expect(await testnet.sendNet(entry).catch(String)).toContain('ExistingValue');
 });
 
+test.each([
+  [{ protocol: 'xoxno', account: '127' }, `hub1:${USDC}`, 'repay_debt_with_collateral', 1],
+  [{ protocol: 'blend', pool: pools.testnet[0] }, USDC, 'submit_with_allowance', 2],
+] as const)(
+  'a loan can pay by itself, and its signature is good for nothing else: %p',
+  async (loan, market, method, halves) => {
+    const entries = await signedParts({ kind: 'offset', loan, owner, market, units: 100n }, [50n]);
+    expect(entries).toHaveLength(2 * halves);
+    const net = makeNet(parseWad('1.2'), entries);
+    expect(checkNet(net)).toMatchObject({ loan, from: 'loan', units: 100n });
+    expect(paymentsOf(net).map(({ entry }) => termsOf(entry).units)).toEqual([100n, 50n]);
+    const answers = await testnet.misuse(net.entry);
+    expect(answers.map(({ said }) => said === null)).toEqual([true, false, false, false]);
+    // The same debt and number, but from the wallet, is another net.
+    const fromWallet = await signedParts({ kind: 'repay', loan, owner, market, units: 40n });
+    expect(() => makeNet(net.limit, [...entries, ...fromWallet])).toThrow('not for the same debt');
+    await testnet.sendNet(net.entry);
+    expect(fake.sent.map((sent) => sent.method)).toEqual([method]);
+    expect(await testnet.rehearse(paymentsOf(net)[1]?.entry ?? '')).toBe('used');
+  },
+);
+
 test.each(['XOXNO', 'Blend'])(
   'the signature of a net on %s is good for nothing else',
   async (name) => {

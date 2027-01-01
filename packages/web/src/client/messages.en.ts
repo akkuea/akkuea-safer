@@ -524,6 +524,15 @@ const en = {
     text: 'A repayment that you sign today and that waits. If health falls below your limit, anyone who has it can send it, and it can only pay this debt.',
     notYours:
       'Only the owner of this loan can sign for it. Connect the wallet that opened it, or open one of your own with test money.',
+    from: 'What pays',
+    fromWallet: 'My wallet',
+    fromLoan: 'The loan itself',
+    fromLoanText: (asset: string) =>
+      `Collateral in ${asset} pays the debt in ${asset}, so your wallet can be empty and nothing is sold. If the loan is liquidated anyway, that collateral can go too. If you will not need this money back, repaying today helps more.`,
+    lacks: (paid: string) =>
+      `Your loan has to hold that as collateral first. Add ${paid} from your wallet, and then sign.`,
+    addReserve: 'Add it to the loan',
+    lowest: (health: string) => `The protocol takes it while health is above ${health}.`,
     when: 'Repay if health falls below',
     goal: 'And go back to a health of',
     lasts: 'Lasts',
@@ -535,8 +544,12 @@ const en = {
     how: 'How it pays',
     inOne: 'All at once',
     inTwo: 'In two steps',
-    summaryOfTwo: ([limit, paid]: [string, string], [lower, rest]: [string, string]) =>
-      `If health falls below ${limit}, repay ${paid} from your wallet. If it still falls below ${lower}, repay ${rest} more. Each step is half of the amount in the plan.`,
+    summaryOfTwo: (
+      from: 'wallet' | 'loan',
+      [limit, paid]: [string, string],
+      [lower, rest]: [string, string],
+    ) =>
+      `If health falls below ${limit}, repay ${paid} ${from === 'loan' ? 'with collateral of the loan' : 'from your wallet'}. If it still falls below ${lower}, repay ${rest} more. Each step is half of the amount in the plan.`,
     asksForTwo: (times: number) =>
       `Your wallet will ask you to sign ${times} times. Each step has a number of its own, so each pays once at most.`,
     second: 'Second step',
@@ -544,8 +557,8 @@ const en = {
     asks: (times: number) =>
       `Your wallet will ask you to sign ${times} times. All of them carry one number, so only one can ever be used.`,
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
-    summary: (limit: string, paid: string) =>
-      `If health falls below ${limit}, repay ${paid} from your wallet. To choose the amount yourself, change it in the plan.`,
+    summary: (from: 'wallet' | 'loan', limit: string, paid: string) =>
+      `If health falls below ${limit}, repay ${paid} ${from === 'loan' ? 'with collateral of the loan' : 'from your wallet'}. To choose the amount yourself, change it in the plan.`,
     lifts: (health: string) =>
       `Sent right at your limit, it would lift health to ${health}. After a deeper fall it ends lower.`,
     liftsAll: 'It repays the whole debt, so nothing would be left to liquidate.',
@@ -564,6 +577,8 @@ const en = {
     waitingText: (limit: string, paid: string, place: string) =>
       `While this page is open it looks every 15 seconds. If health falls below ${limit}, it repays ${paid} to ${place}.`,
     sent: 'It repaid the loan',
+    sentOffset: (paid: string, place: string) =>
+      `Health was below the limit, so ${place} took ${paid} of collateral and paid the debt with it. Nothing left the wallet of the borrower, and Safer has no key.`,
     sentText: (paid: string, place: string) =>
       `Health was below the limit, so ${paid} went from the wallet of the borrower to ${place}. Safer sent it without having any key.`,
     calledOff: 'It called off the liquidation',
@@ -580,6 +595,9 @@ const en = {
     short: 'The wallet does not have enough',
     shortText: (paid: string) =>
       `It would pay ${paid}, and the wallet of the borrower holds less. It works again once the money is there.`,
+    shortInLoan: 'The loan does not hold enough',
+    shortInLoanText: (paid: string) =>
+      `It would pay ${paid} with collateral of the loan. The loan holds less of it now, or its health is too low for the protocol to take it.`,
     auction: 'Its liquidation has begun',
     auctionText:
       'Blend refuses a plain repayment while a liquidation is open. Whoever owes can still repay and call it off in one call, or sign a new safety net, which also works then.',
@@ -632,6 +650,10 @@ const en = {
         'Stellar checks the payment and not your health, so the limit is a promise of whoever watches.',
       ],
     ],
+    offsetPromise: [
+      'Pay this debt',
+      'That amount, to that loan, with collateral of the same asset that is in it. Once.',
+    ],
     bothTimes: [
       'Also in a liquidation',
       'One of the signatures repays and calls it off. All of them carry one number, so only one can ever be used.',
@@ -657,7 +679,13 @@ const en = {
       otherwise: 'Refused for another reason. This is what Stellar said:',
     },
     happened: 'What just happened',
-    story: (health: string, limit: string, place: string, fell: boolean) => [
+    story: (
+      health: string,
+      limit: string,
+      place: string,
+      fell: boolean,
+      from: 'wallet' | 'loan',
+    ) => [
       ['The borrower signed', 'One repayment, and nothing else. The key stayed with them.'],
       ...(fell
         ? [['Health fell', 'The borrower took collateral out, and signed nothing more.']]
@@ -668,7 +696,7 @@ const en = {
       ],
       [
         'Stellar checked it',
-        `The signature allowed that payment, so ${place} took it from the wallet.`,
+        `The signature allowed that payment, so ${place} took it from ${from === 'loan' ? 'the collateral' : 'the wallet'}.`,
       ],
     ],
     share: 'Leave it with somebody',

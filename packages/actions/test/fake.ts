@@ -94,7 +94,7 @@ function isSigned(entry: xdr.SorobanAuthorizationEntry): boolean {
 export function unsigned(
   owner: string,
   call: xdr.InvokeContractArgs,
-  payments: readonly xdr.InvokeContractArgs[] = [paymentOf(owner, call)],
+  payments: readonly xdr.InvokeContractArgs[] = movesNothing(call) ? [] : [paymentOf(owner, call)],
 ): xdr.SorobanAuthorizationEntry {
   const tree = (
     args: xdr.InvokeContractArgs,
@@ -119,6 +119,10 @@ export function unsigned(
     ),
   });
 }
+
+/** Whether it pays with what is in the loan already. */
+const movesNothing = ({ functionName }: xdr.InvokeContractArgs) =>
+  ['repay_debt_with_collateral', 'submit_with_allowance'].includes(String(functionName));
 
 /** Finds the asset and the amount in a repayment, whichever protocol it is for. */
 function paymentOf(owner: string, call: xdr.InvokeContractArgs): xdr.InvokeContractArgs {

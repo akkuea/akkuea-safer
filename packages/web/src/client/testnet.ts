@@ -1,5 +1,5 @@
 import type { LoanId } from '@akkuea/safer-actions';
-import { parseWad, WAD } from '@akkuea/safer-core';
+import { parseWad, reserveIn, WAD } from '@akkuea/safer-core';
 import { COPIES } from '../shared/testnet.ts';
 import type { ActFailure, Ask, AnswerTo, NetLook, Protocol, ToSign } from '../shared/testnet.ts';
 import type { ValuedLoan } from '../shared/loans.ts';
@@ -30,7 +30,7 @@ export type Work =
       readonly problem?: Problem;
     }
   | {
-      readonly what: 'pay' | 'net' | 'cancel' | 'fall' | 'settle';
+      readonly what: 'pay' | 'net' | 'reserve' | 'cancel' | 'fall' | 'settle';
       readonly signing: boolean;
       readonly problem?: Problem;
       /** The transaction that paid. */
@@ -72,6 +72,8 @@ export interface Wish {
   readonly half: boolean;
   /** The health to go back to from the limit, which then decides the amount of the plan. */
   readonly goal: bigint | null;
+  /** What pays: the wallet, or collateral of the same asset that is in the loan. */
+  readonly from: 'wallet' | 'loan';
   /** Whether to pay one half at the limit, and the other only if health goes on falling. */
   readonly twice: boolean;
 }
@@ -83,13 +85,35 @@ export interface Step {
 }
 
 /** What to sign for a wish. The second step acts halfway between the limit and liquidation. */
-export function stepsOf({ amount }: Pick<Plan, 'amount'>, { limit, twice }: Wish): readonly Step[] {
+export function stepsOf(
+  { amount }: Pick<Plan, 'amount'>,
+  { limit, twice }: Pick<Wish, 'limit' | 'twice'>,
+): readonly Step[] {
   if (!twice) return [{ limit, amount }];
   const first = (amount + 1n) / 2n;
   return [
     { limit, amount: first },
     { limit: WAD + (limit - WAD) / 2n, amount: amount - first },
   ];
+}
+
+/**
+ * How much collateral a loan lacks to make the repayment of a plan by itself. Nothing when it is a thousandth or
+ * less, because a deposit comes back a hair smaller.
+ */
+export function lacksFor({ position }: Pick<ValuedLoan, 'position'>, plan: Plan): bigint {
+  const lacks = plan.amount - (reserveIn(position, plan.market)?.amount ?? 0n);
+  return lacks * 1000n > plan.amount ? lacks : 0n;
+}
+
+/** What a net will pay: the plan, or what the loan holds when that is a hair less. */
+export function paidBy(
+  { position }: Pick<ValuedLoan, 'position'>,
+  { market, amount }: Plan,
+  { from }: Pick<Wish, 'from'>,
+): bigint {
+  const held = from === 'loan' ? reserveIn(position, market)?.amount : undefined;
+  return held !== undefined && held < amount ? held : amount;
 }
 
 export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;
@@ -211,12 +235,22 @@ export async function signAhead(
   signer: Signer,
   loan: ValuedLoan,
   { market, amount }: Plan,
-  { limit, days, half }: Pick<Wish, 'limit' | 'days' | 'half'>,
+  { limit, days, half, from }: Pick<Wish, 'limit' | 'days' | 'half' | 'from'>,
   tell: () => void,
   ask: Asker = askServer,
 ): Promise<string> {
   const owner = signer.address;
-  const unsigned = await ask({ do: 'net', loan: loanOf(loan), owner, market, amount, days, half });
+  const unsigned = await ask({
+    do: 'net',
+    loan: loanOf(loan),
+    owner,
+    market,
+    amount,
+    days,
+    // The collateral of a loan is there or it is not, so there is nothing to halve.
+    half: half && from === 'wallet',
+    ...(from === 'loan' && { fromLoan: { limit } }),
+  });
   tell();
   const signatures: string[] = [];
   // One after another, because a wallet shows them so.

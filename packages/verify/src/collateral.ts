@@ -1,20 +1,15 @@
 #!/usr/bin/env bun
 /**
- * Can a loan be repaid with its own collateral, without money in the wallet? Two ways, on testnet, with the
- * protocols' own calls: now, and signed in advance for a stranger to send. An experiment: nothing else in
- * Safer uses it.
+ * A loan that repays with its own collateral, without money in the wallet, on testnet. First the way that Safer does
+ * not offer, which sells collateral in an exchange: now, and signed in advance. Then the one that it does, with
+ * collateral of the asset that the loan owes.
  *
  *   bun run verify:collateral
  */
-import { createSafer, formatWad, riskOf } from '@akkuea/safer';
+import { createNets, createSafer, formatWad, parseWad, riskOf } from '@akkuea/safer';
 import { createPractice, practiceWallet } from '@akkuea/safer/practice';
-import {
-  BLEND_REQUEST,
-  blendCall,
-  callFor,
-  createTestnet,
-  type LoanId,
-} from '@akkuea/safer-actions';
+import { createTestnet, type LoanId } from '@akkuea/safer-actions';
+import { rescale } from '@akkuea/safer-core';
 import { anyLedger, decode, encode, networks, type ContractCall } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
 import { xdr } from '@stellar/stellar-sdk';
@@ -39,7 +34,7 @@ async function open(protocol: LoanId['protocol']) {
     const [owed] = found.position.debt;
     const held = found.position.collateral.find(({ market }) => market !== owed?.market);
     if (!owed || !held) throw new Error('it holds or owes nothing');
-    return { owed, held, health: riskOf(found).health ?? 0n };
+    return { found, owed, held, health: riskOf(found).health ?? 0n };
   };
   const send = async (call: ContractCall): Promise<string> => {
     const { xdr: unsigned } = await testnet.prepare(address, call);
@@ -47,10 +42,9 @@ async function open(protocol: LoanId['protocol']) {
     const { signedTxXdr } = await wallet.signTransaction(unsigned, options);
     return (await testnet.submit(signedTxXdr)).hash;
   };
-  /** Its owner signs it, the loan falls, and a stranger sends it. Then the stranger tries once more. */
-  const sendAhead = async (call: ContractCall, { falls = false } = {}): Promise<void> => {
+  /** Its owner signs it, and a stranger sends it. Then the stranger tries once more. */
+  const sendAhead = async (call: ContractCall): Promise<void> => {
     const { signed, payments } = await stranger.sign(wallet, call);
-    if (falls) await practice.fall(wallet, loan);
     const before = await read();
     const hash = await stranger.send(call, signed);
     const after = await read();
@@ -60,6 +54,7 @@ async function open(protocol: LoanId['protocol']) {
   };
   return {
     loan,
+    wallet,
     address,
     read,
     send,
@@ -114,42 +109,42 @@ async function throughExchange(): Promise<void> {
 }
 
 /**
- * Everything that the wallet holds of what it owes goes into the loan as collateral. Half of it repays there.
+ * What Safer offers: a loan that holds some of what it owes signs a net that pays with that. The wallet is left
+ * empty, the loan falls, and somebody else sends it.
  */
 async function withReserve(protocol: LoanId['protocol']): Promise<void> {
-  const { loan, address, read, send, sendAhead, giveBack } = await open(protocol);
-  const view = anyLedger(testnet.reads);
+  const { loan, wallet, address, read, giveBack } = await open(protocol);
+  const nets = createNets();
+  const limit = parseWad('1.2');
   try {
-    const { owed } = await read();
+    const { owed, found } = await read();
     const balance = () =>
-      view(
+      anyLedger(testnet.reads)(
         { contract: owed.asset, method: 'balance', args: [encode.address(address)] },
         decode.i128,
       );
-    const reserve = await balance();
+    const all = rescale(await balance(), 7, 18, 'down');
     const { market } = owed;
-    await send(await callFor(view, { kind: 'add', loan, owner: address, market, units: reserve }));
-    const units = reserve / 2n;
-    console.log(`PASS  A reserve inside a loan on ${protocol} repays, signed in advance`);
-    console.log(`      The wallet holds ${await balance()} of it now`);
-    await sendAhead(
-      loan.protocol === 'xoxno'
-        ? settle(loan.account, address, part(market).key, units, part(market).key, NOTHING)
-        : netted(
-            blendCall(loan.pool, address, [
-              { type: BLEND_REQUEST.repay, asset: market, units },
-              { type: BLEND_REQUEST.take, asset: market, units },
-            ]),
-          ),
-      { falls: true },
-    );
+    const added = await nets.reserve(wallet, { loan: found, market, amount: all });
+    console.log(`PASS  A loan on ${protocol} holds what it owes as collateral: ${added}`);
+    console.log(`      The wallet has ${await balance()} of it left`);
+
+    const wish = { loan: found, market, amount: all / 3n, limit, from: 'loan' } as const;
+    const net = await nets.sign(wallet, wish);
+    console.log(`PASS  It signed a net that pays with that: ${(await nets.look(net)).state}`);
+    const fell = await practice.fall(wallet, loan);
+    const look = await nets.look(net);
+    if (look.state !== 'sent') throw new Error(`it is ${look.state}`);
+    const { health, after } = look;
+    if (after === null || after <= health) throw new Error('health did not rise');
+    const rise = `${formatWad(health, 4)}, ${formatWad(after, 4)}`;
+    console.log(`PASS  It fell, ${fell}`);
+    console.log(`      and a stranger sent the net: ${look.hash}`);
+    console.log(`      Health: ${rise}. Once more: ${(await nets.look(net)).state}`);
   } finally {
     await giveBack();
   }
 }
-
-/** Blend's other door, which moves only the difference between what comes in and what goes out. */
-const netted = (call: ContractCall): ContractCall => ({ ...call, method: 'submit_with_allowance' });
 
 /** XOXNO's own repayment from collateral, with the exchange that it goes through, if any. */
 const settle = (
@@ -175,8 +170,8 @@ const settle = (
 
 for (const [name, attempt] of [
   ['an exchange on XOXNO', throughExchange],
-  ['a reserve on XOXNO', () => withReserve('xoxno')],
-  ['a reserve on Blend', () => withReserve('blend')],
+  ['the collateral of a loan on XOXNO', () => withReserve('xoxno')],
+  ['the collateral of a loan on Blend', () => withReserve('blend')],
 ] as const) {
   await attempt().catch((error: unknown) => {
     console.error(`FAIL  ${name}: ${reasonOf(error)}`);

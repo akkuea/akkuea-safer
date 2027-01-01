@@ -1,10 +1,12 @@
 import {
   callFor,
   checkNet,
+  checkOffset,
   DAY,
   FALLEN,
   fallOf,
   lookAfter,
+  lowestOf,
   makeNet,
   MOST_AMOUNTS,
   NetError,
@@ -47,7 +49,13 @@ export function createDesk(testnet: Testnet): Desk {
     { loan, owner, market, amount }: Extract<Ask, { do: 'pay' | 'net' }>,
   ): Promise<Payment> => {
     const decimals = await decimalsOf(view, assetOf(market));
-    return { kind, loan, owner, market, units: rescale(amount, 18, decimals, 'up') };
+    return {
+      kind,
+      loan,
+      owner,
+      market,
+      units: rescale(amount, 18, decimals, kind === 'offset' ? 'down' : 'up'),
+    };
   };
 
   const answer = async (ask: Ask): Promise<Answers[keyof Answers]> => {
@@ -67,7 +75,8 @@ export function createDesk(testnet: Testnet): Desk {
         return testnet.prepare(ask.owner, call);
       }
       case 'net': {
-        const payment = await paymentOf('repay', ask);
+        const payment = await paymentOf(ask.fromLoan ? 'offset' : 'repay', ask);
+        if (ask.fromLoan) await checkOffset(testnet.reads, ask, ask.fromLoan.limit);
         const call = await callFor(view, payment);
         const half = payment.units / 2n;
         return testnet.prepareNet(
@@ -120,6 +129,8 @@ export function createDesk(testnet: Testnet): Desk {
         const [all = 0n, ...less] = paymentsOf(net).map(({ entry }) => termsOf(entry).units);
         const pays = 'units' in look ? look.units : all;
         const inTokens = (units: bigint) => rescale(units, decimals, 18, 'down');
+        const isOpen = look.state !== 'sent' && look.state !== 'used' && look.state !== 'expired';
+        const offset = { ...terms, amount: inTokens(all) };
         return {
           state: look.state,
           health: look.health,
@@ -140,6 +151,8 @@ export function createDesk(testnet: Testnet): Desk {
           asset: names.get(terms.asset) ?? shorten(terms.asset),
           amount: inTokens(look.state === 'sent' ? pays : all),
           orElse: less.map(inTokens),
+          from: terms.from,
+          ...(terms.from === 'loan' && isOpen && { lowest: await lowestOf(testnet.reads, offset) }),
           holdsLess: pays < all,
           secondsLeft: Math.max(0, terms.expires - sequence) * LEDGER,
         };
@@ -201,7 +214,10 @@ function readAsk(asked: unknown): Ask {
       if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > LONGEST_DAYS) {
         return invalid('days');
       }
-      return { do: 'net', days, half: said['half'] === true, ...amount() };
+      const fromLoan = said['fromLoan'] !== undefined && {
+        fromLoan: { limit: readAmount(object(said['fromLoan'])['limit']) },
+      };
+      return { do: 'net', days, half: said['half'] === true, ...fromLoan, ...amount() };
     }
     case 'seal':
       return {

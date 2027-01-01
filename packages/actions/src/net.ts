@@ -8,7 +8,7 @@ import { BLEND_REQUEST, type LoanId } from './payment.ts';
 /**
  * A repayment that a borrower signed in advance. It waits, and anyone who has it can send it, once and
  * before it expires. The signature covers one call to the protocol's own contract, so whoever sends
- * it can only pay that debt, with that amount, from the borrower's own wallet.
+ * it can only pay that debt, with that amount, from the borrower's own wallet or from the loan's own collateral.
  */
 export interface SafetyNet extends SignedPayment {
   /** Send it when health falls below this, as a wad. A wish for whoever watches: nothing signs it. */
@@ -39,6 +39,8 @@ export interface NetTerms {
   readonly market: string;
   readonly asset: string;
   readonly units: bigint;
+  /** What pays: the owner's wallet, or collateral of the same asset that is in the loan. */
+  readonly from: 'wallet' | 'loan';
   /** The last ledger in which it is valid. */
   readonly expires: number;
   readonly signed: boolean;
@@ -113,7 +115,7 @@ export function checkNet(net: Omit<SafetyNet, 'limit'>): NetTerms {
   if (payments.length > MOST_AMOUNTS) refuse('it has too many amounts');
   const terms = termsOf(net.entry);
   const isSame = (other: NetTerms) =>
-    (['number', 'owner', 'market', 'expires'] as const).every(
+    (['number', 'owner', 'market', 'expires', 'from'] as const).every(
       (part) => terms[part] === other[part],
     ) &&
     // On XOXNO the contract is the same for everybody, and the account says which loan it is.
@@ -148,15 +150,25 @@ export function termsOf(entry: string): NetTerms {
   const { contract, method, args } = call;
   const said = args.map((value): unknown => scValToNative(value));
 
-  const paid = ((): Pick<NetTerms, 'loan' | 'market' | 'asset' | 'units' | 'stopsAuction'> => {
-    if (contract === controllers.testnet && method === 'repay') return readXoxno(said, owner);
-    if ((pools.testnet as readonly string[]).includes(contract) && method === 'submit') {
-      return readBlend(contract, said, owner);
+  const paid = ((): Paid => {
+    if (contract === controllers.testnet) {
+      if (method === 'repay') return readXoxno(said, owner);
+      if (method === 'repay_debt_with_collateral') return readXoxnoOffset(said, owner);
+    }
+    if ((pools.testnet as readonly string[]).includes(contract)) {
+      if (method === 'submit') return readBlend(contract, said, owner);
+      if (method === 'submit_with_allowance') return readBlend(contract, said, owner, 'loan');
     }
     return refuse('it calls a contract that we do not know');
   })();
 
+  const expires = signatureExpirationLedger ?? 0;
+  const terms = { ...paid, owner, expires, signed, number: String(nonce), call };
   const [transfer, ...others] = invocation.subInvocations;
+  // What is in the loan already moves nothing. A signature that allows a payment as well is for something else.
+  if (paid.from === 'loan') {
+    return transfer ? refuse('it takes something from the wallet too') : terms;
+  }
   const moved = transfer ? callOf(transfer) : null;
   if (!transfer || !moved || others.length > 0 || transfer.subInvocations.length > 0) {
     return refuse('it moves more than one payment');
@@ -171,8 +183,7 @@ export function termsOf(entry: string): NetTerms {
   ) {
     return refuse('it moves something other than the repayment');
   }
-  const expires = signatureExpirationLedger ?? 0;
-  return { ...paid, owner, expires, signed, number: String(nonce), call };
+  return terms;
 }
 
 /** The contract of XLM on testnet. */
@@ -219,6 +230,8 @@ function callOf(
   };
 }
 
+type Paid = Pick<NetTerms, 'loan' | 'market' | 'asset' | 'units' | 'stopsAuction' | 'from'>;
+
 function readXoxno([caller, account, payments, ...rest]: unknown[], owner: string) {
   const [payment, ...others] = Array.isArray(payments) ? (payments as unknown[]) : [];
   const [key, units] = Array.isArray(payment) ? (payment as unknown[]) : [];
@@ -239,11 +252,50 @@ function readXoxno([caller, account, payments, ...rest]: unknown[], owner: strin
     asset,
     units,
     stopsAuction: false,
+    from: 'wallet',
   } as const;
 }
 
-function readBlend(pool: string, [from, spender, to, requests, ...rest]: unknown[], owner: string) {
-  const [request, second, ...others] = Array.isArray(requests) ? (requests as unknown[]) : [];
+/** The same asset goes out as collateral and comes in as a repayment, with no exchange in between. */
+function readXoxnoOffset(
+  [caller, account, held, units, owed, exchange, last, ...rest]: unknown[],
+  owner: string,
+): Paid {
+  const { hub_id: hub, asset } = (held ?? {}) as { hub_id?: unknown; asset?: unknown };
+  const { hub_id: toHub, asset: toAsset } = (owed ?? {}) as Record<string, unknown>;
+  if (
+    caller !== owner ||
+    typeof account !== 'bigint' ||
+    typeof hub !== 'number' ||
+    typeof asset !== 'string' ||
+    typeof units !== 'bigint' ||
+    hub !== toHub ||
+    asset !== toAsset ||
+    !(exchange instanceof Uint8Array && exchange.length === 0) ||
+    last !== false ||
+    rest.length > 0
+  ) {
+    return refuse('it is not one repayment from the collateral of the same asset on XOXNO');
+  }
+  return {
+    loan: { protocol: 'xoxno', account: account.toString() },
+    market: marketId({ hub_id: hub, asset }),
+    asset,
+    units,
+    stopsAuction: false,
+    from: 'loan',
+  };
+}
+
+function readBlend(
+  pool: string,
+  [from, spender, to, requests, ...rest]: unknown[],
+  owner: string,
+  source: NetTerms['from'] = 'wallet',
+): Paid {
+  const [request, ...after] = Array.isArray(requests) ? (requests as unknown[]) : [];
+  const taken = source === 'loan' ? after.shift() : undefined;
+  const [second, ...others] = after;
   const { address, amount, request_type } = (request ?? {}) as Record<string, unknown>;
   if (
     from !== owner ||
@@ -255,6 +307,16 @@ function readBlend(pool: string, [from, spender, to, requests, ...rest]: unknown
     others.length + rest.length > 0
   ) {
     return refuse('it is not one repayment on Blend');
+  }
+  if (source === 'loan') {
+    const same = (taken ?? {}) as Record<string, unknown>;
+    if (
+      same['request_type'] !== BLEND_REQUEST.take ||
+      same['address'] !== address ||
+      same['amount'] !== amount
+    ) {
+      return refuse('it does not take out as collateral exactly what it repays');
+    }
   }
   if (second !== undefined) {
     const more = second as Record<string, unknown>;
@@ -273,5 +335,6 @@ function readBlend(pool: string, [from, spender, to, requests, ...rest]: unknown
     asset: address,
     units: amount,
     stopsAuction: second !== undefined,
-  } as const;
+    from: source,
+  };
 }

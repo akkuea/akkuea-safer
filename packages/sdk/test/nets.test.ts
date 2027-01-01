@@ -107,6 +107,23 @@ test('cancels a net for everybody who has it', async () => {
   expect(await nets.look(net)).toMatchObject({ state: 'used', over: true });
 });
 
+test('a loan pays by itself once it holds some of what it owes', async () => {
+  const fromLoan: Wish = { ...wish, from: 'loan' };
+  const early = await nets.sign(wallet, fromLoan).catch(String);
+  expect(early).toContain('does not hold that much of what it owes');
+
+  await testnetKnows();
+  expect(await nets.reserve(wallet, wish)).toMatch(/^[0-9a-f]{64}$/);
+  expect(fake.sent.at(-1)?.method).toBe('supply');
+  progress = { ...progress, reserve: 300n };
+  const net = await nets.sign(wallet, fromLoan);
+  expect(await nets.read(net)).toMatchObject({ from: 'loan', amount: wish.amount, asset: USDC });
+  expect(await nets.look(net)).toMatchObject({ state: 'waiting' });
+  // XOXNO would refuse it by then, so nobody signs it and trusts it.
+  const late = await nets.sign(wallet, { ...fromLoan, limit: parseWad('1.01') }).catch(String);
+  expect(late).toContain('choose a higher limit');
+});
+
 test('asks twice on Blend, for one repayment that also stops a liquidation', async () => {
   const [pool] = pools.testnet;
   let asked = 0;

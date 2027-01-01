@@ -1,6 +1,6 @@
 import { mulDiv, WAD } from '@akkuea/safer-core';
 import type { NetLook } from '../../shared/testnet.ts';
-import { amount, health, limitAt } from '../format.ts';
+import { amount, health, limitAt, toShown } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
 import { hrefOf, onTestnet } from '../route.ts';
 import { messagesOf, type State, type Watched } from '../state.ts';
@@ -141,8 +141,8 @@ export function netPage(state: State): Html {
       // Of one that was cancelled, or that expired, nobody can do anything.
       (look.state === 'sent' || !isOver(look)) &&
       html`<div class="protocols">
-        ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), limitAt(look.limit), place, kept?.fell !== undefined)))}
-        ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons([...t.promises.slice(0, 1), ...(less === undefined ? [] : [t.lessToo]), ...(look.stopsAuction ? [t.bothTimes] : []), ...t.promises.slice(1)]))}
+        ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), limitAt(look.limit), place, kept?.fell !== undefined, look.from)))}
+        ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons([...(look.from === 'loan' ? [t.offsetPromise] : t.promises.slice(0, 1)), ...(less === undefined ? [] : [t.lessToo]), ...(look.stopsAuction ? [t.bothTimes] : []), ...t.promises.slice(1)]))}
         ${
           !isOver(look) &&
           panel(
@@ -174,21 +174,23 @@ function wordsFor(
   const paid = inAsset(look.amount);
   const [less] = look.orElse;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
+  const isOffset = look.from === 'loan';
+  const shortInLoan: [string, string] = [t.shortInLoan, t.shortInLoanText(paid)];
   const words: Record<NetLook['state'], [string, string]> = {
     waiting: [
       t.waiting,
-      `${t.waitingText(limitAt(look.limit), paid, place)}${look.holdsLess && less !== undefined ? ` ${t.holdsLess(inAsset(less))}` : ''}`,
+      `${t.waitingText(limitAt(look.limit), paid, place)}${look.holdsLess && less !== undefined ? ` ${t.holdsLess(inAsset(less))}` : ''}${look.lowest == null || look.lowest < WAD ? '' : ` ${t.lowest(health(toShown(look.lowest, 2, 'up')))}`}`,
     ],
     sent:
       look.calledOff === true
         ? [t.calledOff, t.calledOffText(paid, place)]
-        : [t.sent, t.sentText(paid, place)],
+        : [t.sent, (isOffset ? t.sentOffset : t.sentText)(paid, place)],
     used: cancelled === undefined ? [t.used, t.usedText] : [t.cancelled, t.cancelledText],
     expired: [t.expired, t.expiredText],
-    short: [t.short, t.shortText(paid)],
+    short: isOffset ? shortInLoan : [t.short, t.shortText(paid)],
     auction: [t.auction, t.auctionText],
     forged: [t.forged, t.forgedText],
-    refused: [t.refused, t.refusedText],
+    refused: isOffset ? shortInLoan : [t.refused, t.refusedText],
   };
   return words[look.state];
 }

@@ -2,7 +2,7 @@ import { encode, type ContractCall } from '@akkuea/safer-soroban';
 import { vaults } from '@akkuea/safer-xoxno';
 import { Address, xdr } from '@stellar/stellar-sdk';
 import type { NetTerms } from './net.ts';
-import { BLEND_REQUEST, blendCall, repayXoxno } from './payment.ts';
+import { BLEND_REQUEST, blendCall, offsetBlend, offsetXoxno, repayXoxno } from './payment.ts';
 
 /** The same credentials, and so the same number, on another call and what it moves. */
 export function carrying(
@@ -43,18 +43,23 @@ export const transfer = (asset: string, from: string, to: string, units: bigint)
  */
 export function sameDebt(
   entry: xdr.SorobanAuthorizationEntry,
-  { loan, owner, market, asset }: NetTerms,
+  { loan, owner, market, asset, from }: NetTerms,
   units: bigint,
   { stopsAuction = false } = {},
 ): xdr.SorobanAuthorizationEntry {
+  const stop = stopsAuction ? [{ type: BLEND_REQUEST.stopAuction, asset, units: 0n }] : [];
+  if (from === 'loan') {
+    const offset =
+      loan.protocol === 'xoxno'
+        ? offsetXoxno(loan.account, owner, market, units)
+        : offsetBlend(loan.pool, owner, asset, units, stop);
+    return carrying(entry, offset);
+  }
   const [call, vault] =
     loan.protocol === 'xoxno'
       ? [repayXoxno(loan.account, owner, market, units), vaults.testnet]
       : [
-          blendCall(loan.pool, owner, [
-            { type: BLEND_REQUEST.repay, asset, units },
-            ...(stopsAuction ? [{ type: BLEND_REQUEST.stopAuction, asset, units: 0n }] : []),
-          ]),
+          blendCall(loan.pool, owner, [{ type: BLEND_REQUEST.repay, asset, units }, ...stop]),
           loan.pool,
         ];
   return carrying(entry, call, [transfer(asset, owner, vault, units)]);

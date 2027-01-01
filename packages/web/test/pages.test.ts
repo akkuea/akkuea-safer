@@ -1,3 +1,4 @@
+import { createPosition, parseWad } from '@akkuea/safer-core';
 import { describe, expect, test } from 'bun:test';
 import { act, input, search, visit } from '../src/client/actions.ts';
 import { demoOf, type Demo } from '../src/client/demo.ts';
@@ -9,7 +10,7 @@ import { calm, noTrial, type Reading, type State, type Watched } from '../src/cl
 import type { KeptNet } from '../src/client/testnet.ts';
 import { page } from '../src/client/views/shell.ts';
 import type { Check } from '../src/shared/check.ts';
-import type { Lookup } from '../src/shared/loans.ts';
+import type { Loan, Lookup } from '../src/shared/loans.ts';
 import { NOBODY } from './network.ts';
 import { nets } from './practice.ts';
 import { failures, hardCases, only } from './sandbox.ts';
@@ -81,6 +82,22 @@ const practised = (changes: Partial<State> = {}) => {
     { page: 'loan', of, loan: 'one' },
     { reading: ready(lookup, of), wallet, ...changes },
   );
+};
+const WAD_AND_HALF = 1_500000000000000000n;
+/** The same loan, with some dollars as collateral too. */
+const withReserve = (dollars: string): State => {
+  const state = practised();
+  const { reading } = state;
+  if (reading?.status !== 'ready') throw new Error('it is read');
+  const loans = reading.lookup.loans.map((loan): Loan => {
+    const [owed] = loan.status === 'valued' ? loan.position.debt : [];
+    if (loan.status !== 'valued' || loan.id !== 'one' || !owed) return loan;
+    const amount = parseWad(dollars);
+    const held = { ...owed, amount, value: amount, weighted: (amount * 8n) / 10n };
+    const { collateral, debt } = loan.position;
+    return { ...loan, position: createPosition({ collateral: [...collateral, held], debt }) };
+  });
+  return { ...state, reading: { ...reading, lookup: { ...reading.lookup, loans } } };
 };
 const kept: KeptNet = {
   net: 'waiting',
@@ -581,6 +598,7 @@ describe('on testnet', () => {
       days: 14,
       half: false,
       goal: null,
+      from: 'wallet',
       twice: false,
     });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
@@ -628,6 +646,54 @@ describe('on testnet', () => {
 
     const opened = visit(chosen, { page: 'net', net: 'a', then: 'b' });
     expect(opened.watched?.then).toEqual({ net: 'b', look: null });
+  });
+
+  test('a loan can pay by itself, once it holds some of what it owes', () => {
+    const chosen = act(practised(), 'net-from', 'loan');
+    expect(words(chosen)).toContain('repaying today helps more');
+    expect(words(chosen)).toMatch(/repay ([\d.]+) USDC with collateral of the loan\./);
+    expect(words(chosen)).toMatch(/Add [\d.]+ USDC from your wallet, and then sign/);
+    expect(page(chosen).text).toContain('data-action="add-reserve"');
+    expect(page(chosen).text).not.toContain('data-action="sign-net"');
+    expect(page(chosen).text).not.toContain('data-action="net-half"');
+    expect(words(chosen)).not.toContain('right at your limit');
+    expect(act(chosen, 'net-from', 'wallet').wish.from).toBe('wallet');
+
+    const ready = act(
+      act(withReserve('5000'), 'net-from', 'loan'),
+      'net-goal',
+      String(WAD_AND_HALF),
+    );
+    expect(page(ready).text).toContain('data-action="sign-net"');
+    // More than from the wallet, because that collateral counted for health too.
+    const fromWallet = act(ready, 'net-from', 'wallet');
+    expect(ready.trial.plan?.amount).toBeGreaterThan(fromWallet.trial.plan?.amount ?? 0n);
+    expect(words(input(ready, 'amount', '200'))).toMatch(/it would lift health to 1\.\d\d\./);
+    const twice = { ...act(ready, 'net-steps', 'two'), language: 'es' } as const;
+    expect(words(twice)).toContain('con garantía del préstamo. Si aún así baja');
+    expect(words({ ...chosen, language: 'es' })).toMatch(/Agrega [\d.]+ USDC desde tu billetera/);
+  });
+
+  test('a net of the loan itself says what it pays with, and until when', () => {
+    const look = { ...nets.waiting, from: 'loan', lowest: 1_043200000000000000n } as const;
+    expect(words(watching({ look }))).toContain(
+      'The protocol takes it while health is above 1.05.',
+    );
+    expect(words(watching({ look }))).toContain('with collateral of the same asset');
+    const safe = words(watching({ look: { ...look, lowest: 0n } }));
+    expect(safe).not.toContain('The protocol takes it while');
+    for (const state of ['short', 'refused'] as const) {
+      const gone = watching({ look: { ...nets[state], from: 'loan', lowest: null } });
+      expect(words(gone)).toContain('The loan does not hold enough');
+      expect(words({ ...gone, language: 'es' })).toContain('El préstamo no tiene suficiente');
+    }
+    const sent = watching({ look: { ...nets.sent, from: 'loan' } });
+    expect(words(sent)).toContain('Nothing left the wallet of the borrower');
+    expect(words(sent)).toContain('took it from the collateral');
+    const enEspanol = words({ ...sent, language: 'es' });
+    expect(enEspanol).toContain('lo tomó de la garantía');
+    expect(enEspanol).toContain('no salió nada');
+    expect(words({ ...watching({ look }), language: 'es' })).toContain('por encima de 1.05.');
   });
 
   test('once the first step has paid, the second one waits, and its owner can make it fall again', () => {

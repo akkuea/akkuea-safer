@@ -511,6 +511,15 @@ export const es: Messages = {
     text: 'Un pago que firmas hoy y que espera. Si la salud baja de tu límite, cualquiera que lo tenga puede enviarlo, y solo puede pagar esta deuda.',
     notYours:
       'Solo quien abrió este préstamo puede firmar por él. Conecta esa billetera, o abre uno tuyo con dinero de prueba.',
+    from: 'De dónde sale',
+    fromWallet: 'Mi billetera',
+    fromLoan: 'El mismo préstamo',
+    fromLoanText: (asset) =>
+      `La garantía en ${asset} paga la deuda en ${asset}, así que tu billetera puede estar vacía y no se vende nada. Si igual liquidan el préstamo, también puedes perder esa garantía. Si no vas a necesitar ese dinero de vuelta, pagar hoy ayuda más.`,
+    lacks: (paid) =>
+      `Primero, tu préstamo tiene que tener eso como garantía. Agrega ${paid} desde tu billetera, y después firma.`,
+    addReserve: 'Agregarlo al préstamo',
+    lowest: (health) => `El protocolo la acepta mientras la salud esté por encima de ${health}.`,
     when: 'Pagar si la salud baja de',
     goal: 'Y volver a una salud de',
     lasts: 'Dura',
@@ -522,8 +531,8 @@ export const es: Messages = {
     how: 'Cómo paga',
     inOne: 'Todo de una vez',
     inTwo: 'En dos pasos',
-    summaryOfTwo: ([limit, paid], [lower, rest]) =>
-      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Si aún así baja de ${lower}, paga ${rest} más. Cada paso es la mitad de la cantidad del plan.`,
+    summaryOfTwo: (from, [limit, paid], [lower, rest]) =>
+      `Si la salud baja de ${limit}, paga ${paid} ${from === 'loan' ? 'con garantía del préstamo' : 'desde tu billetera'}. Si aún así baja de ${lower}, paga ${rest} más. Cada paso es la mitad de la cantidad del plan.`,
     asksForTwo: (times) =>
       `Tu billetera te pedirá firmar ${times} veces. Cada paso lleva un número propio, así que cada uno paga una vez como mucho.`,
     second: 'Segundo paso',
@@ -531,8 +540,8 @@ export const es: Messages = {
     asks: (times) =>
       `Tu billetera te pedirá firmar ${times} veces. Todas llevan un solo número, así que solo una se puede usar.`,
     days: (count) => (count === 1 ? '1 día' : `${count} días`),
-    summary: (limit, paid) =>
-      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Para elegir tú la cantidad, cámbiala en el plan.`,
+    summary: (from, limit, paid) =>
+      `Si la salud baja de ${limit}, paga ${paid} ${from === 'loan' ? 'con garantía del préstamo' : 'desde tu billetera'}. Para elegir tú la cantidad, cámbiala en el plan.`,
     lifts: (health) =>
       `Enviada justo en tu límite, subiría la salud a ${health}. Después de una caída mayor, queda más abajo.`,
     liftsAll: 'Paga toda la deuda, así que no quedaría nada que liquidar.',
@@ -551,6 +560,8 @@ export const es: Messages = {
     waitingText: (limit, paid, place) =>
       `Con esta página abierta mira cada 15 segundos. Si la salud baja de ${limit}, paga ${paid} a ${place}.`,
     sent: 'Pagó el préstamo',
+    sentOffset: (paid, place) =>
+      `La salud estaba debajo del límite, así que ${place} tomó ${paid} de la garantía y pagó la deuda con eso. De la billetera de quien debe no salió nada, y Safer no tiene ninguna llave.`,
     sentText: (paid, place) =>
       `La salud estaba debajo del límite, así que ${paid} pasaron de la billetera de quien debe a ${place}. Safer lo envió sin tener ninguna llave.`,
     calledOff: 'Canceló la liquidación',
@@ -567,6 +578,9 @@ export const es: Messages = {
     short: 'La billetera no tiene suficiente',
     shortText: (paid) =>
       `Pagaría ${paid}, y la billetera de quien debe tiene menos. Vuelve a servir cuando el dinero esté ahí.`,
+    shortInLoan: 'El préstamo no tiene suficiente',
+    shortInLoanText: (paid) =>
+      `Pagaría ${paid} con garantía del préstamo. Ahora el préstamo tiene menos, o su salud es muy baja para que el protocolo la acepte.`,
     auction: 'Su liquidación ya empezó',
     auctionText:
       'Blend rechaza un pago simple mientras hay una liquidación abierta. Quien debe todavía puede pagar y cancelarla en una sola llamada, o firmar una red de seguridad nueva, que también sirve entonces.',
@@ -620,6 +634,10 @@ export const es: Messages = {
         'Stellar revisa el pago y no tu salud, así que el límite es una promesa de quien vigila.',
       ],
     ],
+    offsetPromise: [
+      'Pagar esta deuda',
+      'Esa cantidad, a ese préstamo, con garantía del mismo activo que ya está ahí. Una vez.',
+    ],
     bothTimes: [
       'También en una liquidación',
       'Una de las firmas paga y la cancela. Todas llevan un solo número, así que solo una se puede usar.',
@@ -645,7 +663,7 @@ export const es: Messages = {
       otherwise: 'Rechazada por otra razón. Esto dijo Stellar:',
     },
     happened: 'Qué acaba de pasar',
-    story: (health, limit, place, fell) => [
+    story: (health, limit, place, fell, from) => [
       ['Quien debe firmó', 'Un solo pago, y nada más. La llave se quedó en sus manos.'],
       ...(fell ? [['La salud bajó', 'Quien debe sacó garantía, y no firmó nada más.']] : []),
       [
@@ -654,7 +672,7 @@ export const es: Messages = {
       ],
       [
         'Stellar la revisó',
-        `La firma permitía ese pago, así que ${place} lo tomó de la billetera.`,
+        `La firma permitía ese pago, así que ${place} lo tomó de la ${from === 'loan' ? 'garantía' : 'billetera'}.`,
       ],
     ],
     share: 'Déjasela a alguien',

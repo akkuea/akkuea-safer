@@ -13,7 +13,8 @@ export interface Rescue {
 }
 
 /** Whether a safety net signed today would work, with what is in the wallet. `null` when it holds nothing. */
-export type Readiness = Readonly<Record<Payment['kind'], Rescue | null>>;
+export type Readiness = Readonly<Record<FromWallet, Rescue | null>>;
+type FromWallet = Exclude<Payment['kind'], 'offset'>;
 
 /** An account of Stellar cannot spend its last XLM. This is more than what most of them must keep. */
 const KEEP = 10n;
@@ -42,7 +43,7 @@ export async function readinessOf(
   };
 
   /** The payment that does the most, of one kind. */
-  const best = async (kind: Payment['kind'], legs: readonly Leg[]): Promise<Rescue | null> => {
+  const best = async (kind: FromWallet, legs: readonly Leg[]): Promise<Rescue | null> => {
     let most: { rescue: Omit<Rescue, 'accepted'>; payment: Payment } | null = null;
     for (const leg of legs) {
       if (leg.amount === 0n || leg.weighted === 0n) continue;
@@ -74,11 +75,7 @@ export async function readinessOf(
 }
 
 /** Health is what the collateral counts for over what the debt counts for. */
-function liftOf(
-  { collateral, debt }: Position,
-  kind: Payment['kind'],
-  weight: bigint,
-): bigint | null {
+function liftOf({ collateral, debt }: Position, kind: FromWallet, weight: bigint): bigint | null {
   if (kind === 'add') return mulDiv(weight, WAD, total(collateral, 'weighted'), 'down');
   const left = total(debt, 'weighted') - weight;
   return left <= 0n ? null : mulDiv(weight, WAD, left, 'down');

@@ -16,8 +16,10 @@ import {
   change,
   copyOf,
   isOver,
+  lacksFor,
   loanOf,
   openPractice,
+  paidBy,
   payNow,
   problemOf,
   signAhead,
@@ -199,7 +201,7 @@ async function demonstrate(protocol: Protocol): Promise<void> {
 }
 
 /** Pays the plan of the loan on screen now, or signs it for later. */
-async function carryOut(what: 'pay' | 'net'): Promise<void> {
+async function carryOut(what: 'pay' | 'net' | 'reserve'): Promise<void> {
   const loan = openLoan(state);
   const plan = loan && (state.trial.plan ?? firstPlan(loan.position));
   if (!loan || !plan || !signer) return;
@@ -210,6 +212,13 @@ async function carryOut(what: 'pay' | 'net'): Promise<void> {
   };
   update({ ...state, work: { what, signing: false } });
   try {
+    if (what === 'reserve') {
+      // It adds what the loan lacks to pay by itself, and keeps the plan as it was.
+      await payNow(signer, loan, { ...plan, kind: 'add', amount: lacksFor(loan, plan) }, tell);
+      if (of !== null && subjectOf(state.route) === of) await read(of);
+      update({ ...state, trial: { ...noTrial, plan }, work: null });
+      return;
+    }
     if (what === 'pay') {
       const hash = await payNow(signer, loan, plan, tell);
       if (of !== null && subjectOf(state.route) === of) await read(of);
@@ -218,9 +227,9 @@ async function carryOut(what: 'pay' | 'net'): Promise<void> {
     }
     const asset = [...loan.position.debt].find(({ market }) => market === plan.market)?.asset ?? '';
     const signed: KeptNet[] = [];
-    for (const { limit, amount } of stepsOf(plan, wish)) {
+    for (const { limit, amount } of stepsOf({ amount: paidBy(loan, plan, wish) }, wish)) {
       // A wallet that holds less pays the first step alone, so there is nothing to halve again.
-      const how = { limit, days: wish.days, half: wish.half && !wish.twice };
+      const how = { limit, days: wish.days, half: wish.half && !wish.twice, from: wish.from };
       signed.push({
         net: await signAhead(signer, loan, { ...plan, amount }, how, tell),
         owner: signer.address,
@@ -416,6 +425,7 @@ const deeds: Readonly<Record<string, (value: string) => Promise<unknown>>> = {
     }),
   pay: () => carryOut('pay'),
   'sign-net': () => carryOut('net'),
+  'add-reserve': () => carryOut('reserve'),
   look,
   check,
   cancel,

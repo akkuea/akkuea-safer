@@ -80,6 +80,7 @@ export const firstWish: Wish = {
   days: 7,
   half: true,
   goal: null,
+  from: 'wallet',
   twice: false,
 };
 

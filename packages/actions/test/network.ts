@@ -23,6 +23,19 @@ function scaled(value: xdr.ScVal, thousandths: bigint): xdr.ScVal {
   );
 }
 
+/** The same collateral, and some of what the account owes. */
+function withReserve(held: xdr.ScVal, debt: xdr.ScVal | undefined, dollars: bigint): xdr.ScVal {
+  const [owed] = debt?.type === 'scvMap' ? (debt.map ?? []) : [];
+  if (dollars === 0n || !owed || held.type !== 'scvMap') return held;
+  const val = encode.struct({
+    liquidation_bonus: encode.u32(400),
+    liquidation_threshold: encode.u32(8_000),
+    loan_to_value: encode.u32(7_600),
+    scaled_amount: encode.i128(dollars * RAY),
+  });
+  return xdr.ScVal.scvMap([...(held.map ?? []), new xdr.ScMapEntry({ key: owed.key, val })]);
+}
+
 /** XOXNO on testnet, as far as somebody has got with a practice loan. */
 export function network(progress: {
   xlm?: bigint;
@@ -38,10 +51,12 @@ export function network(progress: {
   /** What the account holds and owes, in thousandths of the recording. */
   holds?: bigint;
   still?: bigint;
+  /** Dollars that the account also holds as collateral. It owes about 1,005. */
+  reserve?: bigint;
 }) {
   const { xlm = 0n, trusts = false, supplied = false, owes = false, lent = {} } = progress;
   const { interest = 0n, spoke: group = 1 } = progress;
-  const { holds = 1000n, still = 1000n } = progress;
+  const { holds = 1000n, still = 1000n, reserve = 0n } = progress;
   const [collateral, debt] = items(parse(positions));
   const answer = (call: ContractCall): xdr.ScVal => {
     const { contract, method, args = [] } = call;
@@ -64,7 +79,7 @@ export function network(progress: {
         return encode.struct({ spoke_id: encode.u32(group) });
       case 'get_account_positions':
         return encode.vec([
-          scaled(collateral ?? encode.nothing, holds),
+          withReserve(scaled(collateral ?? encode.nothing, holds), debt, reserve),
           scaled((owes ? debt : undefined) ?? xdr.ScVal.scvMap([]), still),
         ]);
       case 'get_market_indexes_detailed': {

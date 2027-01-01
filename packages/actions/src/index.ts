@@ -14,6 +14,7 @@ export {
   type SafetyNet,
   type SignedPayment,
 } from './net.ts';
+export { checkOffset, lowestOf, type Offset } from './offset.ts';
 export { BLEND_REQUEST, blendCall, callFor, type LoanId, type Payment } from './payment.ts';
 export {
   COPIES,

@@ -280,6 +280,21 @@ export async function readSpokeOf(
   }
 }
 
+/**
+ * The share of the value of each collateral that the controller lends against for an account, in hundredths of a
+ * percent, by {@link marketId}.
+ */
+export async function readLoanToValues(
+  view: View,
+  { controller, account }: XoxnoAccountId,
+): Promise<ReadonlyMap<string, bigint>> {
+  const [supplied] = await view(
+    { contract: controller, method: 'get_account_positions', args: [encode.u64(account)] },
+    pair(map(marketKey, struct({ loan_to_value: u32 })), map(marketKey, struct({}))),
+  );
+  return new Map(supplied.map(([key, held]) => [marketId(key), BigInt(held.loan_to_value)]));
+}
+
 /** Reads how the accounts of a spoke are liquidated. */
 export async function readLiquidationCurve(
   view: View,

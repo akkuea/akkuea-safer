@@ -58,7 +58,14 @@ export const demoOf = (protocol: Protocol): Demo => ({
 export const isGoing = (demo: Demo | null): boolean =>
   demo !== null && demo.at !== null && !demo.problem;
 
-const WISH: Wish = { limit: parseWad('1.20'), days: 7, half: true, goal: null, twice: false };
+const WISH: Wish = {
+  limit: parseWad('1.20'),
+  days: 7,
+  half: true,
+  goal: null,
+  from: 'wallet',
+  twice: false,
+};
 /** A loan that somebody left closer than this starts over, or there would be nothing to see. */
 const FAR_ENOUGH = parseWad('1.25');
 /** How often to look for the payment. A look can take a ledger or two. */

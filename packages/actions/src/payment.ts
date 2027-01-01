@@ -1,15 +1,18 @@
 import { controllers, readSpokeOf } from '@akkuea/safer-xoxno';
 import { encode, type ContractCall, type View } from '@akkuea/safer-soroban';
-import type { xdr } from '@stellar/stellar-sdk';
+import { xdr } from '@stellar/stellar-sdk';
 
 /** A loan, by what its protocol calls it. */
 export type LoanId =
   | { readonly protocol: 'xoxno'; readonly account: string }
   | { readonly protocol: 'blend'; readonly pool: string };
 
-/** What brings a loan away from liquidation: less debt, or more collateral. */
+/**
+ * What brings a loan away from liquidation: less debt, or more collateral. `offset` repays with collateral of
+ * the same asset, which the protocol crosses out against the debt, so nothing leaves the wallet.
+ */
 export interface Payment {
-  readonly kind: 'repay' | 'add';
+  readonly kind: 'repay' | 'add' | 'offset';
   readonly loan: LoanId;
   /** Whose loan it is, and who pays. */
   readonly owner: string;
@@ -29,15 +32,13 @@ export function hubOf(market: string): { hub: number; asset: string } {
   return { hub: Number(hub), asset };
 }
 
-export const xoxnoAmounts = (market: string, units: bigint): xdr.ScVal => {
+const xoxnoKey = (market: string): xdr.ScVal => {
   const { hub, asset } = hubOf(market);
-  return encode.vec([
-    encode.vec([
-      encode.struct({ hub_id: encode.u32(hub), asset: encode.address(asset) }),
-      encode.i128(units),
-    ]),
-  ]);
+  return encode.struct({ hub_id: encode.u32(hub), asset: encode.address(asset) });
 };
+
+export const xoxnoAmounts = (market: string, units: bigint): xdr.ScVal =>
+  encode.vec([encode.vec([xoxnoKey(market), encode.i128(units)])]);
 
 /** One call to a pool of Blend, in the name of one person who pays and receives. */
 export function blendCall(
@@ -80,6 +81,45 @@ export const repayXoxno = (
 });
 
 /**
+ * A repayment to a loan on Blend with the collateral of the same asset. This call moves only the difference between
+ * what comes in and what goes out, which is nothing. `submit` would take all of it from the wallet first.
+ */
+export const offsetBlend = (
+  pool: string,
+  owner: string,
+  asset: string,
+  units: bigint,
+  more: Parameters<typeof blendCall>[2] = [],
+): ContractCall => ({
+  ...blendCall(pool, owner, [
+    { type: BLEND_REQUEST.repay, asset, units },
+    { type: BLEND_REQUEST.take, asset, units },
+    ...more,
+  ]),
+  method: 'submit_with_allowance',
+});
+
+/** The same on XOXNO. Its call can also go through an exchange, and with the same asset it does not. */
+export const offsetXoxno = (
+  account: string,
+  owner: string,
+  market: string,
+  units: bigint,
+): ContractCall => ({
+  contract: controllers.testnet,
+  method: 'repay_debt_with_collateral',
+  args: [
+    encode.address(owner),
+    encode.u64(BigInt(account)),
+    xoxnoKey(market),
+    encode.i128(units),
+    xoxnoKey(market),
+    xdr.ScVal.scvBytes(new Uint8Array()),
+    xdr.ScVal.scvBool(false),
+  ],
+});
+
+/**
  * The protocol's own call for a payment. On mainnet it is only good to ask what the contract would say,
  * because nothing in this package signs or sends there.
  */
@@ -90,6 +130,11 @@ export async function callFor(
 ): Promise<ContractCall> {
   const { kind, loan, owner, market, units } = payment;
   if (units <= 0n) throw new Error('nothing to pay');
+  if (kind === 'offset') {
+    return loan.protocol === 'blend'
+      ? offsetBlend(loan.pool, owner, market, units)
+      : offsetXoxno(loan.account, owner, market, units);
+  }
   if (loan.protocol === 'blend') {
     return blendCall(loan.pool, owner, [{ type: BLEND_REQUEST[kind], asset: market, units }]);
   }
