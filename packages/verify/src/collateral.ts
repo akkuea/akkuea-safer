@@ -15,7 +15,7 @@ import {
   createTestnet,
   type LoanId,
 } from '@akkuea/safer-actions';
-import { anyLedger, encode, networks, type ContractCall } from '@akkuea/safer-soroban';
+import { anyLedger, decode, encode, networks, type ContractCall } from '@akkuea/safer-soroban';
 import { controllers } from '@akkuea/safer-xoxno';
 import { xdr } from '@stellar/stellar-sdk';
 import { createStranger } from './ahead.ts';
@@ -77,21 +77,16 @@ const part = (market: string) => {
   return { asset, key };
 };
 
-async function onXoxno(): Promise<void> {
+/** Sells collateral in an exchange, and repays with what comes out. Only XOXNO has a call for that. */
+async function throughExchange(): Promise<void> {
   const { loan, address, read, send, sendAhead, giveBack } = await open('xoxno');
   if (loan.protocol !== 'xoxno') throw new Error('it is not on XOXNO');
-  const account = encode.u64(BigInt(loan.account));
-  const person = encode.address(address);
-  const repay = (from: xdr.ScVal, units: bigint, to: xdr.ScVal, swap: xdr.ScVal): ContractCall => ({
-    contract: controllers.testnet,
-    method: 'repay_debt_with_collateral',
-    args: [person, account, from, encode.i128(units), to, swap, xdr.ScVal.scvBool(false)],
-  });
+  const repay = (from: xdr.ScVal, units: bigint, to: xdr.ScVal, swap: xdr.ScVal) =>
+    settle(loan.account, address, from, units, to, swap);
   try {
     const first = await read();
     const [from, to] = [part(first.held.market), part(first.owed.market)];
 
-    // 1. Sell collateral in an exchange, and repay with what comes out.
     const pools = await poolsFor(from.asset, to.asset);
     console.log(`Pools between them: ${pools.map(({ dex }) => dex).join(', ') || 'none'}`);
     for (const pool of pools) {
@@ -113,43 +108,78 @@ async function onXoxno(): Promise<void> {
         console.log(`      ${pool.dex} ${pool.id}: ${reasonOf(error)}`);
       }
     }
-
-    // 2. A reserve inside the loan, of what is owed. It repays without an exchange.
-    const reserve = 10n * TOKEN;
-    const { market } = first.owed;
-    const put = { kind: 'add', loan, owner: address, market, units: reserve } as const;
-    await send(await callFor(anyLedger(testnet.reads), put));
-    console.log('PASS  A reserve inside the loan repays on XOXNO, signed in advance');
-    await sendAhead(repay(to.key, reserve - 1n, to.key, NOTHING), { falls: true });
   } finally {
     await giveBack();
   }
 }
 
-async function onBlend(): Promise<void> {
-  const { loan, address, read, send, sendAhead, giveBack } = await open('blend');
-  if (loan.protocol !== 'blend') throw new Error('it is not on Blend');
+/**
+ * Everything that the wallet holds of what it owes goes into the loan as collateral. Half of it repays there.
+ */
+async function withReserve(protocol: LoanId['protocol']): Promise<void> {
+  const { loan, address, read, send, sendAhead, giveBack } = await open(protocol);
+  const view = anyLedger(testnet.reads);
   try {
-    const { asset } = (await read()).owed;
-    const reserve = 10n * TOKEN;
-    const put = { type: BLEND_REQUEST.add, asset, units: reserve };
-    await send(blendCall(loan.pool, address, [put]));
-    // Both in one call, so that the pool moves only the difference.
-    const units = reserve - 1n;
-    const both = [
-      { type: BLEND_REQUEST.repay, asset, units },
-      { type: BLEND_REQUEST.take, asset, units },
-    ];
-    console.log('PASS  A reserve inside the loan repays on Blend, signed in advance');
-    await sendAhead(blendCall(loan.pool, address, both), { falls: true });
+    const { owed } = await read();
+    const balance = () =>
+      view(
+        { contract: owed.asset, method: 'balance', args: [encode.address(address)] },
+        decode.i128,
+      );
+    const reserve = await balance();
+    const { market } = owed;
+    await send(await callFor(view, { kind: 'add', loan, owner: address, market, units: reserve }));
+    const units = reserve / 2n;
+    console.log(`PASS  A reserve inside a loan on ${protocol} repays, signed in advance`);
+    console.log(`      The wallet holds ${await balance()} of it now`);
+    await sendAhead(
+      loan.protocol === 'xoxno'
+        ? settle(loan.account, address, part(market).key, units, part(market).key, NOTHING)
+        : netted(
+            blendCall(loan.pool, address, [
+              { type: BLEND_REQUEST.repay, asset: market, units },
+              { type: BLEND_REQUEST.take, asset: market, units },
+            ]),
+          ),
+      { falls: true },
+    );
   } finally {
     await giveBack();
   }
 }
 
-for (const attempt of [onXoxno, onBlend]) {
+/** Blend's other door, which moves only the difference between what comes in and what goes out. */
+const netted = (call: ContractCall): ContractCall => ({ ...call, method: 'submit_with_allowance' });
+
+/** XOXNO's own repayment from collateral, with the exchange that it goes through, if any. */
+const settle = (
+  account: string,
+  owner: string,
+  from: xdr.ScVal,
+  units: bigint,
+  to: xdr.ScVal,
+  swap: xdr.ScVal,
+): ContractCall => ({
+  contract: controllers.testnet,
+  method: 'repay_debt_with_collateral',
+  args: [
+    encode.address(owner),
+    encode.u64(BigInt(account)),
+    from,
+    encode.i128(units),
+    to,
+    swap,
+    xdr.ScVal.scvBool(false),
+  ],
+});
+
+for (const [name, attempt] of [
+  ['an exchange on XOXNO', throughExchange],
+  ['a reserve on XOXNO', () => withReserve('xoxno')],
+  ['a reserve on Blend', () => withReserve('blend')],
+] as const) {
   await attempt().catch((error: unknown) => {
-    console.error(`FAIL  ${attempt.name}: ${reasonOf(error)}`);
+    console.error(`FAIL  ${name}: ${reasonOf(error)}`);
     process.exitCode = 1;
   });
 }
