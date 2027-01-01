@@ -207,7 +207,7 @@ function roomPanel(
         ...(!isOpen && {
           now: {
             value: say(left),
-            note: left === null ? d.byItself : move > 0 ? d.after : old ? d.lastKnown : d.ofRoom,
+            note: left === null ? d.noneClose : move > 0 ? d.after : old ? d.lastKnown : d.ofRoom,
           },
         }),
         ...(move > 0 && { was: { value: say(today), note: d.today } }),

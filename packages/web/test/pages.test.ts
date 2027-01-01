@@ -860,8 +860,8 @@ test('draws a loan that no single price can end without calling that no room', (
       ...stateAt({ page: 'loan', of: '1', loan: 'same' }, { reading: ready(only(dollars), '1') }),
       language,
     }).text;
-  expect(state('en')).toMatch(/No price&quot;,&quot;note&quot;:&quot;starts it on its own/);
-  expect(state('es')).toMatch(/Ningún precio&quot;,&quot;note&quot;:&quot;la inicia por sí solo/);
+  expect(state('en')).toMatch(/No price&quot;,&quot;note&quot;:&quot;is close/);
+  expect(state('es')).toMatch(/Ninguno&quot;,&quot;note&quot;:&quot;está cerca/);
 });
 
 test('compares the room of a loan with what XLM did last year', () => {
