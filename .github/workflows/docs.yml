@@ -4,6 +4,10 @@ name: docs
 
 on:
   workflow_dispatch:
+    inputs:
+      pictures:
+        description: Draw the PNG copies of the diagrams instead, and print them in the log as base64
+        type: boolean
 
 permissions:
   contents: read
@@ -13,6 +17,7 @@ concurrency:
 
 jobs:
   docs:
+    if: ${{ !inputs.pictures }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -28,3 +33,18 @@ jobs:
       - run: mint broken-links --check-anchors
       - if: always()
         run: mint validate
+
+  pictures:
+    if: ${{ inputs.pictures }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet fonts-inter
+      - run: bun run diagrams:png
+      - run: |
+          for picture in docs/images/*.png; do
+            echo "== $picture"
+            base64 --wrap 3000 "$picture"
+          done

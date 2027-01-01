@@ -51,6 +51,13 @@ try {
   }
   await $`npx tsc`.cwd(bot);
   await $`npx safer --help`.cwd(bot).quiet();
+  // It gets as far as it can without the bot of somebody.
+  const alerts = await $`npx safer alerts`
+    .cwd(bot)
+    .env({ ...process.env, TELEGRAM_BOT_TOKEN: 'nonsense' })
+    .nothrow()
+    .quiet();
+  if (!alerts.stderr.includes('not the token of a bot')) throw new Error('it sets up no alerts');
   console.log(
     `PASS  It installs from ${isPublished ? `npm, as ${source}` : 'its file'}, and the types hold in the examples and the guides`,
   );

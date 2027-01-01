@@ -18,9 +18,9 @@ import { movable, scenario } from './scenario.ts';
 import { start } from './start.ts';
 import { towerLoading, towerPage, towersOf } from './tower.ts';
 
-/** Akkuea's mark, redrawn from its logo. */
+/** Safer's own mark, a tower of three steps on the line of liquidation. The same as icon.svg, without its tile. */
 const LOGO = trusted(
-  `<svg viewBox="228 255 568 586" aria-hidden="true"><path d="M505 255h14v55h-14zM364 310h296v20H364z"/><path fill-rule="evenodd" d="M380 330h264v70H380zM446 347v36h36v-36zM542 347v36h36v-36zM380 490h264v70H380zM446 507v36h36v-36zM542 507v36h36v-36zM380 570h264v70H380zM446 587v36h36v-36zM542 587v36h36v-36zM380 650h264v70H380zM446 667v36h36v-36zM542 667v36h36v-36zM380 730h264v70H540v-38q0-17-28-17t-28 17v38H380z"/><path opacity=".5" d="M380 410h264v70H380z"/><rect x="228" y="815" width="568" height="26" rx="13"/></svg>`,
+  `<svg viewBox="5 6 22 20" aria-hidden="true"><path d="M7 6h12v4.5H7zM7 11.5h13.5V16H7zM7 17h16v4.5H7z"/><path class="line" d="M5 23.5h22V26H5z"/></svg>`,
 );
 
 /** On the site it leads to the top of it, and in the app to where that starts. */
