@@ -84,6 +84,7 @@ to trust with your funds.
 | What if the market falls 10%?     | Which of your loans falls first, and how much is left in the others                     |
 | What fixes it?                    | Repay 484 USDC and XLM can fall 33.3%                                                   |
 | What would a liquidation cost me? | What somebody would pay for you, what they would take, and the difference that you lose |
+| What if I do nothing?             | How long until interest alone would bring it to liquidation, if no price moved          |
 | Can I believe this number?        | How old each price is, and a button that asks the contract and shows both               |
 
 ### Who it is for
@@ -398,25 +399,26 @@ bun run try
 
 ## What is finished
 
-| Part                                                                                               | State                                                                                                             |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Loans on XOXNO and Blend v2.1, read from the contracts                                             | Works on mainnet and testnet                                                                                      |
-| Distance to liquidation, scenarios and plans                                                       | Works, checked against the contracts                                                                              |
-| Paying, and signing, sending and cancelling a net                                                  | Works on testnet, on both protocols                                                                               |
-| Paying a smaller amount when the wallet holds less                                                 | Works on testnet, on both protocols                                                                               |
-| [Starting from the health to go back to, and paying in two steps](docs/safety-net.md#in-two-steps) | Works on testnet, on both protocols                                                                               |
-| [Paying with collateral of the loan itself](docs/collateral.md), and an empty wallet               | Works on testnet, on both protocols                                                                               |
-| [Practising with a copy of a real loan](docs/web-app.md#with-a-copy-of-a-real-loan)                | Works on testnet: the same protocol and health, with a smaller amount                                             |
-| Calling off a liquidation that has begun                                                           | Works on testnet, on Blend. XOXNO liquidates at once                                                              |
-| Rehearsing a payment of a real loan                                                                | Works on mainnet, as a simulation                                                                                 |
-| The package for others, `@akkuea/safer`                                                            | On npm. Works in Node.js and in a browser                                                                         |
-| Watching while you are away                                                                        | Works for safety nets, with a command or [a schedule of yours](docs/watching.md)                                  |
-| [Alerts](docs/watching.md#follow-a-loan-on-mainnet-too) when health is low                         | Work from the command, for loans on mainnet too. Tried with ntfy and with Telegram. Not yet with Discord or Slack |
-| What a liquidation would cost                                                                      | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet                                      |
-| Four public servers, each behind the other                                                         | Works, [measured](docs/rpc.md) on 29 December 2026                                                                |
-| Signing with the Varial extension                                                                  | Written from its source, and not tried with the extension itself                                                  |
-| Signing on mainnet                                                                                 | Not open, until a second person reviews the code                                                                  |
-| An outside audit, and users                                                                        | None yet                                                                                                          |
+| Part                                                                                               | State                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Loans on XOXNO and Blend v2.1, read from the contracts                                             | Works on mainnet and testnet                                                                                                          |
+| Distance to liquidation, scenarios and plans                                                       | Works, checked against the contracts                                                                                                  |
+| Paying, and signing, sending and cancelling a net                                                  | Works on testnet, on both protocols                                                                                                   |
+| Paying a smaller amount when the wallet holds less                                                 | Works on testnet, on both protocols                                                                                                   |
+| [Starting from the health to go back to, and paying in two steps](docs/safety-net.md#in-two-steps) | Works on testnet, on both protocols                                                                                                   |
+| [Paying with collateral of the loan itself](docs/collateral.md), and an empty wallet               | Works on testnet, on both protocols                                                                                                   |
+| [Practising with a copy of a real loan](docs/web-app.md#with-a-copy-of-a-real-loan)                | Works on testnet: the same protocol and health, with a smaller amount                                                                 |
+| Calling off a liquidation that has begun                                                           | Works on testnet, on Blend. XOXNO liquidates at once                                                                                  |
+| Rehearsing a payment of a real loan                                                                | Works on mainnet, as a simulation                                                                                                     |
+| The package for others, `@akkuea/safer`                                                            | On npm. Works in Node.js and in a browser                                                                                             |
+| Watching while you are away                                                                        | Works for safety nets, with a command or [a schedule of yours](docs/watching.md)                                                      |
+| [Alerts](docs/watching.md#follow-a-loan-on-mainnet-too) when health is low                         | Work from the command, for every loan of an address, on mainnet too. Tried with ntfy and with Telegram. Not yet with Discord or Slack |
+| [What interest alone does](docs/concepts.md#interest)                                              | Works. The rates agree with what both contracts added in a minute, on mainnet                                                         |
+| What a liquidation would cost                                                                      | Works. Blend's agrees with three real auctions, XOXNO's with no real one yet                                                          |
+| Four public servers, each behind the other                                                         | Works, [measured](docs/rpc.md) on 29 December 2026                                                                                    |
+| Signing with the Varial extension                                                                  | Written from its source, and not tried with the extension itself                                                                      |
+| Signing on mainnet                                                                                 | Not open, until a second person reviews the code                                                                                      |
+| An outside audit, and users                                                                        | None yet                                                                                                                              |
 
 ## Documentation
 
