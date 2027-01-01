@@ -2,7 +2,7 @@ import { createPosition, parseWad } from '@akkuea/safer-core';
 import { describe, expect, test } from 'bun:test';
 import { act, input, search, visit } from '../src/client/actions.ts';
 import { demoOf, type Demo } from '../src/client/demo.ts';
-import { exampleLookup } from '../src/client/example.ts';
+import { exampleLookup, inventedLoan } from '../src/client/example.ts';
 import { howOften } from '../src/client/history.ts';
 import { en } from '../src/client/messages.en.ts';
 import { es } from '../src/client/messages.es.ts';
@@ -859,6 +859,43 @@ test('compares the room of a loan with what XLM did last year', () => {
     /XLM cayó [\d.]+% o más en la semana siguiente/,
   );
   expect(words(hard('dollars'))).not.toContain('In 2026, XLM');
+  // Interest does it too, in the unit that fits.
+  expect(one).toMatch(
+    /interest alone would bring this loan to liquidation in about \d+ (months|years)\./,
+  );
+  expect(one).toContain('a year adds 7.40% to the debt and 0.04% to the collateral');
+  const withRate = (rate: string) => {
+    const loan = inventedLoan(
+      'one',
+      { protocol: 'xoxno', account: '' },
+      0,
+      [{ asset: 'XLM', amount: '18000', weight: '0.75', age: 0 }],
+      [{ asset: 'USDC', amount: '1600', weight: '1', age: 0 }],
+    );
+    const rates = { collateral: { XLM: 0n }, debt: { USDC: share(rate) } };
+    return words(
+      stateAt(
+        { page: 'loan', of: '1', loan: 'one' },
+        { reading: ready(only({ ...loan, rates }), '1') },
+      ),
+    );
+  };
+  expect(withRate('0.2')).toContain('to liquidation in about 8 days.');
+  expect(withRate('0.01')).toContain('to liquidation in about 5 months.');
+  expect(withRate('0.0015')).toContain('to liquidation in about 3 years.');
+  expect(withRate('0')).toContain('would not bring this loan to liquidation within five years');
+  for (const { interest } of [en, es]) {
+    const said = [
+      interest.days(1),
+      interest.days(20),
+      interest.months(7),
+      interest.years(3),
+      interest.alone('x'),
+      interest.never,
+      interest.rates('8%', '3%'),
+    ];
+    expect(new Set(said).size).toBe(said.length);
+  }
   expect([en, es].map(({ history }) => history.never('60.0%'))).toEqual([
     'In 2026, XLM never fell 60.0% within four weeks.',
     'En 2026, XLM nunca cayó 60.0% en cuatro semanas.',

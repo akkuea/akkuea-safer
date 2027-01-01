@@ -6,6 +6,12 @@ import type { Lookup, Source, ValuedLoan } from '../shared/loans.ts';
 const PRICES = { XLM: '0.119', USDC: '1', EURC: '1.07', PYUSD: '1' } as const;
 type Name = keyof typeof PRICES;
 
+/** What a year adds to each, in the same invented world. */
+const RATES = {
+  collateral: { XLM: '0.0004', USDC: '0.041', EURC: '0.019', PYUSD: '0.03' },
+  debt: { XLM: '0.021', USDC: '0.074', EURC: '0.052', PYUSD: '0.068' },
+} as const;
+
 /** The rules of the first group of assets of XOXNO on mainnet, in December 2026. */
 const TERMS: LiquidationTerms = {
   bonuses: { XLM: 900, USDC: 400, EURC: 500, PYUSD: 500 },
@@ -36,6 +42,9 @@ const leg =
     };
   };
 
+const ratesOf = (side: keyof typeof RATES, drafts: readonly Draft[]) =>
+  Object.fromEntries(drafts.map(({ asset }) => [asset, parseWad(RATES[side][asset])]));
+
 export function inventedLoan(
   id: string,
   source: Source,
@@ -61,6 +70,7 @@ export function inventedLoan(
       debt: debt.map(leg('up')),
     }),
     prices: [...prices.values()],
+    rates: { collateral: ratesOf('collateral', collateral), debt: ratesOf('debt', debt) },
     ...(source.protocol === 'xoxno' && { liquidation: TERMS }),
   };
 }

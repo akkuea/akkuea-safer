@@ -49,9 +49,12 @@ export function recordedNetwork(): Transport & { calls: string[] } {
         liquidation_bonus_factor_bps: u32(1500),
       });
     }
+    if (method === 'get_borrow_rate') return encode.i128(80_000000000000000000000000n);
+    if (method === 'get_deposit_rate') return encode.i128(30_000000000000000000000000n);
     if (method === 'symbol') return encode.string(SYMBOLS[contract] ?? '');
     if (method === 'decimals' && contract === ORACLE) return u32(7);
-    if (method === 'get_config') return struct({ oracle: address(ORACLE), status: u32(0) });
+    if (method === 'get_config')
+      return struct({ oracle: address(ORACLE), status: u32(0), bstop_rate: u32(2_000_000) });
     if (method === 'get_reserve_list') return vec([address(XLM), address(USDC), address(EURC)]);
     return null;
   };

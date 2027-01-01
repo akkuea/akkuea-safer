@@ -1,5 +1,6 @@
 export {
   marketId,
+  marketOfId,
   readLiquidationCurve,
   readLoanToValues,
   readSpokeOf,
@@ -17,4 +18,5 @@ export {
   type XoxnoMarkets,
   type XoxnoReading,
 } from './account.ts';
+export { readXoxnoRates } from './interest.ts';
 export { controllers, positionTokens, vaults } from './deployments.ts';

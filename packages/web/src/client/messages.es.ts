@@ -724,6 +724,18 @@ export const es: Messages = {
     how: 'Cómo lo contamos',
   },
 
+  interest: {
+    alone: (time) =>
+      `Si ningún precio se moviera, solo el interés llevaría este préstamo a liquidación en ${time}.`,
+    never:
+      'Si ningún precio se moviera, solo el interés no llevaría este préstamo a liquidación en cinco años.',
+    rates: (debt, collateral) =>
+      `Con las tasas de ahora, un año le suma ${debt} a la deuda y ${collateral} a la garantía. Cambian todo el tiempo.`,
+    days: (count) => (count === 1 ? 'un día, más o menos' : `unos ${count} días`),
+    months: (count) => `unos ${count} meses`,
+    years: (count) => `unos ${count} años`,
+  },
+
   holdings: {
     made: 'Cómo sale el número',
     madeText: 'Lo que cuenta tu garantía, dividido entre lo que cuenta tu deuda.',

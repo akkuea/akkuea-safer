@@ -144,6 +144,7 @@ describe('the way to a practice loan', () => {
           get_config: encode.struct({
             oracle: encode.address('CAZOKR2Y5E2OSWSIBRVZMJ47RUTQPIGVWSAQ2UISGAVC46XKPGDG5PKI'),
             status: encode.u32(1),
+            bstop_rate: encode.u32(0),
           }),
           decimals: encode.u32(7),
           get_reserve_list: encode.vec(

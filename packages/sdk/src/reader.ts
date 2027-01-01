@@ -4,11 +4,17 @@ import {
   readBlendBalances,
   readBlendHoldings,
   readBlendPool,
+  readBlendRates,
   readBlendState,
   toLendingAccount,
   type BlendPool,
 } from '@akkuea/safer-blend';
-import { PriceUnavailableError, type LendingAccount } from '@akkuea/safer-core';
+import {
+  PriceUnavailableError,
+  type LendingAccount,
+  type Position,
+  type Rates,
+} from '@akkuea/safer-core';
 import {
   anyLedger,
   readTokenNames,
@@ -21,12 +27,15 @@ import {
 } from '@akkuea/safer-soroban';
 import {
   controllers,
+  marketOfId,
   positionTokens,
   readLiquidationCurve,
   readSpokeOf,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
   readXoxnoBalances,
+  readXoxnoRates,
+  vaults,
   type XoxnoReading,
 } from '@akkuea/safer-xoxno';
 import type { LiquidationCurve } from '@akkuea/safer-xoxno/liquidation';
@@ -49,6 +58,8 @@ export interface ReaderOptions {
    */
   readonly atOnce?: number;
   readonly now?: () => number;
+  /** Milliseconds to wait for the interest rates, which nobody needs to know how a loan is. */
+  readonly patience?: number;
 }
 
 /**
@@ -58,7 +69,7 @@ export interface ReaderOptions {
 export function createReader(
   transport: Transport,
   network: 'testnet' | 'mainnet',
-  { atOnce = 1, now = Date.now }: ReaderOptions = {},
+  { atOnce = 1, now = Date.now, patience = 3000 }: ReaderOptions = {},
 ): Reader {
   const controller = controllers[network];
   const lookUp = anyLedger(transport);
@@ -89,6 +100,38 @@ export function createReader(
     readLiquidationCurve(lookUp, controller, spoke),
   );
 
+  const xoxnoRates = remember((market: string) =>
+    readXoxnoRates(lookUp, vaults[network], marketOfId(market)),
+  );
+  const blendRates = remember(async (key: string) => {
+    const [pool = '', asset = ''] = key.split(' ');
+    return readBlendRates(lookUp, await poolAt(pool), asset);
+  });
+
+  /** What interest adds to a loan in a year. Without an answer, or in time, a loan is as good without it. */
+  const ratesOf = async (source: Source, { collateral, debt }: Position): Promise<Rates | null> => {
+    if (debt.length === 0) return null;
+    const ask = async (markets: readonly string[], side: 'collateral' | 'debt') =>
+      Object.fromEntries(
+        await Promise.all(
+          markets.map(async (market) => {
+            const rates =
+              source.protocol === 'xoxno'
+                ? xoxnoRates(market)
+                : blendRates(`${source.pool} ${market}`);
+            return [market, (await rates)[side]] as const;
+          }),
+        ),
+      );
+    const names = (legs: typeof debt) => legs.map(({ market }) => market);
+    return inTime(
+      Promise.all([ask(names(collateral), 'collateral'), ask(names(debt), 'debt')]).then(
+        ([supplied, owed]) => ({ collateral: supplied, debt: owed }),
+      ),
+      patience,
+    );
+  };
+
   /** The loan that a protocol told us about, if there is one, with the names of what is in it. */
   const describe = async (
     base: Pick<Loan, 'id' | 'source' | 'ledger'>,
@@ -98,14 +141,26 @@ export function createReader(
     const { collateral, debt } = 'account' in reading ? reading.account.position : reading.holdings;
     const holdings = [...collateral, ...debt];
     if (holdings.length === 0) return [];
-    const loan = { ...base, names: await namesOf(holdings.map(({ asset }) => asset)) };
+    const [names, rates] = await Promise.all([
+      namesOf(holdings.map(({ asset }) => asset)),
+      'account' in reading ? ratesOf(base.source, reading.account.position) : null,
+    ]);
+    const loan = { ...base, names };
     if ('refused' in reading) {
       const { refused, holdings: amounts } = reading;
       return [{ ...loan, status: 'unpriced', asset: refused.asset, holdings: amounts }];
     }
     const liquidation =
       curve && 'bonuses' in reading ? { ...curve, bonuses: reading.bonuses } : undefined;
-    return [{ ...loan, status: 'valued', ...reading.account, ...(liquidation && { liquidation }) }];
+    return [
+      {
+        ...loan,
+        status: 'valued',
+        ...reading.account,
+        ...(liquidation && { liquidation }),
+        ...(rates && { rates }),
+      },
+    ];
   };
 
   const readXoxno = async (accounts: readonly bigint[]): Promise<Loan[]> => {
@@ -179,6 +234,19 @@ export function createReader(
     ]);
     return { network, loans: loans.flat(), leftOut: found.total - found.accounts.length };
   };
+}
+
+/** What a promise answers, or `null` when it fails or takes too long. */
+async function inTime<T>(answer: Promise<T>, patience: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(null);
+    }, patience);
+  });
+  return Promise.race([answer.catch(() => null), late]).finally(() => {
+    clearTimeout(timer);
+  });
 }
 
 const batches = <T>(list: readonly T[], size: number): T[][] =>

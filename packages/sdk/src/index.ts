@@ -1,4 +1,13 @@
-export { formatWad, healthFactor, parseWad, type Leg, type Position } from '@akkuea/safer-core';
+export {
+  formatWad,
+  healthFactor,
+  interestOf,
+  parseWad,
+  type Interest,
+  type Leg,
+  type Position,
+  type Rates,
+} from '@akkuea/safer-core';
 export { NetError, SendError, type LoanId } from '@akkuea/safer-actions';
 export { publicServers, type Server } from '@akkuea/safer-soroban';
 export type { Loan, Lookup, Query, Source, UnpricedLoan, ValuedLoan } from './loans.ts';

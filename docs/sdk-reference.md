@@ -37,19 +37,20 @@ When no server answers, `loansOf` and `xoxnoLoan` reject.
 | `loans`           | A list of `Loan`                                                            |
 | `leftOut`         | Accounts on XOXNO that were not read, because the address has more than ten |
 
-| Field of `Loan`  | On              | What it is                                                                 |
-| ---------------- | --------------- | -------------------------------------------------------------------------- |
-| `status`         | All             | `'valued'` or `'unpriced'`                                                 |
-| `id`             | All             | `xoxno-8` or `blend-C…`                                                    |
-| `source`         | All             | The protocol, and its account number or its pool                           |
-| `ledger`         | All             | `sequence`, and `closedAt` in Unix seconds                                 |
-| `names`          | All             | What to call each asset, by address                                        |
-| `position`       | `valued`        | `collateral` and `debt`, each a list of `Leg`                              |
-| `prices`         | `valued`        | For each asset, `usd` and `observedAt`                                     |
-| `reportedHealth` | `valued`, XOXNO | What the contract says. `null` without debt                                |
-| `liquidation`    | `valued`, XOXNO | The settings that decide [what a liquidation costs](./liquidation-cost.md) |
-| `asset`          | `unpriced`      | The one that has no accepted price                                         |
-| `holdings`       | `unpriced`      | The amounts, without values                                                |
+| Field of `Loan`  | On              | What it is                                                                      |
+| ---------------- | --------------- | ------------------------------------------------------------------------------- |
+| `status`         | All             | `'valued'` or `'unpriced'`                                                      |
+| `id`             | All             | `xoxno-8` or `blend-C…`                                                         |
+| `source`         | All             | The protocol, and its account number or its pool                                |
+| `ledger`         | All             | `sequence`, and `closedAt` in Unix seconds                                      |
+| `names`          | All             | What to call each asset, by address                                             |
+| `position`       | `valued`        | `collateral` and `debt`, each a list of `Leg`                                   |
+| `prices`         | `valued`        | For each asset, `usd` and `observedAt`                                          |
+| `reportedHealth` | `valued`, XOXNO | What the contract says. `null` without debt                                     |
+| `liquidation`    | `valued`, XOXNO | The settings that decide [what a liquidation costs](./liquidation-cost.md)      |
+| `rates`          | `valued`        | What interest adds in a year, for `interestOf`. Absent when nobody said in time |
+| `asset`          | `unpriced`      | The one that has no accepted price                                              |
+| `holdings`       | `unpriced`      | The amounts, without values                                                     |
 
 A `Leg` has `market`, `asset`, `amount`, `value` and `weighted`. [What they mean](./concepts.md#a-loan).
 
@@ -65,6 +66,12 @@ Takes a `ValuedLoan` and asks the network for nothing.
 
 A `Move` has `asset`, `name`, `direction` (`'falls'` or `'rises'`), `distance` as a share, `price` in dollars, and `age` in
 seconds.
+
+### interestOf(position, rates)
+
+From version 0.1.4 on. What [interest alone](./concepts.md#interest) does to a loan: `days` until it can be liquidated if no price and no rate changed, or `null`
+when that is more than five years away, and what a year adds to all of its `collateral` and `debt`, as shares. `null` when
+nothing is owed or a market has no rate. Give it the `position` and the `rates` of a `ValuedLoan`, when it has them.
 
 ### repaymentFor(loan, health)
 

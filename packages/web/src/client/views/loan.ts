@@ -1,6 +1,7 @@
 import {
   healthAfterOffset,
   healthFactor,
+  interestOf,
   mulDiv,
   parseWad,
   WAD,
@@ -239,7 +240,8 @@ function roomPanel(
         })}
         <p class="small outcome" aria-live="polite">${outcome(m, position, chosen, move, plan)}</p>
         ${falls && nameOf(loan, chosen.asset) === 'XLM' && lastYear(m, chosen.distance)}`
-    }`,
+    }
+    ${!isOpen && interestAlone(m, loan)}`,
   );
 }
 
@@ -251,6 +253,23 @@ const lastYear = ({ history: t }: Messages, distance: bigint): Html => {
     ${t.next} ${outLink(HOW_WE_COUNTED, t.how, 'quiet')}
   </p>`;
 };
+/** What waiting costs: how long until interest does what no price did. */
+function interestAlone({ interest: t }: Messages, { position, rates }: ValuedLoan): Html | null {
+  const interest = rates ? interestOf(position, rates) : null;
+  if (!interest) return null;
+  const { days, debt, collateral } = interest;
+  return html`<p class="small soft">
+    ${days === null ? t.never : t.alone(longTime(t, days))}
+    ${t.rates(percent(debt, 2), percent(collateral, 2))}
+  </p>`;
+}
+
+/** In the unit that fits how sure anybody can be of it. */
+const longTime = (t: Messages['interest'], days: number): string => {
+  if (days < 61) return t.days(Math.max(1, days));
+  return days < 731 ? t.months(Math.round(days / 30.4)) : t.years(Math.round(days / 365));
+};
+
 const HOW_WE_COUNTED = 'https://akkuea.mintlify.site/backtest#how-often-xlm-fell';
 
 const multiple = ({ direction }: Trigger, move: number) =>

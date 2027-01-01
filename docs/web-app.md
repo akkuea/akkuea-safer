@@ -35,6 +35,8 @@ The page of a loan says:
   follows the dollar or the euro counts as four times farther away, because it barely moves.
 - **How sure that is.** With a price more than an hour old, it says that it cannot tell how much room there is. For what
   follows a currency, that is a day. A loan under 5% away is very close, however old the price.
+- **What waiting does.** How long until interest alone would bring it to liquidation if no price moved, with what a year
+  adds to the debt and to the collateral at the rates of now. [How that is counted](./concepts.md#interest).
 - **What would start a liquidation**, for each price that could.
 - **What a liquidation would cost.** [How that is worked out](./liquidation-cost.md).
 - **What a repayment or a deposit would change**, before making it.

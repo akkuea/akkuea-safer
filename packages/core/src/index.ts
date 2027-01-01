@@ -6,6 +6,7 @@ export {
   type Price,
 } from './account.ts';
 export { formatWad, mulDiv, parseWad, rescale, WAD, type Rounding } from './fixed.ts';
+export { FURTHEST_DAY, interestOf, type Interest, type Rates } from './interest.ts';
 export { atTheLine, costOf, type Liquidation } from './liquidation.ts';
 export { healthAfterOffset, lowestForOffset, offsetToReach, reserveIn } from './offset.ts';
 export {

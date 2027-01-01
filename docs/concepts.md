@@ -19,6 +19,17 @@ description: 'Every word that Safer uses with a meaning of its own, from health 
 
 The types are in [`position.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/core/src/position.ts) and [`scenario.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/core/src/scenario.ts).
 
+## Interest
+
+A debt grows while nobody touches it, and so does collateral that is lent to others. When the debt grows faster, health goes
+down by itself, and some day it is below 1 without any price having moved. Safer counts the days until then from the rates of
+now, adding interest to interest every day, and says nothing exact about more than five years.
+
+XOXNO says its rates. Blend does not, so Safer works them out from the settings of the pool, as
+[its documentation](https://docs.blend.capital/pool-creators/adding-assets/interest-rates) says. `bun run verify:interest` compares both with what the contracts
+really add in a minute. **Rates follow how much of a market is lent, so they change all the time.** When nobody says
+them in three seconds, the page shows the loan without this.
+
 ## The two protocols
 
 | Word           | Protocol | What it means                                                                                                                                         |

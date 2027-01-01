@@ -9,7 +9,7 @@ import { decode, encode, type LedgerInfo, type View } from '@akkuea/safer-soroba
 
 const { address, i128, map, option, struct, u32, u64, vec } = decode;
 
-const poolConfig = struct({ oracle: address, status: u32 });
+const poolConfig = struct({ oracle: address, status: u32, bstop_rate: u32 });
 const shares = map(u32, i128);
 const userPositions = struct({ collateral: shares, liabilities: shares });
 const reserveInfo = struct({
@@ -34,6 +34,8 @@ export interface BlendPool {
   /** Whether the pool lets anyone borrow, or add collateral, now. Repaying always works. */
   readonly borrowing: boolean;
   readonly supplying: boolean;
+  /** The share of all interest that goes to those who insure the pool, with 7 decimals. */
+  readonly backstopShare: bigint;
 }
 
 /** How a reserve converts and counts shares, in the pool's own units. */
@@ -68,13 +70,21 @@ export interface BlendState {
 export type BlendBalances = Pick<BlendState, 'collateral' | 'debt'>;
 
 export async function readBlendPool(view: View, pool: string): Promise<BlendPool> {
-  const [{ oracle, status }, assets] = await Promise.all([
+  const [{ oracle, status, bstop_rate }, assets] = await Promise.all([
     view({ contract: pool, method: 'get_config' }, poolConfig),
     view({ contract: pool, method: 'get_reserve_list' }, vec(address)),
   ]);
   const priceDecimals = await view({ contract: oracle, method: 'decimals' }, u32);
   // `require_action_allowed` in pool/src/pool/pool.rs: above 1 nobody borrows, above 3 nobody supplies.
-  return { pool, oracle, priceDecimals, assets, borrowing: status <= 1, supplying: status <= 3 };
+  return {
+    pool,
+    oracle,
+    priceDecimals,
+    assets,
+    borrowing: status <= 1,
+    supplying: status <= 3,
+    backstopShare: BigInt(bstop_rate),
+  };
 }
 
 export async function readBlendBalances(

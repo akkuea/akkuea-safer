@@ -1,4 +1,4 @@
-import type { Holdings, Position, Price } from '@akkuea/safer-core';
+import type { Holdings, Position, Price, Rates } from '@akkuea/safer-core';
 import type { LiquidationTerms } from '@akkuea/safer-xoxno/liquidation';
 
 /** Where a loan lives, and what the protocol lets people do there now. */
@@ -31,6 +31,8 @@ export interface ValuedLoan extends Read {
   readonly reportedHealth?: bigint | null;
   /** How XOXNO liquidates it. Absent on Blend, where the position says enough. */
   readonly liquidation?: LiquidationTerms;
+  /** What interest adds in a year, by market. Absent when the protocol did not say in time. */
+  readonly rates?: Rates;
 }
 
 /** The protocol refuses the price of `asset` now, so no health factor exists. */

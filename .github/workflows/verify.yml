@@ -30,6 +30,7 @@ on:
             collateral,
             collateral-liquidation,
             reserves,
+            interest,
           ]
       rpc:
         description: Stellar RPC server, when it is not the default one
@@ -99,6 +100,9 @@ jobs:
         run: bun run verify:collateral --liquidation
       - if: inputs.only == 'reserves'
         run: bun run verify:reserves
+      # What the markets charge and pay: is it what they really add in a minute?
+      - if: inputs.only == 'interest'
+        run: bun run verify:interest
       # The build for Vercel, run by Node.js: does its function read the network?
       - if: inputs.only == 'vercel'
         run: |

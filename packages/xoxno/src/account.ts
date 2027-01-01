@@ -51,7 +51,14 @@ export interface XoxnoAccountId {
 
 export const marketId = ({ hub_id, asset }: MarketKey) => `hub${hub_id}:${asset}`;
 
-const encodeKey = ({ hub_id, asset }: MarketKey) =>
+/** What {@link marketId} names. */
+export function marketOfId(id: string): MarketKey {
+  const [, hub, asset] = /^hub(\d+):(\w+)$/.exec(id) ?? [];
+  if (hub === undefined || asset === undefined) throw new RangeError(`not a market: ${id}`);
+  return { hub_id: Number(hub), asset };
+}
+
+export const encodeKey = ({ hub_id, asset }: MarketKey) =>
   encode.struct({ hub_id: encode.u32(hub_id), asset: encode.address(asset) });
 
 /**

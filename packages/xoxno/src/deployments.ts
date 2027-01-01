@@ -7,6 +7,7 @@ export const controllers = {
 /** What holds the money of every market, from the same list. */
 export const vaults = {
   testnet: 'CBSGF6QOQAMPFBEVSYPEQHSZRIHJ6RCGUPCRDMUX36DEKRWFAO2PZB5A',
+  mainnet: 'CBXRNDQMAJFG4VUKMKFEMFS75UUXE2SPSNV4LEEFCSNBCN66PYRWBKXO',
 } as const;
 
 /** The token of each account, from the same list. Whoever holds the token owns the account. */

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { formatWad, healthFactor } from '@akkuea/safer-core';
+import { formatWad, healthFactor, interestOf } from '@akkuea/safer-core';
+import type { Transport } from '@akkuea/safer-soroban';
 import { createReader } from '../src/reader.ts';
 import type { ValuedLoan } from '../src/loans.ts';
 import { altered, NOBODY, noPrice, recordedNetwork, refused } from '../../web/test/network.ts';
@@ -65,6 +66,39 @@ test.each([
   expect(loan.holdings.debt.length).toBeGreaterThan(0);
   expect(loan.holdings.debt.every(({ amount }) => amount > 0n)).toBe(true);
   expect(Object.keys(loan.names)).toContain(loan.asset);
+});
+
+test('knows what interest does to each loan, and does without it when nobody says', async () => {
+  const { loans } = await createReader(recordedNetwork(), 'mainnet')(everything);
+  const [xoxno, blend] = loans as [ValuedLoan, ValuedLoan];
+  for (const { position, rates } of [xoxno, blend]) {
+    if (!rates) throw new Error('expected rates');
+    expect(Object.keys(rates.debt)).toEqual(position.debt.map(({ market }) => market));
+    expect(Object.keys(rates.collateral)).toEqual(position.collateral.map(({ market }) => market));
+    expect(interestOf(position, rates)?.debt).toBeGreaterThan(0n);
+  }
+  expect(Object.values(xoxno.rates?.debt ?? {})[0]).toBe(80_000000000000000n);
+
+  const working = recordedNetwork();
+  const silent = (failure: () => Promise<never>): Transport => ({
+    ...working,
+    simulate: (call) => (call.method.endsWith('_rate') ? failure() : working.simulate(call)),
+  });
+  const one = { kind: 'account', account: '0' } as const;
+  const down = createReader(
+    silent(() => Promise.reject(new Error('down'))),
+    'mainnet',
+  );
+  const late = createReader(
+    silent(() => new Promise(() => undefined)),
+    'mainnet',
+    { patience: 1 },
+  );
+  for (const read of [down, late]) {
+    const [loan] = (await read(one)).loans;
+    expect(loan?.status).toBe('valued');
+    expect(loan).not.toHaveProperty('rates');
+  }
 });
 
 test('does not turn a failure into an empty answer', async () => {

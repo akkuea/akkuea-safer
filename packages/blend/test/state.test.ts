@@ -28,7 +28,11 @@ const answers = (overrides: Answers = {}): Answers => ({
     supply: shares([[1, 5n]]),
   }),
   [`${POOL} get_reserve_list`]: vec([address(XLM)]),
-  [`${POOL} get_config`]: struct({ oracle: address(ORACLE), status: u32(0) }),
+  [`${POOL} get_config`]: struct({
+    oracle: address(ORACLE),
+    status: u32(0),
+    bstop_rate: u32(2_000_000),
+  }),
   [`${POOL} get_reserve`]: struct({
     config: struct({ decimals: u32(7), c_factor: u32(8_000_000), l_factor: u32(10_000_000) }),
     data: struct({ b_rate: i128(10n ** 12n), d_rate: i128(10n ** 12n) }),
@@ -78,7 +82,13 @@ test.each([
 ])('says what a pool in status %i lets people do', async (status, expected) => {
   const network = frozenNetwork(
     { sequence: 1, closedAt: NOW },
-    answers({ [`${POOL} get_config`]: struct({ oracle: address(ORACLE), status: u32(status) }) }),
+    answers({
+      [`${POOL} get_config`]: struct({
+        oracle: address(ORACLE),
+        status: u32(status),
+        bstop_rate: u32(0),
+      }),
+    }),
   );
   const { value } = await snapshot(network, (view) => readBlendPool(view, POOL));
   expect(value).toMatchObject(expected);

@@ -36,6 +36,7 @@ about half a minute.
 | `bun run verify:copy`       | A practice loan with the health of another one                                             | Network, a minute                 |
 | `bun run verify:collateral` | [Repays a loan with the loan itself](./collateral.md)                                      | Network, a minute                 |
 | `bun run verify:reserves`   | Reads which markets of mainnet let a loan pay with itself                                  | Network, a minute                 |
+| `bun run verify:interest`   | Compares the rates with what the contracts add in a minute                                 | Network, two minutes              |
 | `bun run screens:own`       | The same as `verify:collateral`, pressed in a browser                                      | Chrome, network                   |
 | `bun run try:alerts`        | A whole rescue on testnet that [writes to you](./watching.md#try-them-with-a-whole-rescue) | `bun safer alerts` first, network |
 | `bun run try --published`   | The same, with the version that npm serves                                                 | npm, Node.js 22.18, network       |

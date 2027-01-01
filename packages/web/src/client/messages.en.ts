@@ -746,6 +746,18 @@ const en = {
     how: 'How we counted',
   },
 
+  interest: {
+    alone: (time: string) =>
+      `If no price moved, interest alone would bring this loan to liquidation in ${time}.`,
+    never:
+      'If no price moved, interest alone would not bring this loan to liquidation within five years.',
+    rates: (debt: string, collateral: string) =>
+      `At the rates of now, a year adds ${debt} to the debt and ${collateral} to the collateral. They change all the time.`,
+    days: (count: number) => (count === 1 ? 'about a day' : `about ${count} days`),
+    months: (count: number) => `about ${count} months`,
+    years: (count: number) => `about ${count} years`,
+  },
+
   holdings: {
     made: 'How the number is made',
     madeText: 'What your collateral counts for, divided by what your debt counts for.',

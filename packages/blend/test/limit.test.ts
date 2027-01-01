@@ -87,6 +87,7 @@ describe('checkLimit', () => {
     priceDecimals: 7,
     borrowing: true,
     supplying: true,
+    backstopShare: 0n,
   });
   const recorded = [
     {

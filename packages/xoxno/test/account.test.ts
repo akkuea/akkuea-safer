@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { healthFactor, parseWad, PriceUnavailableError, WAD } from '@akkuea/safer-core';
 import {
+  anyLedger,
   ContractError,
   encode,
   replay,
@@ -12,12 +13,16 @@ import { frozenNetwork, type Answers } from '@akkuea/safer-soroban/testing';
 import { xdr } from '@stellar/stellar-sdk';
 import {
   controllers,
+  marketId,
+  marketOfId,
   readLiquidationCurve,
   readSpokeOf,
   readXoxnoAccount,
   readXoxnoAccounts,
   readXoxnoAccountsOf,
   readXoxnoBalances,
+  readXoxnoRates,
+  vaults,
 } from '../src/index.ts';
 import account127 from './fixtures/xoxno-127.json';
 import account24 from './fixtures/xoxno-24.json';
@@ -192,6 +197,23 @@ test('lists the accounts of an address, but not without end', async () => {
     (await snapshot(network, (view) => readXoxnoAccountsOf(view, CONTROLLER, NOBODY, limit))).value;
   expect(await list()).toEqual({ accounts: [7n, 12n, 30n], total: 3 });
   expect(await list(2)).toEqual({ accounts: [7n, 30n], total: 3 });
+});
+
+test('reads what a market charges and pays, and knows a market by its name', async () => {
+  const key = marketOfId('hub3:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75');
+  expect(marketId(key)).toBe('hub3:CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75');
+  expect(() => marketOfId('USDC')).toThrow('not a market: USDC');
+  const network = frozenNetwork(
+    { sequence: 1, closedAt: 1 },
+    {
+      [`${vaults.mainnet} get_borrow_rate`]: encode.i128(80_000000000000000000000000n + 1n),
+      [`${vaults.mainnet} get_deposit_rate`]: encode.i128(30_000000000000000000000000n + 1n),
+    },
+  );
+  expect(await readXoxnoRates(anyLedger(network), vaults.mainnet, key)).toEqual({
+    collateral: 30_000000000000000n,
+    debt: 80_000000000000001n,
+  });
 });
 
 test('refuses an answer that leaves a market out', async () => {
