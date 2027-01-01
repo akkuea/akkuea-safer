@@ -55,7 +55,8 @@ try {
   if (!answer.ok) throw new Error(`no route: ${answer.status} ${said.slice(0, 300)}`);
   const quote = JSON.parse(said) as Record<string, unknown>;
   const { routeXdr, amountOut, amountOutMin } = quote;
-  if (typeof routeXdr !== 'string') throw new Error('the quote has no route');
+  if (typeof routeXdr !== 'string')
+    throw new Error(`the quote has no route: ${said.slice(0, 900)}`);
   console.log(
     `60 XLM for ${String(amountOut)} units of the debt, at least ${String(amountOutMin)}`,
   );
