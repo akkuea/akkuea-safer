@@ -41,6 +41,8 @@ export function act(state: State, action: string, value: string): State {
       return towards({ ...state, wish: { ...state.wish, goal: BigInt(value) } });
     case 'net-days':
       return { ...state, wish: { ...state.wish, days: Number(value) } };
+    case 'net-steps':
+      return { ...state, wish: { ...state.wish, twice: value === 'two' } };
     case 'net-half':
       return { ...state, wish: { ...state.wish, half: value === 'yes' } };
     default:
@@ -98,6 +100,7 @@ export function visit(state: State, route: Route): State {
         ? {
             net: route.net,
             look: null,
+            then: route.then ? { net: route.then, look: null } : null,
             lookedAt: 0,
             busy: true,
             problem: null,

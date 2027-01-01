@@ -23,6 +23,9 @@ export function health(value: bigint, decimals = 2): string {
   return group(formatWad(value, distance < WAD / 100n ? Math.max(4, decimals) : decimals));
 }
 
+/** The limit of a safety net: `1.10`, and `1.025` when it needs one more. */
+export const limitAt = (limit: bigint): string => health(limit, 3).replace(/0$/, '');
+
 /** How many decimals an amount deserves: a hundredth of a bitcoin is worth showing. */
 export const decimalsFor = (unitPrice: bigint): number => {
   if (unitPrice >= 1000n * WAD) return 6;

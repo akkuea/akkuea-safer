@@ -75,7 +75,13 @@ export type Rehearsal =
   | { readonly status: 'busy' | 'failed' }
   | { readonly status: 'done'; readonly rehearsed: Rehearsed };
 
-export const firstWish: Wish = { limit: parseWad('1.20'), days: 7, half: true, goal: null };
+export const firstWish: Wish = {
+  limit: parseWad('1.20'),
+  days: 7,
+  half: true,
+  goal: null,
+  twice: false,
+};
 
 /** How everything that asks for more than a lookup starts. */
 export const calm = {
@@ -93,6 +99,8 @@ export const calm = {
 export interface Watched {
   readonly net: string;
   readonly look: NetLook | null;
+  /** The second step, which only matters once the first has paid, or cannot. */
+  readonly then: { readonly net: string; readonly look: NetLook | null } | null;
   /** In Unix seconds, by this computer's clock. */
   readonly lookedAt: number;
   readonly busy: boolean;

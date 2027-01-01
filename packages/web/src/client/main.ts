@@ -1,6 +1,6 @@
 import { stringify, parse } from '../shared/json.ts';
 import type { Lookup, ValuedLoan } from '../shared/loans.ts';
-import { loanIdFrom, type Protocol } from '../shared/testnet.ts';
+import { loanIdFrom, type NetLook, type Protocol } from '../shared/testnet.ts';
 import { act, input, openLoan, search, visit } from './actions.ts';
 import { ask, checkLoan, fetchLoans, LookupError, rehearse } from './api.ts';
 import { demoOf, isGoing, runDemo, withNet } from './demo.ts';
@@ -22,6 +22,7 @@ import {
   problemOf,
   signAhead,
   signerOf,
+  stepsOf,
   type KeptNet,
   type StepDone,
 } from './testnet.ts';
@@ -215,20 +216,25 @@ async function carryOut(what: 'pay' | 'net'): Promise<void> {
       update({ ...state, trial: noTrial, work: { what, signing: false, hash } });
       return;
     }
-    const net = await signAhead(signer, loan, plan, wish, tell);
     const asset = [...loan.position.debt].find(({ market }) => market === plan.market)?.asset ?? '';
-    keep([
-      {
-        net,
+    const signed: KeptNet[] = [];
+    for (const { limit, amount } of stepsOf(plan, wish)) {
+      // A wallet that holds less pays the first step alone, so there is nothing to halve again.
+      const how = { limit, days: wish.days, half: wish.half && !wish.twice };
+      signed.push({
+        net: await signAhead(signer, loan, { ...plan, amount }, how, tell),
         owner: signer.address,
         loan: loan.id,
-        limit: wish.limit,
-        amount: plan.amount,
+        limit,
+        amount,
         asset: nameOf(loan, asset),
-      },
-      ...state.nets,
-    ]);
-    location.hash = hrefOf({ page: 'net', net });
+      });
+    }
+    const [first, second] = signed;
+    if (!first) return;
+    const pair = second && { then: second.net };
+    keep([{ ...first, ...pair }, ...(second ? [second] : []), ...state.nets]);
+    location.hash = hrefOf({ page: 'net', net: first.net, ...pair });
   } catch (error) {
     update({ ...state, work: { what, signing: false, problem: problemOf(error) } });
   }
@@ -242,23 +248,39 @@ function keep(nets: readonly KeptNet[]): void {
 /** Looks at the safety net on screen. The server sends it when it is time. */
 async function look(): Promise<void> {
   const { watched } = state;
-  if (!watched || (watched.look && isOver(watched.look))) return;
-  const { net } = watched;
+  if (!watched) return;
+  const { net, then } = watched;
+  const isDone = (seen: NetLook | null | undefined) => !!seen && isOver(seen);
+  if (isDone(watched.look) && (!then || isDone(then.look))) return;
   const isHere = () => state.watched?.net === net;
   update({ ...state, watched: { ...watched, busy: true } });
   try {
-    const seen = await ask({ do: 'look', net });
-    const { hash } = seen;
-    if (hash !== undefined)
-      keep(state.nets.map((kept) => (kept.net === net ? { ...kept, hash } : kept)));
+    const lookAt = async (one: string) => {
+      const found = await ask({ do: 'look', net: one });
+      const { hash } = found;
+      if (hash !== undefined)
+        keep(state.nets.map((kept) => (kept.net === one ? { ...kept, hash } : kept)));
+      return found;
+    };
+    const old = watched.look;
+    const seen = old && isOver(old) ? old : await lookAt(net);
+    // Never both at once, so that the second step sees what the first one did.
+    const next = then && !isDone(then.look) ? await lookAt(then.net) : then?.look;
     const { watched: open } = state;
     if (!open || !isHere()) return;
     const now = seconds();
     update({
       ...state,
       now,
-      ...(seen.state === 'sent' && { reading: null }),
-      watched: { ...open, look: seen, lookedAt: now, busy: false, problem: null },
+      ...((seen.state === 'sent' || next?.state === 'sent') && { reading: null }),
+      watched: {
+        ...open,
+        look: seen,
+        then: then && { ...then, look: next ?? null },
+        lookedAt: now,
+        busy: false,
+        problem: null,
+      },
     });
   } catch (error) {
     const { watched: open } = state;
@@ -367,13 +389,14 @@ const whichLoan = (loan: ValuedLoan, { of, lookup }: { of: string; lookup: Looku
   };
 };
 
+const commandFor = ({ net, then }: Watched) =>
+  `bun safer watch ${net}${then ? ` ${then.net}` : ''}`;
+
 async function copyNet(what: string): Promise<void> {
   const { watched } = state;
   if (!watched) return;
   const copied = what === 'command' ? 'command' : 'address';
-  await navigator.clipboard.writeText(
-    copied === 'command' ? `bun safer watch ${watched.net}` : location.href,
-  );
+  await navigator.clipboard.writeText(copied === 'command' ? commandFor(watched) : location.href);
   update({ ...state, watched: { ...watched, copied } });
 }
 

@@ -26,7 +26,11 @@ export type Route =
   /** The same, one step at a time, and maybe with the health of a real loan. */
   | { readonly page: 'practice'; readonly like?: Copied }
   /** One safety net, for whoever watches it. */
-  | { readonly page: 'net'; readonly net: string }
+  | {
+      readonly page: 'net';
+      readonly net: string;
+      /** The one of its second step. */ readonly then?: string;
+    }
   /** The tower of one loan of an address, or of the one that is nearest to liquidation. */
   | { readonly page: 'tower'; readonly of: Subject; readonly loan?: string }
   | { readonly page: 'overview'; readonly of: Subject }
@@ -60,7 +64,9 @@ export function parseRoute(hash: string): Route {
     }
   }
   if (isWord(first)) return { page: first };
-  if (first === 'net' && rest[0]) return { page: 'net', net: rest[0] };
+  if (first === 'net' && rest[0]) {
+    return { page: 'net', net: rest[0], ...(rest[1] && { then: rest[1] }) };
+  }
   const typed = first === 'at' ? parseQuery(rest.shift() ?? '') : null;
   const found = typed && (testnet ? onTestnet(queryText(typed)) : queryText(typed));
   const of = first === EXAMPLE ? EXAMPLE : found;
@@ -73,7 +79,7 @@ export function parseRoute(hash: string): Route {
 
 export function hrefOf(route: Route): string {
   if (route.page === 'home') return '#/';
-  if (route.page === 'net') return `#/net/${route.net}`;
+  if (route.page === 'net') return `#/net/${route.net}${route.then ? `/${route.then}` : ''}`;
   if (route.page === 'practice' && route.like) {
     return `#/practice/${route.like.protocol}/${route.like.health}`;
   }

@@ -1,5 +1,5 @@
 import type { LoanId } from '@akkuea/safer-actions';
-import { parseWad } from '@akkuea/safer-core';
+import { parseWad, WAD } from '@akkuea/safer-core';
 import { COPIES } from '../shared/testnet.ts';
 import type { ActFailure, Ask, AnswerTo, NetLook, Protocol, ToSign } from '../shared/testnet.ts';
 import type { ValuedLoan } from '../shared/loans.ts';
@@ -52,6 +52,8 @@ export interface KeptNet {
   readonly limit: bigint;
   readonly amount: bigint;
   readonly asset: string;
+  /** The safety net of the second step, when this is the first. */
+  readonly then?: string;
   /** The transaction in which its owner made health fall. */
   readonly fell?: string;
   /** The transaction in which its owner gave the borrowed money back. */
@@ -70,6 +72,24 @@ export interface Wish {
   readonly half: boolean;
   /** The health to go back to from the limit, which then decides the amount of the plan. */
   readonly goal: bigint | null;
+  /** Whether to pay one half at the limit, and the other only if health goes on falling. */
+  readonly twice: boolean;
+}
+
+/** One safety net of the one or two that a wish takes. */
+export interface Step {
+  readonly limit: bigint;
+  readonly amount: bigint;
+}
+
+/** What to sign for a wish. The second step acts halfway between the limit and liquidation. */
+export function stepsOf({ amount }: Pick<Plan, 'amount'>, { limit, twice }: Wish): readonly Step[] {
+  if (!twice) return [{ limit, amount }];
+  const first = (amount + 1n) / 2n;
+  return [
+    { limit, amount: first },
+    { limit: WAD + (limit - WAD) / 2n, amount: amount - first },
+  ];
 }
 
 export type Asker = <A extends Ask>(ask: A) => Promise<AnswerTo<A>>;
@@ -191,7 +211,7 @@ export async function signAhead(
   signer: Signer,
   loan: ValuedLoan,
   { market, amount }: Plan,
-  { limit, days, half }: Wish,
+  { limit, days, half }: Pick<Wish, 'limit' | 'days' | 'half'>,
   tell: () => void,
   ask: Asker = askServer,
 ): Promise<string> {

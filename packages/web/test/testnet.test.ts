@@ -14,6 +14,7 @@ import {
   problemOf,
   signAhead,
   signerOf,
+  stepsOf,
   type Asker,
   type StepDone,
 } from '../src/client/testnet.ts';
@@ -158,6 +159,17 @@ test('signs twice when a liquidation may have begun by then', async () => {
   const wish = { limit: parseWad('1.2'), days: 7, half: false, goal: null };
   expect(await signAhead(signer, onBlend, plan, wish, () => undefined, asker)).toBe('both');
   expect(asked.at(-1)).toMatchObject({ do: 'seal', signatures: ['signed', 'signed'] });
+});
+
+test('splits a payment in two, and the second one waits halfway to liquidation', () => {
+  const wish = { limit: parseWad('1.2'), days: 7, half: true, goal: null, twice: true };
+  const steps = stepsOf({ amount: 11n }, wish);
+  expect(steps).toEqual([
+    { limit: parseWad('1.2'), amount: 6n },
+    { limit: parseWad('1.1'), amount: 5n },
+  ]);
+  const one = stepsOf({ amount: 11n }, { ...wish, twice: false });
+  expect(one).toEqual([{ limit: parseWad('1.2'), amount: 11n }]);
 });
 
 test('names a loan and finds it again', () => {

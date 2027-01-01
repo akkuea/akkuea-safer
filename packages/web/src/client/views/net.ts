@@ -1,6 +1,6 @@
 import { mulDiv, WAD } from '@akkuea/safer-core';
 import type { NetLook } from '../../shared/testnet.ts';
-import { amount, health } from '../format.ts';
+import { amount, health, limitAt } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
 import { hrefOf, onTestnet } from '../route.ts';
 import { messagesOf, type State, type Watched } from '../state.ts';
@@ -46,22 +46,11 @@ export function netPage(state: State): Html {
   const [less] = look.orElse;
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
-  const [title, text] = {
-    waiting: [
-      t.waiting,
-      `${t.waitingText(health(look.limit), paid, place)}${look.holdsLess && less !== undefined ? ` ${t.holdsLess(inAsset(less))}` : ''}`,
-    ],
-    sent:
-      look.calledOff === true
-        ? [t.calledOff, t.calledOffText(paid, place)]
-        : [t.sent, t.sentText(paid, place)],
-    used: cancelled === undefined ? [t.used, t.usedText] : [t.cancelled, t.cancelledText],
-    expired: [t.expired, t.expiredText],
-    short: [t.short, t.shortText(paid)],
-    auction: [t.auction, t.auctionText],
-    forged: [t.forged, t.forgedText],
-    refused: [t.refused, t.refusedText],
-  }[look.state];
+  const then = watched.then?.look ?? null;
+  const waits = look.state === 'waiting' ? look : then?.state === 'waiting' ? then : null;
+  const canFall = waits?.canFall === true;
+  const isAllOver = isOver(look) && (watched.then === null || (then !== null && isOver(then)));
+  const [title, text] = wordsFor(m, look, cancelled);
 
   return html`<div class="page-title">
     <div class="head">
@@ -74,7 +63,7 @@ export function netPage(state: State): Html {
       look.state === 'sent'
         ? [t.healthNow, say(look.after ?? null), t.before(say(look.health))]
         : [t.healthNow, say(look.health), m.loan.healthNote],
-      [t.limit, health(look.limit), t.limitNote],
+      [t.limit, limitAt(look.limit), t.limitNote],
       [
         t.pays,
         paid,
@@ -127,7 +116,7 @@ export function netPage(state: State): Html {
     </div>
     <p class="small soft" role="status">
       ${
-        isOver(look)
+        isAllOver
           ? ''
           : watched.busy
             ? t.looking
@@ -140,15 +129,16 @@ export function netPage(state: State): Html {
       look.state === 'waiting' &&
       html`<div class="protocols">
         ${misusePanel(m, watched.misuse)}
-        ${isOwner && look.canFall && tryPanel(m, 'fall', changing('fall'))}
+        ${isOwner && canFall && tryPanel(m, 'fall', changing('fall'))}
       </div>`
     }
+    ${watched.then && secondStep(m, watched.then, isOwner && look.state !== 'waiting' && canFall ? tryPanel(m, 'fall', changing('fall')) : null)}
     ${look.state === 'sent' && isOwner && kept?.settled === undefined && tryPanel(m, 'settle', changing('settle'))}
     ${
       // Of one that was cancelled, or that expired, nobody can do anything.
       (look.state === 'sent' || !isOver(look)) &&
       html`<div class="protocols">
-        ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), health(look.limit), place, kept?.fell !== undefined)))}
+        ${look.state === 'sent' && panel(t.happened, null, reasons(t.story(say(look.health), limitAt(look.limit), place, kept?.fell !== undefined)))}
         ${panel(look.state === 'sent' ? t.allowed : t.can, null, reasons([...t.promises.slice(0, 1), ...(less === undefined ? [] : [t.lessToo]), ...(look.stopsAuction ? [t.bothTimes] : []), ...t.promises.slice(1)]))}
         ${
           !isOver(look) &&
@@ -159,7 +149,7 @@ export function netPage(state: State): Html {
                 ${copyButton(watched.copied === 'address' ? t.copied : t.copy, 'address')}
               </div>
               <p class="small soft">${t.command}</p>
-              <pre><code>bun safer watch ${watched.net.slice(0, 24)}…</code></pre>
+              <pre><code>bun safer watch ${watched.net.slice(0, 24)}…${watched.then && ` ${watched.then.net.slice(0, 24)}…`}</code></pre>
               <div class="buttons">
                 ${copyButton(watched.copied === 'command' ? t.copied : t.copyCommand, 'command')}
               </div>`,
@@ -168,6 +158,57 @@ export function netPage(state: State): Html {
       </div>`
     }
     ${kept?.settled !== undefined && html`<p class="small soft">${t.settled} ${outLink(transaction(kept.settled), t.seeTransaction, 'quiet')}</p>`}
+  </div>`;
+}
+
+/** What a safety net is doing, in a title and a sentence. */
+function wordsFor(
+  { net: t }: Messages,
+  look: NetLook,
+  cancelled: string | undefined,
+): [title: string, text: string] {
+  const inAsset = (paying: bigint) => `${amount(paying, 2)} ${look.asset}`;
+  const paid = inAsset(look.amount);
+  const [less] = look.orElse;
+  const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
+  const words: Record<NetLook['state'], [string, string]> = {
+    waiting: [
+      t.waiting,
+      `${t.waitingText(limitAt(look.limit), paid, place)}${look.holdsLess && less !== undefined ? ` ${t.holdsLess(inAsset(less))}` : ''}`,
+    ],
+    sent:
+      look.calledOff === true
+        ? [t.calledOff, t.calledOffText(paid, place)]
+        : [t.sent, t.sentText(paid, place)],
+    used: cancelled === undefined ? [t.used, t.usedText] : [t.cancelled, t.cancelledText],
+    expired: [t.expired, t.expiredText],
+    short: [t.short, t.shortText(paid)],
+    auction: [t.auction, t.auctionText],
+    forged: [t.forged, t.forgedText],
+    refused: [t.refused, t.refusedText],
+  };
+  return words[look.state];
+}
+
+/** The second step of a safety net that pays in two, which has a page of its own too. */
+function secondStep(
+  m: Messages,
+  { net, look }: NonNullable<Watched['then']>,
+  fall: Html | null,
+): Html {
+  const t = m.net;
+  const [title, text] = look ? wordsFor(m, look, undefined) : [t.looking, null];
+  return html`<div class="protocols">
+    ${panel(
+      `${t.second}: ${title}`,
+      text,
+      html`${look?.state === 'sent' && html`<p>${t.healthNow} ${look.after == null ? m.level.none : health(look.after, 4)}</p>`}
+        <div class="buttons">
+          ${look?.hash !== undefined && outLink(transaction(look.hash), t.seeTransaction, 'button')}
+          <a class="button" href="${hrefOf({ page: 'net', net })}">${t.openSecond}</a>
+        </div>`,
+    )}
+    ${fall}
   </div>`;
 }
 

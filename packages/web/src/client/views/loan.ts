@@ -1,6 +1,6 @@
 import { healthFactor, mulDiv, parseWad, WAD, withPrices, type Position } from '@akkuea/safer-core';
 import type { UnpricedLoan, ValuedLoan } from '../../shared/loans.ts';
-import { amount, health, percent, plain, price } from '../format.ts';
+import { amount, health, limitAt, percent, plain, price } from '../format.ts';
 import { html, trusted, type Html } from '../html.ts';
 import type { Messages } from '../messages.en.ts';
 import {
@@ -31,7 +31,7 @@ import {
   type Shown,
   type State,
 } from '../state.ts';
-import type { Work } from '../testnet.ts';
+import { stepsOf, type Work } from '../testnet.ts';
 import { checkPanel } from './check.ts';
 import { costPanel } from './cost.ts';
 import { bareHoldings, valuedHoldings } from './holdings.ts';
@@ -440,7 +440,10 @@ function netPanel(
   const leg = sideOf(loan.position, 'repay').find(({ market }) => market === plan.market);
   const factor = healthFactor(loan.position) ?? 0n;
   // One for each amount, and on Blend another one for once a liquidation has begun.
-  const signatures = (loan.source.protocol === 'blend' ? 2 : 1) * (wish.half ? 2 : 1);
+  const signatures = (loan.source.protocol === 'blend' ? 2 : 1) * (wish.half || wish.twice ? 2 : 1);
+  const [first, second] = stepsOf(plan, wish);
+  const inAsset = (paid: bigint) =>
+    leg ? `${amount(paid, decimalsOf(leg))} ${nameOf(loan, leg.asset)}` : '';
   return panel(
     t.title,
     t.text,
@@ -484,25 +487,46 @@ function netPanel(
               )}
             </div>
             <div class="goal">
-              <span>${t.ifLess}</span>
+              <span>${t.how}</span>
               ${options(
-                t.ifLess,
-                [true, false].map((half) => ({
-                  text: half ? t.half : t.nothing,
-                  action: 'net-half',
-                  value: half ? 'yes' : 'no',
-                  on: half === wish.half,
+                t.how,
+                [false, true].map((twice) => ({
+                  text: twice ? t.inTwo : t.inOne,
+                  action: 'net-steps',
+                  value: twice ? 'two' : 'one',
+                  on: twice === wish.twice,
                 })),
               )}
             </div>
+            ${
+              !wish.twice &&
+              html`<div class="goal">
+                <span>${t.ifLess}</span>
+                ${options(
+                  t.ifLess,
+                  [true, false].map((half) => ({
+                    text: half ? t.half : t.nothing,
+                    action: 'net-half',
+                    value: half ? 'yes' : 'no',
+                    on: half === wish.half,
+                  })),
+                )}
+              </div>`
+            }
             <p>
-              ${t.summary(
-                health(wish.limit),
-                `${amount(plan.amount, decimalsOf(leg))} ${nameOf(loan, leg.asset)}`,
-              )}
+              ${
+                first && second
+                  ? t.summaryOfTwo(
+                      [health(first.limit), inAsset(first.amount)],
+                      [limitAt(second.limit), inAsset(second.amount)],
+                    )
+                  : t.summary(health(wish.limit), inAsset(plan.amount))
+              }
             </p>
-            <p class="small soft">${lifts(m, loan.position, plan, wish.limit)}</p>
-            ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${t.asks(signatures)}</p>`}
+            <p class="small soft">
+              ${lifts(m, loan.position, { ...plan, amount: first?.amount ?? plan.amount }, wish.limit)}
+            </p>
+            ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${wish.twice ? t.asksForTwo(signatures) : t.asks(signatures)}</p>`}
             ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
             <div class="buttons">
               <button

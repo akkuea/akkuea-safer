@@ -47,6 +47,7 @@ describe('addresses', () => {
     { page: 'practice' },
     { page: 'practice', like: { protocol: 'blend', health: '1.07' } },
     { page: 'net', net: 'safer-net-1.1_10.AAAA==' },
+    { page: 'net', net: 'safer-net-1.1_10.AAAA==', then: 'safer-net-1.1_5.BBBB' },
   ];
   test.each(routes)('lead back to the same page: %j', (route) => {
     expect(parseRoute(hrefOf(route))).toEqual(route);

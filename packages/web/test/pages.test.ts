@@ -97,6 +97,7 @@ const watching = (watched: Partial<Watched>): State =>
       watched: {
         net: 'waiting',
         look: null,
+        then: null,
         lookedAt: NOW,
         busy: false,
         problem: null,
@@ -251,6 +252,11 @@ const everyPage: [string, State][] = [
     { ...watching({ look: nets.waiting }), wallet, work },
   ]),
   ['net, first look', watching({ busy: true })],
+  ['net, two steps', watching({ look: nets.waiting, then: { net: 'second', look: null } })],
+  [
+    'net, second step sent',
+    watching({ look: nets.sent, then: { net: 'second', look: nets.sent } }),
+  ],
   ['net, looking again', watching({ look: nets.waiting, busy: true, copied: 'address' })],
   ['net, out of reach', watching({ look: nets.waiting, problem: { why: 'unreachable' } })],
   ['net, damaged', watching({ problem: { why: 'refused', said: 'its text is damaged' } })],
@@ -561,6 +567,9 @@ describe('on testnet', () => {
     expect(near).not.toContain('nearest');
     expect(near).not.toContain('XOXNO');
     expect(words(copy('1.07'))).toContain('The real one is at 1.07, and 1.15 is the nearest');
+    expect(words({ ...copy('1.07'), language: 'es' })).toContain(
+      'El real está en 1.07, y 1.15 es lo más cercano que abrimos. ',
+    );
     expect(words(copy('55.00'))).toContain('Open a copy with a health of 10.00');
   });
 
@@ -572,6 +581,7 @@ describe('on testnet', () => {
       days: 14,
       half: false,
       goal: null,
+      twice: false,
     });
     expect(words(chosen)).toContain('If health falls below 1.50, repay');
     expect(words(chosen)).toContain('it would be sent right after you sign');
@@ -600,6 +610,37 @@ describe('on testnet', () => {
     expect(act(chosen, 'plan-goal', goal).wish.goal).toBeNull();
     const adding = act(practised(), 'plan-kind', 'add');
     expect(act(adding, 'net-goal', goal).trial.plan).toEqual(adding.trial.plan);
+  });
+
+  test('a net can pay in two steps', () => {
+    const chosen = act(practised(), 'net-steps', 'two');
+    expect(words(chosen)).toMatch(
+      /below 1\.20, repay ([\d.]+) USDC from your wallet\. If it still falls below 1\.10, repay \1 USDC more/,
+    );
+    // The first step alone is what a wallet with less would pay.
+    expect(page(chosen).text).not.toContain('data-action="net-half"');
+    const varial = { ...chosen, wallet: { ...wallet, kind: 'varial' } } as const;
+    expect(words(varial)).toContain('ask you to sign 2 times. Each step has a number of its own');
+    expect(words({ ...varial, language: 'es' })).toMatch(
+      /Si aún así baja de 1\.10, paga .* número propio/,
+    );
+    expect(act(chosen, 'net-steps', 'one').wish.twice).toBeFalse();
+
+    const opened = visit(chosen, { page: 'net', net: 'a', then: 'b' });
+    expect(opened.watched?.then).toEqual({ net: 'b', look: null });
+  });
+
+  test('once the first step has paid, the second one waits, and its owner can make it fall again', () => {
+    const then = { net: 'second', look: { ...nets.waiting, owner: NOBODY, canFall: true } };
+    const first = { ...nets.sent, owner: NOBODY };
+    const paid = { ...watching({ look: first, then }), wallet };
+    expect(words(paid)).toContain('Second step: Waiting, and watching');
+    expect(words(paid)).toContain('Keep this page open');
+    expect(page(paid).text).toContain('data-action="fall"');
+    expect(page(paid).text).toContain('href="#/net/second"');
+    const both = { ...watching({ look: first, then: { net: 'second', look: first } }), wallet };
+    expect(page(both).text).not.toContain('data-action="fall"');
+    expect(words(both)).not.toContain('Keep this page open');
   });
 
   test('opens a net from its address, and leaves behind what was going on', () => {

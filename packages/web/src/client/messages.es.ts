@@ -519,6 +519,15 @@ export const es: Messages = {
     ifLess: 'Si para entonces la billetera tiene menos',
     half: 'Pagar la mitad',
     nothing: 'No pagar nada',
+    how: 'Cómo paga',
+    inOne: 'Todo de una vez',
+    inTwo: 'En dos pasos',
+    summaryOfTwo: ([limit, paid], [lower, rest]) =>
+      `Si la salud baja de ${limit}, paga ${paid} desde tu billetera. Si aún así baja de ${lower}, paga ${rest} más. Cada paso es la mitad de la cantidad del plan.`,
+    asksForTwo: (times) =>
+      `Tu billetera te pedirá firmar ${times} veces. Cada paso lleva un número propio, así que cada uno paga una vez como mucho.`,
+    second: 'Segundo paso',
+    openSecond: 'Abrirlo solo',
     asks: (times) =>
       `Tu billetera te pedirá firmar ${times} veces. Todas llevan un solo número, así que solo una se puede usar.`,
     days: (count) => (count === 1 ? '1 día' : `${count} días`),

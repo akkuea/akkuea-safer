@@ -103,6 +103,8 @@ describe('repayFrom', () => {
         );
         const from = healthFactor(fallen) ?? 0n;
         if (from <= 0n || from >= goal) return;
+        // When somebody owes it too, its price also changes the debt.
+        if (position.debt.some(({ asset }) => asset === collateral.asset)) return;
         const repayment = repayFrom(alone, debt.market, from, goal);
         if (repayment === null) return;
         const after = healthFactor(withRepayment(fallen, debt.market, repayment)) ?? goal;

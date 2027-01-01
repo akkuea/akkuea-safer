@@ -532,6 +532,15 @@ const en = {
     ifLess: 'If the wallet holds less by then',
     half: 'Pay half',
     nothing: 'Pay nothing',
+    how: 'How it pays',
+    inOne: 'All at once',
+    inTwo: 'In two steps',
+    summaryOfTwo: ([limit, paid]: [string, string], [lower, rest]: [string, string]) =>
+      `If health falls below ${limit}, repay ${paid} from your wallet. If it still falls below ${lower}, repay ${rest} more. Each step is half of the amount in the plan.`,
+    asksForTwo: (times: number) =>
+      `Your wallet will ask you to sign ${times} times. Each step has a number of its own, so each pays once at most.`,
+    second: 'Second step',
+    openSecond: 'Open it alone',
     asks: (times: number) =>
       `Your wallet will ask you to sign ${times} times. All of them carry one number, so only one can ever be used.`,
     days: (count: number) => (count === 1 ? '1 day' : `${count} days`),

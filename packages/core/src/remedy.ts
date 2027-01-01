@@ -17,8 +17,8 @@ export function repayToReach(position: Position, market: string, target: bigint)
 
 /**
  * How much of its asset to repay in one market, as a wad, once prices have brought health down to `from`,
- * for it to go up to `target`. It is the same whichever price fell, because a repayment changes health by a
- * share that depends on the debt alone. `null` when repaying all of that market's debt is not enough.
+ * for it to go up to `target`. It is the same whichever collateral fell, because a repayment changes health by
+ * a share that depends on the debt alone. It is not exact when they owe what fell too. `null` when repaying all of that market's debt is not enough.
  */
 export function repayFrom(
   position: Position,

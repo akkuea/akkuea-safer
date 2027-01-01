@@ -50,7 +50,7 @@ export const nets: Readonly<Record<NetLook['state'], NetLook>> = (() => {
 export function practiceNetwork(): { readonly read: Reader; readonly act: Desk } {
   const steps = new Map<string, number>();
   let cancelled = false;
-  let fell = false;
+  let falls = 0;
   /** Whoever signed a net here. */
   let owner = '';
   const toSign = { xdr: 'AAAA', payload: 'AAAA' };
@@ -83,13 +83,15 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         owner = ask.owner;
         return [{ ...toSign, entry: 'AAAA', expires: 1 }];
       case 'seal':
-        fell = false;
+        falls = 0;
         cancelled = false;
+        // The second step of a net that pays below 1.20.
+        if (ask.limit === 1_100000000000000000n) return { net: 'second' };
         return { net: ask.limit > 1_300000000000000000n ? 'sent' : 'waiting' };
       case 'settle':
         return toSign;
       case 'fall':
-        fell = true;
+        falls += 1;
         return toSign;
       case 'cancel':
         return { ...toSign, entry: 'AAAA', expires: 1 };
@@ -108,8 +110,12 @@ export function practiceNetwork(): { readonly read: Reader; readonly act: Desk }
         ] as const;
       }
       case 'look':
+        if (ask.net === 'second') {
+          const seen = nets[falls > 1 ? 'sent' : 'waiting'];
+          return { ...seen, limit: 1_100000000000000000n, ...(owner && { owner }) };
+        }
         return {
-          ...(ask.net !== 'waiting' || !(cancelled || fell)
+          ...(ask.net !== 'waiting' || !(cancelled || falls > 0)
             ? nets[ask.net as NetLook['state']]
             : nets[cancelled ? 'used' : 'sent']),
           ...(owner && { owner }),

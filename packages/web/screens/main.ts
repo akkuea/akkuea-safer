@@ -236,6 +236,18 @@ async function walk(page: Page) {
   await check('the test money can be given back', says('You gave the test money back'));
   await page.evaluate('history.back()');
   await check('the loan remembers its safety net', says('Already used'));
+
+  await page.click('[data-action="net-steps"][data-value="two"]');
+  await check('a net can pay in two steps', says('If it still falls below 1.10'));
+  await Bun.write(`${OUT}/walk-two-steps.jpg`, await page.picture());
+  await page.click('[data-action="sign-net"]');
+  await check('both steps are on one page', says('Second step'));
+  await page.click('[data-action="fall"]');
+  await check('the first step pays alone', says('It repaid the loan'));
+  await Bun.write(`${OUT}/walk-first-step.jpg`, await page.picture());
+  await page.click('[data-action="fall"]');
+  await check('the second step pays when it falls again', says('Second step: It repaid'));
+  await Bun.write(`${OUT}/walk-second-step.jpg`, await page.picture());
   report('walk', await page.faults());
   await page.click('[data-action="connect"], [data-action="net-days"][data-value="14"]');
   await page.go('#/practice');
