@@ -405,6 +405,7 @@ bun run try
 | Paying, and signing, sending and cancelling a net                                                  | Works on testnet, on both protocols                                                                               |
 | Paying a smaller amount when the wallet holds less                                                 | Works on testnet, on both protocols                                                                               |
 | [Starting from the health to go back to, and paying in two steps](docs/safety-net.md#in-two-steps) | Works on testnet, on both protocols                                                                               |
+| [Paying with collateral of the loan itself](docs/collateral.md), and an empty wallet               | Works on testnet, on both protocols                                                                               |
 | [Practising with a copy of a real loan](docs/web-app.md#with-a-copy-of-a-real-loan)                | Works on testnet: the same protocol and health, with a smaller amount                                             |
 | Calling off a liquidation that has begun                                                           | Works on testnet, on Blend. XOXNO liquidates at once                                                              |
 | Rehearsing a payment of a real loan                                                                | Works on mainnet, as a simulation                                                                                 |

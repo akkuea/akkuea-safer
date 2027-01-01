@@ -82,24 +82,26 @@ the highest limit goes first, or it throws a `RangeError`. Answers `{ market, as
 
 Safety nets, on testnet only.
 
-| Method                          | What it does                                                                                  |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `sign(wallet, wish)`            | Has the wallet sign, and answers the net as text                                              |
-| `read(net)`                     | Answers `NetTerms`, from what was signed. Throws a `NetError` for anything else               |
-| `look(net)`                     | Looks once, and sends it if it is time. Answers a `NetLook`                                   |
-| `watch(net, { every, signal })` | An async generator of `NetLook`, every 15 seconds unless told otherwise. Ends when it is over |
-| `cancel(wallet, net)`           | Has its owner cancel it, and answers the hash of the transaction                              |
+| Method                                      | What it does                                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `sign(wallet, wish)`                        | Has the wallet sign, and answers the net as text                                                                        |
+| `read(net)`                                 | Answers `NetTerms`, from what was signed. Throws a `NetError` for anything else                                         |
+| `look(net)`                                 | Looks once, and sends it if it is time. Answers a `NetLook`                                                             |
+| `watch(net, { every, signal })`             | An async generator of `NetLook`, every 15 seconds unless told otherwise. Ends when it is over                           |
+| `reserve(wallet, { loan, market, amount })` | Adds some of what a loan owes to it, as collateral, and answers the hash. It needs a `TransactionWallet`. From 0.1.4 on |
+| `cancel(wallet, net)`                       | Has its owner cancel it, and answers the hash of the transaction                                                        |
 
-| Field of `Wish` | What it is                                                            | Default |
-| --------------- | --------------------------------------------------------------------- | ------- |
-| `loan`          | A loan that was read on testnet                                       |         |
-| `market`        | Which debt: the `market` of a leg                                     |         |
-| `amount`        | How much to repay                                                     |         |
-| `orElse`        | Up to three smaller amounts, for a wallet that holds less             | None    |
-| `limit`         | Send it when health is below this. The text keeps four decimals of it |         |
-| `days`          | A whole number from 1 to 28. Anything else throws a `RangeError`      | 7       |
+| Field of `Wish` | What it is                                                                                                        | Default    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| `loan`          | A loan that was read on testnet                                                                                   |            |
+| `market`        | Which debt: the `market` of a leg                                                                                 |            |
+| `amount`        | How much to repay                                                                                                 |            |
+| `orElse`        | Up to three smaller amounts, for a wallet that holds less                                                         | None       |
+| `limit`         | Send it when health is below this. The text keeps four decimals of it                                             |            |
+| `from`          | What pays: `'wallet'`, or `'loan'` for [collateral of the same asset in the loan](./collateral.md). From 0.1.4 on | `'wallet'` |
+| `days`          | A whole number from 1 to 28. Anything else throws a `RangeError`                                                  | 7          |
 
-`NetTerms` has `loan`, `owner`, `market`, `asset`, `amount`, `orElse`, `limit`, `expires` (the last ledger in which Stellar takes it) and `stopsLiquidation`.
+`NetTerms` has `loan`, `owner`, `market`, `asset`, `amount`, `orElse`, `from`, `limit`, `expires` (the last ledger in which Stellar takes it) and `stopsLiquidation`.
 
 Every `NetLook` has `state` and `over`. With `waiting` it also has `health` and the `amount` that the wallet could pay now. With
 `sent`, also `health`, `after`, `amount`, `hash` and `calledOff`. With `unreachable`, the `error`. The others have `health`.
@@ -114,15 +116,15 @@ A share of an amount, rounded down: `shareOf(debt.amount, 25)` is a quarter.
 | Type                | What it needs                                                                       |
 | ------------------- | ----------------------------------------------------------------------------------- |
 | `Wallet`            | `address`, and `signAuthEntry(entry, { address, networkPassphrase })`, as in SEP-43 |
-| `TransactionWallet` | Also `signTransaction(xdr, options)`. Only a practice loan needs it                 |
+| `TransactionWallet` | Also `signTransaction(xdr, options)`. Practice loans and `reserve` need it          |
 
 ### Errors
 
-| Error         | When                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `NetError`    | A text or an authorization is not a safety net                                            |
-| `SendError`   | The network or a protocol refused, before sending or in a ledger. `sign` can throw it too |
-| `WalletError` | A wallet answered something else than a signature                                         |
+| Error         | When                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| `NetError`    | A text or an authorization is not a safety net, or the protocol would refuse it at its limit |
+| `SendError`   | The network or a protocol refused, before sending or in a ledger. `sign` can throw it too    |
+| `WalletError` | A wallet answered something else than a signature                                            |
 
 ### The rest
 

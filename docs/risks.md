@@ -20,7 +20,8 @@ below your limit. Nobody can use it for anything else, but it has limits of its 
 2. **Somebody has to watch.** A signature does nothing by itself. If nobody is looking when health falls,
    nothing happens. [Three ways to have somebody watch](./watching.md).
 3. **The money must be in your wallet.** The net pays from there. If you spend it, or if your wallet falls
-   below its minimum balance, the payment fails. If you signed a smaller amount too, that one goes instead when the wallet can pay it.
+   below its minimum balance, the payment fails. If you signed a smaller amount too, that one goes instead when the wallet can pay it. One that [pays with the loan itself](./collateral.md) needs
+   that collateral to stay in the loan. A liquidation can take it, and XOXNO refuses the payment if health is too low for it by then.
 4. **The limit is a promise and not a rule of the network.** Stellar checks what is paid, to whom, from
    whom and until when. It does not check your health. So whoever holds the net could send it early. The
    worst that it can do is to repay your own debt sooner than you wanted, or, if you signed several amounts, with the smallest of them. The others are worthless after that.

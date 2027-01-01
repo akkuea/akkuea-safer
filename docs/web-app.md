@@ -54,7 +54,8 @@ The levels are in [`risk.ts`](https://github.com/akkuea/akkuea-safer/blob/main/p
    extension, press **Use Varial** instead.
 2. On the page of the loan, plan a repayment, and choose the limit and how long it lasts. Choose the health to go back to, and the
    amount follows. It can pay all at once, and then half when the wallet holds less, or [in two
-   steps](./safety-net.md#in-two-steps). Press **Sign it for later**.
+   steps](./safety-net.md#in-two-steps). **The loan itself** pays [with its own collateral](./collateral.md), and then the wallet can be
+   empty. Press **Sign it for later**.
 3. The net gets a page of its own. While that page is open, it looks at the loan every 15 seconds.
 4. **Try to steal** puts the signature on three other calls and shows how Stellar refuses each.
 5. **Make it fall** takes collateral out until health is below the limit. The next look sends the net.

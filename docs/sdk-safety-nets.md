@@ -70,6 +70,32 @@ for (const step of stepsFor(loan, [
 - **Watch them together, in that order:** `npx @akkuea/safer watch <first> <second>`. With `nets.look`, look at each in turn
   and not at the same time, so that the second sees what the first did. [Why](./safety-net.md#in-two-steps).
 
+## Pay with the loan itself
+
+When a loan holds some of what it owes as collateral, the net can pay with that, and the wallet can be empty. From version 0.1.4
+on:
+
+```ts
+import { createNets, parseWad, shareOf } from '@akkuea/safer';
+import { practiceWallet } from '@akkuea/safer/practice';
+
+const owner = practiceWallet(); // it signs a whole transaction here, so it needs `signTransaction` too
+const amount = shareOf(debt.amount, 30);
+await createNets().reserve(owner, { loan, market: debt.market, amount }); // if the loan holds none yet
+const own = await createNets().sign(owner, {
+  loan,
+  market: debt.market,
+  amount: shareOf(amount, 99), // a deposit comes back a hair smaller
+  limit: parseWad('1.20'),
+  from: 'loan',
+});
+```
+
+- **`sign` refuses one that would fail at its own limit**, with a `NetError` that says from which health the protocol takes it.
+- **Say what it costs.** That collateral can go in a liquidation, and repaying with the same money today lifts health more.
+  [All of it](./collateral.md).
+- `stepsFor` counts on money of the wallet, so its amounts are too small here.
+
 ## Watch it
 
 ```ts

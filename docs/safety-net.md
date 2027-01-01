@@ -84,6 +84,11 @@ of its own, because both may have to pay.
 The web app splits the amount in half, and its second limit is halfway between the first one and liquidation: 1.10 after
 1.20. [With the package](./sdk-safety-nets.md#start-from-the-health-you-want) you choose both.
 
+## With the loan itself
+
+A loan that holds some of what it owes as collateral can pay with that, and then the wallet can be empty. The protocol crosses one out
+against the other, so nothing is sold. [Who it is for, and what it costs](./collateral.md).
+
 ## What a watcher does
 
 This is all of [`lookAfter`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/watch.ts), in words:
@@ -98,16 +103,16 @@ Two watchers can do this at the same moment. The network takes the first one, an
 
 ## What each state means
 
-| State     | It means                                                          | Is it over? |
-| --------- | ----------------------------------------------------------------- | ----------- |
-| `waiting` | It would work, and health is at or above the limit                | No          |
-| `sent`    | This look sent it, and the repayment is in a ledger               | Yes         |
-| `used`    | Somebody sent it before, or its owner cancelled it                | Yes         |
-| `expired` | Its last ledger has passed                                        | Yes         |
-| `short`   | The wallet does not hold even the smallest amount                 | No          |
-| `auction` | A liquidation has begun on Blend, and this net has no second half | No          |
-| `forged`  | The signature is not for this call                                | No          |
-| `refused` | The protocol refuses it for another reason                        | No          |
+| State     | It means                                                             | Is it over? |
+| --------- | -------------------------------------------------------------------- | ----------- |
+| `waiting` | It would work, and health is at or above the limit                   | No          |
+| `sent`    | This look sent it, and the repayment is in a ledger                  | Yes         |
+| `used`    | Somebody sent it before, or its owner cancelled it                   | Yes         |
+| `expired` | Its last ledger has passed                                           | Yes         |
+| `short`   | The wallet, or the loan when it pays by itself, does not hold enough | No          |
+| `auction` | A liquidation has begun on Blend, and this net has no second half    | No          |
+| `forged`  | The signature is not for this call                                   | No          |
+| `refused` | The protocol refuses it for another reason                           | No          |
 
 A net that is `short` works again when money comes back to the wallet, which is why it is not over. One that is `forged`
 never will, though the code goes on looking.
@@ -128,6 +133,6 @@ A stranger sent the net, and health was 1.3933, in
 ## Read next
 
 - [The risks](./risks.md) of trusting one
-- [Repaying without money in the wallet](./collateral.md): what we tried, and what would be safe
+- [Paying with the loan itself](./collateral.md), with an empty wallet
 - [The security model](./security.md): each attack, and what stops it
 - [The decision](./decisions.md#12-a-signature-in-advance-instead-of-a-reserve-or-a-contract), and what we gave up

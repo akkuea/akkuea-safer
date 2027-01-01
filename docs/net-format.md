@@ -34,12 +34,19 @@ Whoever receives one reads what was signed, and refuses it unless all of this ho
    | XOXNO      | The controller | `repay(owner, account, [((hub, asset), amount)])`, with one asset                 |
    | Blend v2.1 | The pool       | `submit(owner, owner, owner, [request])`, with one request of type 5, a repayment |
 
-3. Under that call there is exactly one other: `transfer(owner, to, amount)` of the same asset and the same amount,
-   where `to` is the vault of XOXNO or the pool of Blend. Nothing is under it.
+   One that [pays with the loan itself](./collateral.md) makes another call:
 
-The one for a liquidation, on Blend, has a second request in the same call: type 9 for the same asset, with an amount of 0. That one calls it off.
+   | Protocol   | Call                                                                                                                                                                                 |
+   | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | XOXNO      | `repay_debt_with_collateral(owner, account, (hub, asset), amount, (hub, asset), exchange, close)`, with the same hub and asset twice, `exchange` as empty bytes and `close` as false |
+   | Blend v2.1 | `submit_with_allowance(owner, owner, owner, [repay, take])`: a request of type 5 and one of type 3, for the same asset and amount                                                    |
 
-All of them have the same owner, loan, asset, last ledger and **nonce**. Refuse a net where one differs. Stellar takes each nonce once, so at most one of them can ever pay.
+3. Under the first kind of call there is exactly one other: `transfer(owner, to, amount)` of the same asset and the same amount,
+   where `to` is the vault of XOXNO or the pool of Blend. Nothing is under it. Under the second kind there is none at all.
+
+The one for a liquidation, on Blend, has one more request in the same call, the last: type 9 for the same asset, with an amount of 0. That one calls it off.
+
+All of them have the same owner, loan, asset, kind of call, last ledger and **nonce**. Refuse a net where one differs. Stellar takes each nonce once, so at most one of them can ever pay.
 
 [`net.ts`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/net.ts) does these checks, and [its tests](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/test/net.test.ts)
 try to get past them.
