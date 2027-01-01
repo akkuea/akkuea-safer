@@ -28,6 +28,7 @@
     "safer": "bun packages/cli/src/main.ts",
     "screens": "bun packages/web/screens/main.ts",
     "screens:live": "bun packages/web/screens/live.ts",
+    "screens:steps": "bun packages/web/screens/live-steps.ts",
     "start": "bun install --frozen-lockfile && bun run web",
     "test": "bun test --coverage",
     "try": "bun packages/sdk/try.ts",

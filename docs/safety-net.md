@@ -69,6 +69,21 @@ A repayment that a wallet cannot make in full fails and pays nothing. So a borro
 one nonce. A watcher tries the largest first, and goes to the next one only when the token says that the balance is too
 small.
 
+## In two steps
+
+Paying a quarter of a debt because of a dip that lasted an hour is a pity. So a borrower can sign two nets for one loan: one
+pays a small amount at the limit, and the other pays more, only if health goes on falling to a lower limit. Each has a nonce
+of its own, because both may have to pay.
+
+- **They go in order.** A watcher of both looks at the one with the highest limit first, and at the next one after that, so
+  the second sees what the first did. In a deep fall it sends both, one right after the other.
+- **Nobody is forced to that order.** Whoever has both could send both, as with any net: all that they can do is repay this
+  loan, by those two amounts.
+- **On Blend that is four signatures**, two for each.
+
+The web app splits the amount in half, and its second limit is halfway between the first one and liquidation: 1.10 after
+1.20. [With the package](./sdk-safety-nets.md#start-from-the-health-you-want) you choose both.
+
 ## What a watcher does
 
 This is all of [`lookAfter`](https://github.com/akkuea/akkuea-safer/blob/main/packages/actions/src/watch.ts), in words:

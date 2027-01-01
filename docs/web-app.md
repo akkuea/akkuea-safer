@@ -11,20 +11,21 @@ signs, signs on testnet.
 Browsers do not send what follows the `#` when they load a page. The app then sends the address, or the safety net, to our
 server in the body of a request. [What it keeps](./server.md#what-it-keeps).
 
-| Address               | What it is                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `#/`                  | What Safer is, with an invented loan as a tower to play with                                    |
-| `#/app`               | Where the app starts: a place for an address, three things to try, and the nets of this browser |
-| `#/demo`              | A whole rescue on testnet with one press                                                        |
-| `#/practice`          | The same, one step at a time                                                                    |
-| `#/at/8`              | The loans of an address or of an account number on XOXNO                                        |
-| `#/at/8/xoxno-8`      | One loan                                                                                        |
-| `#/at/8/tower`        | The loan that is nearest to liquidation, as a tower                                             |
-| `#/at/8/scenario`     | What would happen to every loan if several prices moved                                         |
-| `#/testnet/at/G…`     | The same pages for loans on testnet                                                             |
-| `#/net/safer-net-1.…` | One safety net, for whoever watches it                                                          |
-| `#/example`           | Three invented loans                                                                            |
-| `#/method`            | How each number is made                                                                         |
+| Address                 | What it is                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `#/`                    | What Safer is, with an invented loan as a tower to play with                                    |
+| `#/app`                 | Where the app starts: a place for an address, three things to try, and the nets of this browser |
+| `#/demo`                | A whole rescue on testnet with one press                                                        |
+| `#/practice`            | The same, one step at a time                                                                    |
+| `#/practice/blend/1.23` | The same, with the protocol and the health of a real loan                                       |
+| `#/at/8`                | The loans of an address or of an account number on XOXNO                                        |
+| `#/at/8/xoxno-8`        | One loan                                                                                        |
+| `#/at/8/tower`          | The loan that is nearest to liquidation, as a tower                                             |
+| `#/at/8/scenario`       | What would happen to every loan if several prices moved                                         |
+| `#/testnet/at/G…`       | The same pages for loans on testnet                                                             |
+| `#/net/safer-net-1.…`   | One safety net, for whoever watches it. With a second one after a `/`, the two steps of a loan  |
+| `#/example`             | Three invented loans                                                                            |
+| `#/method`              | How each number is made                                                                         |
 
 ## A loan
 
@@ -51,8 +52,9 @@ The levels are in [`risk.ts`](https://github.com/akkuea/akkuea-safer/blob/main/p
 
 1. Press **Practice**, and then **Open a practice loan** on XOXNO or on Blend. The browser makes a key for it. With the Varial
    extension, press **Use Varial** instead.
-2. On the page of the loan, plan a repayment, and choose the limit, how long it lasts, and whether to pay half when the
-   wallet holds less. Press **Sign it for later**.
+2. On the page of the loan, plan a repayment, and choose the limit and how long it lasts. Choose the health to go back to, and the
+   amount follows. It can pay all at once, and then half when the wallet holds less, or [in two
+   steps](./safety-net.md#in-two-steps). Press **Sign it for later**.
 3. The net gets a page of its own. While that page is open, it looks at the loan every 15 seconds.
 4. **Try to steal** puts the signature on three other calls and shows how Stellar refuses each.
 5. **Make it fall** takes collateral out until health is below the limit. The next look sends the net.
@@ -62,6 +64,13 @@ The levels are in [`risk.ts`](https://github.com/akkuea/akkuea-safer/blob/main/p
 ![The page of a safety net that just worked, on testnet: health fell to 1.0999, below the limit of 1.20, and 3.41 USDC went from the borrower's wallet to XOXNO. Safer sent it without any key](./images/net.jpg)
 
 [How a safety net works](./safety-net.md).
+
+### With a copy of a real loan
+
+On the page of a loan on mainnet, press **Practise with a copy**. It opens a loan on testnet in the same protocol and with the same
+health, so you see what a safety net does to one that is as close as yours. It is smaller, and always XLM against dollars,
+because the test markets have little else. Below 1.15 the contracts open nothing, so a loan closer than that gets a copy at 1.15.
+The real loan is only read.
 
 ## When there is no answer
 

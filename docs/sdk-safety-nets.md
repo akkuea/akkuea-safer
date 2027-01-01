@@ -49,6 +49,27 @@ const net = await nets.sign(wallet, {
 - **Leave room.** For loans that began at a health of 1.30, a limit of 1.05 came too late for some in a year of real
   prices. One of 1.10 did not, even with somebody looking only every 6 hours. [The numbers](./backtest.md).
 
+## Start from the health you want
+
+People think in "bring me back to 1.50", and not in amounts. `stepsFor` works out the amounts, for one net or for several:
+
+```ts
+import { parseWad, stepsFor } from '@akkuea/safer';
+
+const signed: string[] = [];
+for (const step of stepsFor(loan, [
+  { limit: parseWad('1.20'), goal: parseWad('1.30') }, // a little first
+  { limit: parseWad('1.10'), goal: parseWad('1.50') }, // and more if it goes on falling
+])) {
+  signed.push(await nets.sign(wallet, { loan, ...step }));
+}
+```
+
+- **Give the highest limit first.** Each amount counts on the ones before it being paid.
+- **A goal is not a promise.** It holds right at the limit. After a deeper fall, or with interest, health ends lower.
+- **Watch them together, in that order:** `npx @akkuea/safer watch <first> <second>`. With `nets.look`, look at each in turn
+  and not at the same time, so that the second sees what the first did. [Why](./safety-net.md#in-two-steps).
+
 ## Watch it
 
 ```ts
@@ -102,10 +123,13 @@ import { createPractice, practiceWallet } from '@akkuea/safer/practice';
 
 const somebody = practiceWallet();
 const practice = createPractice();
-const opened = await practice.open(somebody, 'blend'); // or 'xoxno'
+const opened = await practice.open(somebody, 'blend'); // or 'xoxno', and { health } for a copy of a loan
 await practice.fall(somebody, opened); // takes collateral out, because nobody can move a price
 await practice.giveBack(somebody, opened); // so that others can borrow it
 ```
+
+To practise with a loan as near to liquidation as a real one, open it with `{ health: parseWad('1.23') }`, from 1.15 to 10. If one
+is open already, it borrows more or gives some back until it has that health.
 
 [`rescue.ts`](https://github.com/akkuea/akkuea-safer/blob/main/examples/bot/rescue.ts) does the whole path in about a minute, and [`page.ts`](https://github.com/akkuea/akkuea-safer/blob/main/examples/page/page.ts)
 does it in a browser.

@@ -248,6 +248,8 @@ async function walk(page: Page) {
   await page.click('[data-action="fall"]');
   await check('the second step pays when it falls again', says('Second step: It repaid'));
   await Bun.write(`${OUT}/walk-second-step.jpg`, await page.picture());
+  await page.evaluate('history.back()');
+  await check('the loan remembers both steps', says('Below 1.10, repay'));
   report('walk', await page.faults());
   await page.click('[data-action="connect"], [data-action="net-days"][data-value="14"]');
   await page.go('#/practice');

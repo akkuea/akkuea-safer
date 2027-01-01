@@ -28,6 +28,8 @@ bun safer watch safer-net-1.1_10.AAAA…          # until it is sent, expires or
 bun safer watch safer-net-1.1_10.AAAA… --once   # one look, for something else to repeat
 ```
 
+Give it both nets of a loan that [pays in two steps](./safety-net.md#in-two-steps), in any order, and it looks at the highest limit first.
+
 It needs no key. It sends the net when health is below its limit, and pays the fee from an account that it makes on
 testnet. [Other ways to watch, and how often](./watching.md).
 

@@ -47,6 +47,8 @@ export function netPage(state: State): Html {
   const place = look.protocol === 'xoxno' ? 'XOXNO' : 'Blend';
   const say = (factor: bigint | null) => (factor === null ? m.level.none : health(factor, 4));
   const then = watched.then?.look ?? null;
+  // Once the first step has paid, the second look is the newest.
+  const after = then && then.health !== null ? (then.after ?? then.health) : look.after;
   const waits = look.state === 'waiting' ? look : then?.state === 'waiting' ? then : null;
   const canFall = waits?.canFall === true;
   const isAllOver = isOver(look) && (watched.then === null || (then !== null && isOver(then)));
@@ -58,10 +60,11 @@ export function netPage(state: State): Html {
       <h1 tabindex="-1">${title}</h1>
       <p class="lead">${text}</p>
     </div>
-    ${isOwner && stop && guide(m, stop)} ${scale(look, t.liquidation, t.limit)}
+    ${isOwner && stop && guide(m, stop)}
+    ${scale({ ...look, ...(after !== undefined && { after }) }, t.liquidation, t.limit)}
     ${figures([
       look.state === 'sent'
-        ? [t.healthNow, say(look.after ?? null), t.before(say(look.health))]
+        ? [t.healthNow, say(after ?? null), t.before(say(look.health))]
         : [t.healthNow, say(look.health), m.loan.healthNote],
       [t.limit, limitAt(look.limit), t.limitNote],
       [

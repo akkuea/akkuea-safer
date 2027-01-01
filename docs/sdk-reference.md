@@ -71,6 +71,12 @@ seconds.
 What to repay to reach that health, of the debt that counts the most: `{ market, asset, name, amount }`. When that debt is
 not enough, all of it. `null` when nothing is owed or health is already there. The target has to be above 1.
 
+### stepsFor(loan, steps)
+
+What to repay in one or more safety nets, from the health that each should go back to. Each step has a `limit` and a `goal`, and
+the highest limit goes first, or it throws a `RangeError`. Answers `{ market, asset, name, amount, limit, goal }` for each, ready for
+`sign`. Each amount counts on the steps before it being paid, and there are fewer when those already repay everything.
+
 ### createNets()
 
 Safety nets, on testnet only.
@@ -127,13 +133,13 @@ A share of an amount, rounded down: `shareOf(debt.amount, 25)` is a quarter.
 
 ## @akkuea/safer/practice
 
-| Function                            | What it does                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `practiceWallet()`                  | A `TransactionWallet` with a new key, which is lost when the program ends               |
-| `createPractice()`                  | Loans on testnet with free test money:                                                  |
-| `.open(wallet, 'xoxno' or 'blend')` | Opens one with a health of 1.30, and answers its `LoanId`. Safe to call again           |
-| `.fall(wallet, loan)`               | Takes collateral out until health is 1.10 on XOXNO or 1.045 on Blend. Answers the hash  |
-| `.giveBack(wallet, loan)`           | Repays with what the wallet has left. Answers the hash, or `null` with nothing to repay |
+| Function                                        | What it does                                                                                              |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `practiceWallet()`                              | A `TransactionWallet` with a new key, which is lost when the program ends                                 |
+| `createPractice()`                              | Loans on testnet with free test money:                                                                    |
+| `.open(wallet, 'xoxno' or 'blend', { health })` | Opens one with that health, from 1.15 to 10, or 1.30 without it. Answers its `LoanId`. Safe to call again |
+| `.fall(wallet, loan)`                           | Takes collateral out until health is 1.10 on XOXNO or 1.045 on Blend. Answers the hash                    |
+| `.giveBack(wallet, loan)`                       | Repays with what the wallet has left. Answers the hash, or `null` with nothing to repay                   |
 
 ## @akkuea/safer/math
 
