@@ -484,6 +484,7 @@ function netPanel(
                 })),
               )}
               ${fromLoan && html`<p class="small soft">${t.fromLoanText(nameOf(loan, leg.asset))}</p>`}
+              ${fromLoan && loan.source.protocol === 'xoxno' && html`<p class="small soft">${t.fromLoanLeast}</p>`}
             </div>
             <div class="goal">
               <span>${t.when}</span>
@@ -561,9 +562,7 @@ function netPanel(
                   : t.summary(wish.from, health(wish.limit), inAsset(first?.amount ?? plan.amount))
               }
             </p>
-            <p class="small soft">
-              ${lacks === 0n && lifts(m, loan.position, { ...plan, amount: first?.amount ?? plan.amount }, wish)}
-            </p>
+            ${lacks === 0n && html`<p class="small soft">${lifts(m, loan.position, { ...plan, amount: first?.amount ?? plan.amount }, wish)}</p>`}
             ${wallet?.kind === 'varial' && signatures > 1 && html`<p class="small soft">${wish.twice ? t.asksForTwo(signatures) : t.asks(signatures)}</p>`}
             ${factor < wish.limit && html`<p class="small soft">${t.atOnce(health(factor))}</p>`}
             ${lacks > 0n && html`<p class="small">${t.lacks(inAsset(lacks))}</p>`}

@@ -516,6 +516,8 @@ export const es: Messages = {
     fromLoan: 'El mismo préstamo',
     fromLoanText: (asset) =>
       `La garantía en ${asset} paga la deuda en ${asset}, así que tu billetera puede estar vacía y no se vende nada. Si igual liquidan el préstamo, también puedes perder esa garantía. Si no vas a necesitar ese dinero de vuelta, pagar hoy ayuda más.`,
+    fromLoanLeast:
+      'XOXNO la rechaza si es muy pequeña para lo baja que esté la salud. Safer lo calcula antes de que firmes.',
     lacks: (paid) =>
       `Primero, tu préstamo tiene que tener eso como garantía. Agrega ${paid} desde tu billetera, y después firma.`,
     addReserve: 'Agregarlo al préstamo',

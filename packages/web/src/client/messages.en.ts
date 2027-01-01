@@ -530,6 +530,8 @@ const en = {
     fromLoan: 'The loan itself',
     fromLoanText: (asset: string) =>
       `Collateral in ${asset} pays the debt in ${asset}, so your wallet can be empty and nothing is sold. If the loan is liquidated anyway, that collateral can go too. If you will not need this money back, repaying today helps more.`,
+    fromLoanLeast:
+      'XOXNO refuses it when it is too small for how low health is by then. Safer works that out before you sign.',
     lacks: (paid: string) =>
       `Your loan has to hold that as collateral first. Add ${paid} from your wallet, and then sign.`,
     addReserve: 'Add it to the loan',

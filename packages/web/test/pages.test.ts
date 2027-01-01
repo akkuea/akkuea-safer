@@ -652,6 +652,7 @@ describe('on testnet', () => {
   test('a loan can pay by itself, once it holds some of what it owes', () => {
     const chosen = act(practised(), 'net-from', 'loan');
     expect(words(chosen)).toContain('repaying today helps more');
+    expect(words(chosen)).toContain('XOXNO refuses it when it is too small');
     expect(words(chosen)).toMatch(/repay ([\d.]+) USDC with collateral of the loan\./);
     expect(words(chosen)).toMatch(/Add [\d.]+ USDC from your wallet, and then sign/);
     expect(page(chosen).text).toContain('data-action="add-reserve"');
