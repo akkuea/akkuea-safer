@@ -128,5 +128,6 @@ A stranger sent the net, and health was 1.3933, in
 ## Read next
 
 - [The risks](./risks.md) of trusting one
+- [Repaying without money in the wallet](./collateral.md): what we tried, and what would be safe
 - [The security model](./security.md): each attack, and what stops it
 - [The decision](./decisions.md#12-a-signature-in-advance-instead-of-a-reserve-or-a-contract), and what we gave up

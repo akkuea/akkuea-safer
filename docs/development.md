@@ -34,6 +34,7 @@ about half a minute.
 | `bun run try`               | Installs the package from its file, outside the repository, and uses it                    | npm, Node.js 22.18, network       |
 | `bun run verify:steps`      | Two nets for one loan, and whether each pays in its turn                                   | Network, a minute                 |
 | `bun run verify:copy`       | A practice loan with the health of another one                                             | Network, a minute                 |
+| `bun run verify:collateral` | [Repays a loan with the loan itself](./collateral.md), an experiment                       | Network, a minute                 |
 | `bun run try:alerts`        | A whole rescue on testnet that [writes to you](./watching.md#try-them-with-a-whole-rescue) | `bun safer alerts` first, network |
 | `bun run try --published`   | The same, with the version that npm serves                                                 | npm, Node.js 22.18, network       |
 | `bun run screens`           | Opens every page of the web app in a browser, and takes pictures                           | Chrome                            |

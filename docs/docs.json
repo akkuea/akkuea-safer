@@ -17,7 +17,7 @@
       },
       {
         "group": "Use it",
-        "pages": ["web-app", "safety-net", "watching", "risks", "command-line"]
+        "pages": ["web-app", "safety-net", "collateral", "watching", "risks", "command-line"]
       },
       {
         "group": "Build on it",
