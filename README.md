@@ -145,7 +145,7 @@ A payment that your wallet cannot make in full fails, and pays nothing. So you c
 | The most that a dishonest operator takes | Nothing                     | What the key allows           | What the contract allows             |
 | Checks your health on the network        | **No**                      | No                            | It can                               |
 | Adapts the amount to what happens        | Among those that you signed | It can                        | It can                               |
-| Works with no money in your wallet       | **No**                      | If it holds a reserve         | It can sell collateral               |
+| Works with no money in your wallet       | If the loan holds some      | If it holds a reserve         | It can sell collateral               |
 | Lasts                                    | **29 days** at most         | Until you stop it             | Until you stop it                    |
 
 Signing ahead is not our idea: others in this ecosystem use it so that lenders can leave in time. What we found
@@ -170,8 +170,8 @@ one bad year. [All the cases, and what they do not prove](docs/backtest.md), or 
 ### What it does not do
 
 Stellar checks the payment and not your health, so your limit is a promise of whoever
-watches. Somebody has to be watching, the money has to be in your wallet, and prices can fall faster than any of
-it. [All the risks](docs/risks.md).
+watches. Somebody has to be watching, the money has to be in your wallet or
+[in the loan itself](docs/collateral.md), and prices can fall faster than any of it. [All the risks](docs/risks.md).
 
 It is on testnet until somebody other than its author has reviewed it. For a real loan, **Rehearse it** asks the
 contract on mainnet whether it would take the repayment today. That is a simulation: nothing is signed or sent.
@@ -398,6 +398,8 @@ bun run try
 [two programs that use it](examples/README.md) have the rest.
 
 ## What is finished
+
+The first commit of this repository is from 25 December 2026.
 
 | Part                                                                                               | State                                                                                                                                 |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
